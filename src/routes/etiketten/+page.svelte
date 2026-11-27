@@ -281,7 +281,7 @@
               <button type="button" onclick={() => setVisibleAssets('none')}><Eraser size={16} aria-hidden="true" /> Geräte abwählen</button>
             </div>
             {#each visibleEntries as { asset, copies } (asset.id)}
-              <label class="article" class:is-selected={copies > 0}>
+              <label class="article">
                 <span><strong>{asset.name}</strong><br /><small>{asset.id} · {matchingQuantities.get(asset.id)} passende Stück</small></span>
                 <input
                   aria-label={`Druckmenge für ${asset.name} (${asset.id})`}
@@ -308,7 +308,7 @@
               {/if}
             </button>
             {#each visibleLocations as { asset, locationId, path, copies } (locationId)}
-              <label class="article" class:is-selected={copies > 0}>
+              <label class="article">
                 <span><strong><LocationPath {locationId} locations={inventoryStore.locations} /></strong><br /><small>{asset.id}</small></span>
                 <input
                   aria-label={`Druckmenge für Standort ${path} (${asset.id})`}
@@ -413,7 +413,6 @@
     padding: var(--space-md);
     border: 1px solid var(--inventory-divider);
     border-radius: var(--control-radius);
-    background: var(--inventory-tint);
   }
   .label-filters h3, .selection-summary h3 { margin: 0; }
   .selection-controls { display: grid; gap: var(--space-sm); }
@@ -471,7 +470,6 @@
   .article { display: grid; grid-template-columns: minmax(0, 1fr) 5rem; gap: var(--space-lg); align-items: center; padding: var(--space-sm) 0; border-bottom: 1px solid var(--inventory-divider); }
   .article > span { overflow-wrap: anywhere; }
   .article:last-child { border-bottom: 0; }
-  .article.is-selected input { background: var(--inventory-tint-strong); }
   @media (max-width: 420px) { .filter-fields { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 760px) { .print-layout { grid-template-columns: 1fr; grid-template-areas: "selection" "sheet"; } }
 </style>
