@@ -1,5 +1,6 @@
 import { resolve } from '$app/paths';
 import type { jsPDF } from 'jspdf';
+import type { create as createQr } from 'qrcode';
 import type { Asset } from './inventory';
 
 export const avery3657 = { width: 48.5, height: 25.4, columns: 4, rows: 10, left: 8, top: 21.5 };
@@ -42,9 +43,76 @@ function fitText(pdf: jsPDF, text: string, width: number, maxLines: number): str
   return lines;
 }
 
+const lineHeightFactor = 1.19;
+
+export function labelPosition(slot: number, options: Pick<LabelOptions, 'offsetX' | 'offsetY'>) {
+  const { width, height, columns, left, top } = avery3657;
+  const cell = slot % labelsPerSheet;
+  return {
+    x: left + (cell % columns) * width + options.offsetX,
+    y: top + Math.floor(cell / columns) * height + options.offsetY
+  };
+}
+
+function layoutLabel(pdf: jsPDF, create: typeof createQr, asset: LabelAsset, options: LabelOptions) {
+  const { width, height } = avery3657;
+  const { qrSize, fontSize } = options;
+  const { modules: matrix } = create(assetUrl(asset.id), { errorCorrectionLevel: 'M' });
+  const moduleSize = qrSize / (matrix.size + 8);
+  const qrLeft = 2 + 4 * moduleSize;
+  const qrTop = (height - qrSize) / 2 + 4 * moduleSize;
+  const modules = [];
+  for (let row = 0; row < matrix.size; row++) {
+    for (let column = 0; column < matrix.size; column++) {
+      if (matrix.get(row, column)) {
+        modules.push({ x: qrLeft + column * moduleSize, y: qrTop + row * moduleSize });
+      }
+    }
+  }
+
+  const fontHeight = fontSize * 25.4 / 72;
+  const lineHeight = fontHeight * lineHeightFactor;
+  const maxLines = Math.floor(matrix.size * moduleSize / lineHeight);
+  const textWidth = width - qrSize - 5;
+  pdf.setFont('helvetica', 'bold').setFontSize(fontSize);
+  const idLines = fitText(pdf, asset.id, textWidth, maxLines - 1);
+  pdf.setFont('helvetica', 'normal');
+  const nameLines = fitText(pdf, asset.name, textWidth, maxLines - idLines.length);
+  return {
+    modules, moduleSize, fontHeight, lineHeight, idLines, nameLines,
+    textX: qrSize + 3,
+    textY: qrTop + fontHeight * (2 - lineHeightFactor)
+  };
+}
+
+export async function createSheetPreview(entries: LabelEntry[], options: LabelOptions, sheet: number) {
+  const [{ jsPDF }, { create }] = await Promise.all([import('jspdf'), import('qrcode')]);
+  const pdf = new jsPDF({ unit: 'mm' });
+  const first = sheet * labelsPerSheet;
+  const end = first + labelsPerSheet;
+  const labels = [];
+  let next = options.firstSlot - 1;
+  for (const { asset, copies } of entries) {
+    if (next >= end) break;
+    const from = Math.max(next, first);
+    next += copies;
+    const to = Math.min(next, end);
+    if (from >= to) continue;
+
+    const label = layoutLabel(pdf, create, asset, options);
+    const qrPath = label.modules.map(({ x, y }) =>
+      `M${x} ${y}h${label.moduleSize}v${label.moduleSize}h-${label.moduleSize}z`
+    ).join('');
+    for (let slot = from; slot < to; slot++) {
+      labels.push({ slot, ...labelPosition(slot, options), label, qrPath, asset });
+    }
+  }
+  return labels;
+}
+
 async function renderPdf(entries: LabelEntry[], options: LabelOptions, single: boolean): Promise<jsPDF> {
   const [{ jsPDF }, { create }] = await Promise.all([import('jspdf'), import('qrcode')]);
-  const { width, height, columns, left, top } = avery3657;
+  const { width, height } = avery3657;
   const pdf = new jsPDF({
     unit: 'mm',
     format: single ? [width, height] : 'a4',
@@ -56,50 +124,28 @@ async function renderPdf(entries: LabelEntry[], options: LabelOptions, single: b
 
   let slot = options.firstSlot - 1;
   let sheet = 0;
-  const textWidth = width - options.qrSize - 5;
-  const lineHeightFactor = 1.19;
-  const lineHeight = options.fontSize * 25.4 / 72 * lineHeightFactor;
-  const textOptions = { baseline: 'top', lineHeightFactor } as const;
   for (const { asset, copies } of entries) {
     if (!copies) continue;
-    const { modules } = create(assetUrl(asset.id), { errorCorrectionLevel: 'M' });
-    const moduleSize = options.qrSize / (modules.size + 8);
-    const paths = [];
-    for (let row = 0; row < modules.size; row++) {
-      for (let column = 0; column < modules.size; column++) {
-        if (modules.get(row, column)) paths.push({ row: row + 4, column: column + 4 });
-      }
-    }
-
-    const qrQuietZone = 4 * moduleSize;
-    const maxLines = Math.floor((options.qrSize - 2 * qrQuietZone) / lineHeight);
-    pdf.setFont('helvetica', 'bold').setFontSize(options.fontSize);
-    const idLines = fitText(pdf, asset.id, textWidth, maxLines - 1);
-    pdf.setFont('helvetica', 'normal');
-    const nameLines = fitText(pdf, asset.name, textWidth, maxLines - idLines.length);
-
+    const label = layoutLabel(pdf, create, asset, options);
     for (let copy = 0; copy < copies; copy++, slot++) {
       const nextSheet = Math.floor(slot / labelsPerSheet);
       if (nextSheet > sheet) {
         pdf.addPage();
         sheet = nextSheet;
       }
-      const cell = slot % labelsPerSheet;
-      const x = single ? 0 : left + (cell % columns) * width + options.offsetX;
-      const y = single ? 0 : top + Math.floor(cell / columns) * height + options.offsetY;
+      const { x, y } = single ? { x: 0, y: 0 } : labelPosition(slot, options);
       if (options.cutGuides) {
         pdf.setDrawColor(170).setLineWidth(0.15).rect(x, y, width, height);
       }
-      const qrX = x + 2;
-      const qrY = y + (height - options.qrSize) / 2;
       pdf.setFillColor('#000000');
-      for (const { row, column } of paths) {
-        pdf.rect(qrX + column * moduleSize, qrY + row * moduleSize, moduleSize, moduleSize, 'F');
+      for (const module of label.modules) {
+        pdf.rect(x + module.x, y + module.y, label.moduleSize, label.moduleSize, 'F');
       }
-      const textX = qrX + options.qrSize + 1;
-      const textY = qrY + qrQuietZone;
-      pdf.setFont('helvetica', 'bold').text(idLines, textX, textY, textOptions);
-      pdf.setFont('helvetica', 'normal').text(nameLines, textX, textY + idLines.length * lineHeight, textOptions);
+      const textOptions = { lineHeightFactor };
+      pdf.setFont('helvetica', 'bold').text(label.idLines, x + label.textX, y + label.textY, textOptions);
+      pdf.setFont('helvetica', 'normal').text(
+        label.nameLines, x + label.textX, y + label.textY + label.idLines.length * label.lineHeight, textOptions
+      );
     }
   }
   return pdf;

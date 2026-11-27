@@ -1,14 +1,15 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
-  import { createLabelSheet, defaultLabelOptions, labelsPerSheet } from '../../lib/asset-labels';
+  import { avery3657, createLabelSheet, createSheetPreview, defaultLabelOptions, labelPosition, labelsPerSheet } from '../../lib/asset-labels';
   import { resolveAssetTotalQuantity } from '../../lib/inventory';
   import { inventoryStore } from '../../lib/store.svelte';
   import { formatPageTitle } from '../../lib/title';
 
   let options = $state({ ...defaultLabelOptions });
   let quantityMode = $state<'stock' | 'one' | 'none' | 'article'>('article');
-  const slots = Array.from({ length: labelsPerSheet }, (_, index) => index + 1);
+  const cells = Array.from({ length: labelsPerSheet }, (_, index) => labelPosition(index, defaultLabelOptions));
+  let previewIndex = $state(0);
   let overrides = $state<Record<string, number | undefined>>({});
   let query = $state('');
   let busy = $state(false);
@@ -39,6 +40,9 @@
     options.qrSize >= 16 && options.qrSize <= 22 && options.fontSize >= 6 && options.fontSize <= 9 &&
     entries.every(({ copies }) => Number.isSafeInteger(copies) && copies >= 0 && copies <= 9999)
   );
+
+  let previewPage = $derived(Math.max(0, Math.min(previewIndex, sheets - 1)));
+  let preview = $derived(valid && count ? createSheetPreview(entries, { ...options }, previewPage) : null);
 
   function setAll(mode: 'stock' | 'one' | 'none') {
     quantityMode = mode;
@@ -92,11 +96,51 @@
       <label>Schriftgröße (pt) <input type="number" min="6" max="9" bind:value={options.fontSize} /></label>
     </div>
     <label class="guides"><input type="checkbox" bind:checked={options.cutGuides} /> Schnittlinien für den Probedruck</label>
-    <div class="sheet-map" aria-hidden="true">
-      {#each slots as slot (slot)}
-        <span class:filled={slot >= options.firstSlot && slot < options.firstSlot + count}>{slot}</span>
-      {/each}
+    <div class="preview-heading">
+      <h4>Bogenvorschau</h4>
+      {#if valid && sheets > 1}
+        <div class="actions">
+          <button type="button" class="btn" disabled={previewPage === 0}
+            onclick={() => (previewIndex = previewPage - 1)}>Zurück</button>
+          <span aria-live="polite">Bogen {previewPage + 1} von {sheets}</span>
+          <button type="button" class="btn" disabled={previewPage >= sheets - 1}
+            onclick={() => (previewIndex = previewPage + 1)}>Weiter</button>
+        </div>
+      {/if}
     </div>
+    {#if preview}
+      {#await preview}
+        <p role="status">Vorschau wird erstellt …</p>
+      {:then labels}
+        <svg class="sheet-preview" viewBox="0 0 210 297" role="img"
+          aria-label={`Etikettenvorschau, Bogen ${previewPage + 1} von ${sheets}`}>
+          {#each cells as cell, index (index)}
+            <rect class="cell-outline" x={cell.x} y={cell.y} width={avery3657.width} height={avery3657.height} />
+          {/each}
+          {#each labels as { slot, x, y, label, qrPath, asset } (slot)}
+            <g transform={`translate(${x} ${y})`}>
+              <title>{asset.id} · {asset.name}</title>
+              {#if options.cutGuides}
+                <rect class="cut-guide" width={avery3657.width} height={avery3657.height} />
+              {/if}
+              <path d={qrPath} shape-rendering="crispEdges" />
+              <text font-size={label.fontHeight}>
+                {#each label.idLines as line, index (index)}
+                  <tspan x={label.textX} y={label.textY + index * label.lineHeight} font-weight="bold">{line}</tspan>
+                {/each}
+                {#each label.nameLines as line, index (index)}
+                  <tspan x={label.textX} y={label.textY + (index + label.idLines.length) * label.lineHeight}>{line}</tspan>
+                {/each}
+              </text>
+            </g>
+          {/each}
+        </svg>
+      {:catch}
+        <p class="notice error" role="alert">Die Bogenvorschau konnte nicht erstellt werden.</p>
+      {/await}
+    {:else if valid}
+      <p>Keine Etiketten ausgewählt.</p>
+    {/if}
     <p aria-live="polite">{count} Etiketten auf {sheets} {sheets === 1 ? 'Bogen' : 'Bögen'}</p>
     <div class="actions">
       <button type="button" class="btn primary" disabled={!count || !valid || busy} onclick={() => exportSheet(true)}>PDF öffnen und drucken</button>
@@ -140,9 +184,12 @@
   input { min-width: 0; }
   .guides, .search { margin: 1rem 0; }
   .guides { display: flex; align-items: center; gap: .5rem; }
-  .sheet-map { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; max-width: 19rem; }
-  .sheet-map span { border: 1px solid currentColor; border-radius: .2rem; text-align: center; padding: .15rem; opacity: .4; }
-  .sheet-map .filled { opacity: 1; background: #e2ecff; color: #143a7a; }
+  .preview-heading, .preview-heading .actions { display: flex; flex-wrap: wrap; align-items: center; }
+  .preview-heading { justify-content: space-between; gap: .5rem; margin-bottom: .65rem; }
+  .preview-heading h4 { margin: 0; }
+  .sheet-preview { display: block; width: 100%; max-width: 38rem; background: white; border: 1px solid #b9c2ce; fill: black; font-family: Helvetica, Arial, sans-serif; }
+  .cell-outline { fill: none; stroke: #d6dce3; stroke-width: .2; }
+  .cut-guide { fill: none; stroke: #aaa; stroke-width: .15; }
   .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
   .article { display: grid; grid-template-columns: minmax(0, 1fr) 5rem; gap: 1rem; align-items: center; padding: .65rem 0; border-bottom: 1px solid var(--border, #d7dce2); }
   @media (max-width: 760px) { .print-layout { grid-template-columns: 1fr; } }
