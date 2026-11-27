@@ -19,7 +19,6 @@
   let previewIndex = $state(0);
   let overrides = $state<Record<string, number | undefined>>({});
   let query = $state('');
-  let includeLocations = $state(true);
   let locationCopies = $state<Record<string, number>>({});
   let busy = $state(false);
   let error = $state('');
@@ -53,7 +52,8 @@
       path: formatLocationPath(location.id, inventoryStore.locations),
       copies: locationCopies[location.id] ?? 0
     })));
-  let entries = $derived([...assetEntries, ...(includeLocations ? locationEntries : [])]
+  let allLocationsSelected = $derived(locationEntries.length > 0 && locationEntries.every(({ copies }) => copies > 0));
+  let entries = $derived([...assetEntries, ...locationEntries]
     .sort((a, b) => byAssetId.compare(a.asset.id, b.asset.id)));
   let visibleEntries = $derived.by(() => {
     const search = query.trim().toLocaleLowerCase('de');
@@ -83,6 +83,12 @@
     quantityMode = mode;
     overrides = {};
     if (mode === 'none') locationCopies = {};
+  }
+
+  function toggleAllLocations() {
+    locationCopies = allLocationsSelected ? {} : Object.fromEntries(
+      locationEntries.map(({ locationId }) => [locationId, 1])
+    );
   }
 
   async function exportSheet(preview: boolean) {
@@ -207,9 +213,10 @@
         <button type="button" class="btn" onclick={() => setAll('none')}>Alle abwählen</button>
       </div>
       <div class="action-row">
-        <button type="button" aria-pressed={includeLocations} class:primary={includeLocations}
-          onclick={() => (includeLocations = !includeLocations)}>
-          <MapPin size={16} aria-hidden="true" /> {includeLocations ? 'Standorte ausblenden' : 'Standorte einblenden'}
+        <button type="button" aria-pressed={allLocationsSelected} disabled={!locationEntries.length}
+          onclick={toggleAllLocations}>
+          <MapPin size={16} aria-hidden="true" />
+          {allLocationsSelected ? 'Alle Standorte abwählen' : 'Alle Standorte auswählen'}
         </button>
       </div>
       {#if scopedLocation}
@@ -217,7 +224,7 @@
       {:else if locationScope}
         <p class="notice error" role="alert">Der gewählte Standort wurde nicht gefunden.</p>
       {/if}
-      <label class="search">{includeLocations ? 'Artikel und Standorte suchen' : 'Artikel suchen'} <input type="search" bind:value={query} /></label>
+      <label class="search">Artikel und Standorte suchen <input type="search" bind:value={query} /></label>
       <div>
         {#each visibleEntries as { asset, stock, scopedStock, copies } (asset.id)}
           <label class="article">
@@ -234,25 +241,23 @@
           <p>Keine Artikel gefunden.</p>
         {/each}
       </div>
-      {#if includeLocations}
-        <section aria-labelledby="location-labels-heading">
-          <h3 class="section-heading" id="location-labels-heading">Standortetiketten</h3>
-          {#each visibleLocations as { asset, locationId, path, copies } (locationId)}
-            <label class="article">
-              <span><strong>{path}</strong><br /><small>{asset.id}</small></span>
-              <input
-                aria-label={`Druckmenge für Standort ${path} (${asset.id})`}
-                type="number" min="0" max="9999" step="1" value={copies}
-                oninput={(event) => {
-                  const input = event.currentTarget;
-                  locationCopies[locationId] = input.value ? input.valueAsNumber : 0;
-                }} />
-            </label>
-          {:else}
-            <p>Keine Standorte mit Asset-ID gefunden.</p>
-          {/each}
-        </section>
-      {/if}
+      <section aria-labelledby="location-labels-heading">
+        <h3 class="section-heading" id="location-labels-heading">Standortetiketten</h3>
+        {#each visibleLocations as { asset, locationId, path, copies } (locationId)}
+          <label class="article">
+            <span><strong>{path}</strong><br /><small>{asset.id}</small></span>
+            <input
+              aria-label={`Druckmenge für Standort ${path} (${asset.id})`}
+              type="number" min="0" max="9999" step="1" value={copies}
+              oninput={(event) => {
+                const input = event.currentTarget;
+                locationCopies[locationId] = input.value ? input.valueAsNumber : 0;
+              }} />
+          </label>
+        {:else}
+          <p>Keine Standorte mit Asset-ID gefunden.</p>
+        {/each}
+      </section>
     </div>
   </section>
 </div>
