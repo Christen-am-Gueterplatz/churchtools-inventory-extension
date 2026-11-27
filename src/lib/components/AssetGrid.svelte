@@ -5,7 +5,7 @@
   import ExternalLink from '@lucide/svelte/icons/external-link';
   import MapPin from '@lucide/svelte/icons/map-pin';
   import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
-  import { sortAssetSummaries } from '../inventory';
+  import { labelContrastColor, sortAssetSummaries } from '../inventory';
   import type { AssetSortOrder, AssetSummary, InventoryLabel, InventoryLocation } from '../inventory';
 
   let {
@@ -101,7 +101,7 @@
                   {#each summary.asset.labelIds as lid (lid)}
                     {@const lbl = labelMap.get(lid)}
                     {#if lbl}
-                      <span class="label-pill" style={`--lbl:${lbl.color}`}>{lbl.name}</span>
+                      <span class="label-pill" style={`--lbl:${lbl.color};--lbl-fg:${labelContrastColor(lbl.color)}`}>{lbl.name}</span>
                     {/if}
                   {/each}
                 </div>
@@ -159,7 +159,7 @@
                 {#each summary.asset.labelIds as lid (lid)}
                   {@const lbl = labelMap.get(lid)}
                   {#if lbl}
-                    <span class="label-pill" style={`--lbl:${lbl.color}`}>{lbl.name}</span>
+                    <span class="label-pill" style={`--lbl:${lbl.color};--lbl-fg:${labelContrastColor(lbl.color)}`}>{lbl.name}</span>
                   {/if}
                 {/each}
               </div>
@@ -345,10 +345,11 @@
   }
   .label-pill {
     font-size: 0.75em;
-    padding: 0.08rem 0.45rem;
+    font-weight: 500;
+    padding: 0.1rem 0.48rem;
     border-radius: 999px;
-    border: 1px solid color-mix(in srgb, var(--lbl) 55%, transparent);
-    background: color-mix(in srgb, var(--lbl) 18%, transparent);
+    background: var(--lbl);
+    color: var(--lbl-fg, #111827);
   }
   .table-wrap {
     overflow-x: auto;

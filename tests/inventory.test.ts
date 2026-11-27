@@ -8,6 +8,7 @@ import {
   formatLocationPath,
   formatPurchaseDate,
   formatPurchasePrice,
+  labelContrastColor,
   nextAssetId,
   assetIdError,
   isInventoryLink,
@@ -206,4 +207,12 @@ test('getLocationIconOption and searchLucideIcons resolve icons and German keywo
 
   const byExact = searchLucideIcons(COMMON_ICON_NODES, 'wifi');
   assert.equal(byExact[0], 'wifi');
+});
+
+test('labelContrastColor picks readable foreground text for dark and light label colors', () => {
+  assert.equal(labelContrastColor('#1d4ed8'), '#ffffff');
+  assert.equal(labelContrastColor('#000000'), '#ffffff');
+  assert.equal(labelContrastColor('#facc15'), '#111827');
+  assert.equal(labelContrastColor('#22c55e'), '#111827');
+  assert.equal(labelContrastColor('#fff'), '#111827');
 });

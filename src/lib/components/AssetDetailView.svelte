@@ -16,6 +16,7 @@
     formatLocationPath,
     formatPurchaseDate,
     formatPurchasePrice,
+    labelContrastColor,
     resolveAssetTotalQuantity,
     STATUS_LABELS
   } from '../inventory';
@@ -122,7 +123,7 @@
         {#if assetLabels.length}
           <div class="label-row">
             {#each assetLabels as lbl (lbl.id)}
-              <span class="label-pill" style={`--lbl:${lbl.color}`}>{lbl.name}</span>
+              <span class="label-pill" style={`--lbl:${lbl.color};--lbl-fg:${labelContrastColor(lbl.color)}`}>{lbl.name}</span>
             {/each}
           </div>
         {/if}
@@ -279,10 +280,11 @@
   }
   .label-pill {
     font-size: 0.82em;
+    font-weight: 500;
     padding: 0.12rem 0.55rem;
     border-radius: 999px;
-    border: 1px solid color-mix(in srgb, var(--lbl) 55%, transparent);
-    background: color-mix(in srgb, var(--lbl) 18%, transparent);
+    background: var(--lbl);
+    color: var(--lbl-fg, #111827);
   }
   .info-block {
     display: grid;
