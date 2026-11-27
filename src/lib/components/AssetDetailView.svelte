@@ -260,7 +260,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: color-mix(in srgb, currentColor 4%, transparent);
+    background: Canvas;
   }
   .photo-frame img {
     max-width: 100%;

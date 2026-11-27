@@ -522,7 +522,7 @@
     box-sizing: border-box;
     border-radius: var(--control-radius);
     border: 1px solid var(--inventory-divider);
-    background: var(--inventory-tint);
+    background: Canvas;
     display: flex;
     align-items: center;
     justify-content: center;
