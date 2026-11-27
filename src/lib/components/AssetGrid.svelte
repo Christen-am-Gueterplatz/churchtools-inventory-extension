@@ -26,6 +26,13 @@
 
   let sortedSummaries = $derived(sortAssetSummaries(summaries, sortOrder));
   let labelMap = $derived(new Map(labels.map(l => [l.id, l])));
+  let locationMap = $derived(new Map(locations.map(l => [l.id, l])));
+
+  function locationRouteId(locationId: string | null): string | null {
+    if (!locationId) return null;
+    const loc = locationMap.get(locationId);
+    return loc ? (loc.assetId || loc.id) : null;
+  }
 </script>
 
 {#if !summaries.length}
@@ -38,7 +45,7 @@
     {#each sortedSummaries as summary (summary.asset.id)}
       {@const thumb = summary.asset.primaryPhotoId ? photoUrls.get(summary.asset.primaryPhotoId) : undefined}
       <article class="asset-card">
-        <a href={resolve('/asset/[assetId]', { assetId: summary.asset.id })} class="card-link">
+        <div class="card-surface">
           <div class="thumb-wrap">
             {#if thumb}
               <img src={thumb} alt={summary.asset.name} loading="lazy" />
@@ -57,7 +64,11 @@
             <div class="asset-chips">
               <span class="asset-chip">{summary.asset.id}</span>
             </div>
-            <h3>{summary.asset.name}</h3>
+            <h3>
+              <a href={resolve('/asset/[assetId]', { assetId: summary.asset.id })} class="card-link">
+                {summary.asset.name}
+              </a>
+            </h3>
             {#if summary.asset.manufacturer || summary.asset.modelNumber}
               <p class="subline">{[summary.asset.manufacturer, summary.asset.modelNumber].filter(Boolean).join(' · ')}</p>
             {/if}
@@ -68,9 +79,17 @@
             <ul class="location-breakdown">
               {#if summary.placements.length}
                 {#each summary.placements as placement, idx (idx)}
+                  {@const locParam = locationRouteId(placement.locationId)}
                   <li>
                     <MapPin size={13} aria-hidden="true" />
-                    <span class="location-quantity"><strong>{placement.quantity}×</strong><LocationPath locationId={placement.locationId} {locations} /></span>
+                    <span class="location-quantity">
+                      <strong>{placement.quantity}×</strong>
+                      {#if locParam}
+                        <a class="location-link" href={resolve('/standort/[locationId]', { locationId: locParam })}><LocationPath locationId={placement.locationId} {locations} /></a>
+                      {:else}
+                        <LocationPath locationId={placement.locationId} {locations} />
+                      {/if}
+                    </span>
                   </li>
                 {/each}
               {/if}
@@ -101,7 +120,7 @@
               </div>
             {/if}
           </div>
-        </a>
+        </div>
       </article>
     {/each}
   </div>
@@ -134,7 +153,15 @@
             <td>
               <ul class="table-locations">
                 {#each summary.placements as placement, idx (idx)}
-                  <li class="location-quantity"><strong>{placement.quantity}×</strong><LocationPath locationId={placement.locationId} {locations} /></li>
+                  {@const locParam = locationRouteId(placement.locationId)}
+                  <li class="location-quantity">
+                    <strong>{placement.quantity}×</strong>
+                    {#if locParam}
+                      <a class="location-link" href={resolve('/standort/[locationId]', { locationId: locParam })}><LocationPath locationId={placement.locationId} {locations} /></a>
+                    {:else}
+                      <LocationPath locationId={placement.locationId} {locations} />
+                    {/if}
+                  </li>
                 {/each}
                 {#if summary.unassignedQuantity > 0}
                   <li class="location-quantity"><strong>{summary.unassignedQuantity}×</strong><span>Ohne Standort</span></li>
@@ -184,21 +211,43 @@
     gap: var(--space-md);
   }
   .asset-card {
+    position: relative;
     border: 1px solid var(--inventory-divider);
     border-radius: var(--control-radius);
     overflow: hidden;
     display: flex;
   }
-  .card-link {
+  .asset-card:has(.card-link:hover),
+  .asset-card:has(.card-link:focus-visible) {
+    background: var(--inventory-tint);
+  }
+  .card-surface {
     width: 100%;
-    color: inherit;
-    text-decoration: none;
     display: flex;
     flex-direction: column;
     align-items: stretch;
   }
-  .card-link:hover {
-    background: var(--inventory-tint);
+  .card-link {
+    color: inherit;
+    text-decoration: none;
+  }
+  .card-link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+  }
+  .location-link {
+    position: relative;
+    z-index: 1;
+    color: inherit;
+    text-decoration: none;
+  }
+  .location-link:hover,
+  .location-link:focus-visible {
+    color: var(--inventory-accent);
+    text-decoration: underline;
+    text-underline-offset: 2px;
   }
   .thumb-wrap {
     position: relative;
