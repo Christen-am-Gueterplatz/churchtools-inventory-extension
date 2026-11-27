@@ -43,7 +43,6 @@ export interface ProductSaveInput {
   labelIds: string[];
   links: ProductLink[];
   newPhoto?: { name: string; mimeType: string; size: number; dataUrl: string };
-  newDocument?: { name: string; mimeType: string; size: number; dataUrl: string };
   initialInstance?: {
     locationId: string | null;
     assetId: string;
@@ -89,8 +88,6 @@ class InventoryStore {
   files = $state<InventoryFileMeta[]>([]);
 
   readonly photoUrls = new SvelteMap<string, string>();
-  readonly documentUrls = new SvelteMap<string, string>();
-  private documentsLoaded = false;
 
   query = $state('');
   selectedLocationId = $state<string | null>(null);
@@ -216,8 +213,8 @@ class InventoryStore {
       .sort((a, b) => a.assetId.localeCompare(b.assetId, 'de'));
   }
 
-  getProductFiles(productId: string): InventoryFileMeta[] {
-    return this.files.filter(f => f.productId === productId);
+  getProductPhotos(productId: string): InventoryFileMeta[] {
+    return this.files.filter(f => f.productId === productId && f.kind === 'photo');
   }
 
   findInstanceByAssetId(assetId: string): InventoryInstance | undefined {
@@ -250,18 +247,6 @@ class InventoryStore {
         this.photoUrls.set(photoMeta.id, input.newPhoto.dataUrl);
         fileIds.push(photoMeta.id);
         if (!primaryPhotoId) primaryPhotoId = photoMeta.id;
-      }
-
-      if (input.newDocument) {
-        const docMeta = await uploadProductFile(this.moduleId, this.categories, {
-          id: createId(),
-          productId: targetId,
-          kind: 'document',
-          ...input.newDocument
-        });
-        this.files = [...this.files, docMeta];
-        this.documentUrls.set(docMeta.id, input.newDocument.dataUrl);
-        fileIds.push(docMeta.id);
       }
 
       const savedProduct = await saveProduct(this.moduleId, productCatId, {
@@ -365,48 +350,6 @@ class InventoryStore {
       return true;
     });
     return Boolean(result);
-  }
-
-  async downloadFile(file: InventoryFileMeta): Promise<void> {
-    await this.runMutation(async () => {
-      let dataUrl = file.inlineDataUrl ?? this.documentUrls.get(file.id) ?? this.photoUrls.get(file.id);
-      if (!dataUrl) {
-        if (!this.documentsLoaded) {
-          const loaded = await loadChunkedMediaCategory(
-            this.moduleId,
-            this.categories['file-chunks'],
-            this.permissions
-          );
-          for (const [id, url] of loaded.entries()) this.documentUrls.set(id, url);
-          this.documentsLoaded = true;
-        }
-        dataUrl = this.documentUrls.get(file.id);
-      }
-      if (!dataUrl) throw new Error('Die Dateidaten konnten nicht geladen werden.');
-      triggerDownload(dataUrl, file.name);
-    });
-  }
-
-  async removeFile(product: InventoryProduct, file: InventoryFileMeta): Promise<void> {
-    if (!this.categories.products) return;
-    await this.runMutation(async () => {
-      await deleteProductFile(this.moduleId, this.categories, file);
-      this.files = this.files.filter(f => f.id !== file.id);
-      this.photoUrls.delete(file.id);
-      this.documentUrls.delete(file.id);
-      const nextPrimary =
-        product.primaryPhotoId === file.id
-          ? (this.files.find(f => f.productId === product.id && f.kind === 'photo')?.id ?? null)
-          : product.primaryPhotoId;
-      const updated = await saveProduct(this.moduleId, this.categories.products!, {
-        ...product,
-        primaryPhotoId: nextPrimary,
-        fileIds: product.fileIds.filter(id => id !== file.id),
-        updatedAt: new Date().toISOString()
-      });
-      this.products = this.products.map(p => (p.id === updated.id ? updated : p));
-      this.message = `Datei „${file.name}“ gelöscht.`;
-    });
   }
 
   async saveLocationItem(input: Omit<InventoryLocation, 'id'> & { id?: string }): Promise<boolean> {

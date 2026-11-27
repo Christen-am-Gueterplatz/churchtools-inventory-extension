@@ -18,9 +18,8 @@ export const CATEGORY_SPECS = [
   { shorty: 'labels', name: 'Labels', description: 'Farbige Kategorien und Labels für Artikel.' },
   { shorty: 'products', name: 'Artikelstamm', description: 'Produktdefinitionen mit Beschreibung, Links und Anhängen.' },
   { shorty: 'instances', name: 'Bestand', description: 'Konkrete Artikel-Bestände je Standort mit Asset-ID.' },
-  { shorty: 'files', name: 'Dateimetadaten', description: 'Metadaten für Produktfotos und Dokumente.' },
-  { shorty: 'photo-chunks', name: 'Foto-Daten', description: 'Komprimierte Bilddaten für Produktfotos.' },
-  { shorty: 'file-chunks', name: 'Datei-Daten', description: 'Dateiblöcke für angehängte Dokumente und Handbücher.' }
+  { shorty: 'files', name: 'Dateimetadaten', description: 'Metadaten für Produktfotos.' },
+  { shorty: 'photo-chunks', name: 'Foto-Daten', description: 'Komprimierte Bilddaten für Produktfotos.' }
 ] as const;
 
 export type CategoryShorty = (typeof CATEGORY_SPECS)[number]['shorty'];
@@ -244,18 +243,18 @@ export function parseInstance(record: StoredValue): InventoryInstance | undefine
   });
 }
 
-/** Parses a stored file metadata JSON record into an InventoryFileMeta. */
+/** Parses a stored photo metadata JSON record into an InventoryFileMeta. */
 export function parseFileMeta(record: StoredValue): InventoryFileMeta | undefined {
   return parseJsonRecord(record, raw => {
     const id = asString(raw.id);
     const productId = asString(raw.productId);
-    if (!id || !productId) return undefined;
+    if (!id || !productId || raw.kind !== 'photo') return undefined;
     return {
       recordId: record.id,
       id,
       productId,
-      kind: raw.kind === 'photo' ? 'photo' : 'document',
-      name: asString(raw.name, 'Datei'),
+      kind: 'photo',
+      name: asString(raw.name, 'Foto'),
       mimeType: asString(raw.mimeType, 'application/octet-stream'),
       size: typeof raw.size === 'number' && Number.isFinite(raw.size) ? raw.size : 0,
       chunkRecordIds: Array.isArray(raw.chunkRecordIds)
@@ -337,7 +336,7 @@ export async function loadInventory(): Promise<LoadedInventory> {
   return { moduleId, categories, permissions, locations, labels, products, instances, files };
 }
 
-/** Loads all chunked payloads from a chunk category (`photo-chunks` or `file-chunks`) keyed by fileId. */
+/** Loads all chunked payloads from `photo-chunks` keyed by fileId. */
 export async function loadChunkedMediaCategory(
   moduleId: number,
   categoryId: number | undefined,
@@ -427,14 +426,14 @@ export async function deleteInstance(moduleId: number, categoryId: number, recor
   await deleteRecord(moduleId, categoryId, recordId);
 }
 
-/** Stores a photo or document across chunked KV entries plus metadata in `files`. */
+/** Stores a product photo across chunked KV entries plus metadata in `files`. */
 export async function uploadProductFile(
   moduleId: number,
   categories: Partial<Record<CategoryShorty, number>>,
   input: {
     id: string;
     productId: string;
-    kind: 'photo' | 'document';
+    kind: 'photo';
     name: string;
     mimeType: string;
     size: number;
@@ -442,7 +441,7 @@ export async function uploadProductFile(
   }
 ): Promise<InventoryFileMeta> {
   const filesCatId = categories.files;
-  const chunkCatId = input.kind === 'photo' ? categories['photo-chunks'] : categories['file-chunks'];
+  const chunkCatId = categories['photo-chunks'];
   if (!filesCatId || !chunkCatId) {
     throw new Error('Die Speicherkategorien für Dateien sind nicht verfügbar.');
   }
@@ -481,13 +480,13 @@ export async function uploadProductFile(
   }
 }
 
-/** Deletes a stored file metadata entry and all of its chunk records. */
+/** Deletes a stored photo metadata entry and all of its chunk records. */
 export async function deleteProductFile(
   moduleId: number,
   categories: Partial<Record<CategoryShorty, number>>,
   file: InventoryFileMeta
 ): Promise<void> {
-  const chunkCatId = file.kind === 'photo' ? categories['photo-chunks'] : categories['file-chunks'];
+  const chunkCatId = categories['photo-chunks'];
   if (chunkCatId) {
     for (const chunkId of file.chunkRecordIds) {
       await deleteRecord(moduleId, chunkCatId, chunkId).catch(() => undefined);

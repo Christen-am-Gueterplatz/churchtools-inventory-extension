@@ -32,7 +32,7 @@ Guidelines and technical findings for working in `churchtools-inventory-extensio
 - `src/lib/inventory.ts`: Pure inventory domain types, recursive location tree builder, search/filter engine, asset ID generator, deep-link parser, chunking helpers, and CSV exporter.
 - `src/lib/permissions.ts`: ChurchTools custom module category permission helpers.
 - `src/lib/media.ts`: Browser-side image compression, FileReader helpers, and file downloads.
-- `src/lib/churchtools.ts`: ChurchTools API client, KV-store record parsers, and chunked photo/document persistence (`locations`, `labels`, `products`, `instances`, `files`, `photo-chunks`, `file-chunks`).
+- `src/lib/churchtools.ts`: ChurchTools API client, KV-store record parsers, and chunked photo persistence (`locations`, `labels`, `products`, `instances`, `files`, `photo-chunks`).
 
 ## ChurchTools Platform Findings
 

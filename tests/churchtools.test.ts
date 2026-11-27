@@ -66,9 +66,14 @@ test('KV record parsers validate and normalize stored JSON payloads', () => {
 
   const file = parseFileMeta({
     id: 5,
-    value: JSON.stringify({ id: 'f-1', productId: 'p-1', kind: 'document', name: 'Handbuch.pdf', chunkRecordIds: [11, 12] })
+    value: JSON.stringify({ id: 'f-1', productId: 'p-1', kind: 'photo', name: 'Geraet.webp', chunkRecordIds: [11, 12] })
   });
   assert.deepEqual(file?.chunkRecordIds, [11, 12]);
+  assert.equal(file?.kind, 'photo');
+  assert.equal(
+    parseFileMeta({ id: 6, value: JSON.stringify({ id: 'f-2', productId: 'p-1', kind: 'document', name: 'Alt.pdf' }) }),
+    undefined
+  );
 
   const chunk = parseChunk({ id: 11, value: JSON.stringify({ fileId: 'f-1', index: 0, data: 'abc' }) });
   assert.equal(chunk?.data, 'abc');

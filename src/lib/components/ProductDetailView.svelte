@@ -4,16 +4,13 @@
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
   import Check from '@lucide/svelte/icons/check';
   import Copy from '@lucide/svelte/icons/copy';
-  import Download from '@lucide/svelte/icons/download';
   import ExternalLink from '@lucide/svelte/icons/external-link';
-  import FileText from '@lucide/svelte/icons/file-text';
   import Pencil from '@lucide/svelte/icons/pencil';
   import Plus from '@lucide/svelte/icons/plus';
   import Trash2 from '@lucide/svelte/icons/trash-2';
   import LocationIcon from './LocationIcon.svelte';
   import { formatLocationPath, STATUS_LABELS } from '../inventory';
-  import type { InventoryFileMeta, InventoryInstance, InventoryLabel, InventoryProduct } from '../inventory';
-  import { formatBytes } from '../media';
+  import type { InventoryInstance, InventoryLabel, InventoryProduct } from '../inventory';
   import { inventoryStore } from '../store.svelte';
 
   let {
@@ -28,14 +25,12 @@
   let copiedAssetId = $state<string | null>(null);
 
   let instances = $derived(inventoryStore.getProductInstances(product.id));
-  let files = $derived(inventoryStore.getProductFiles(product.id));
+  let photos = $derived(inventoryStore.getProductPhotos(product.id));
   let productLabels = $derived(
     product.labelIds
       .map(id => inventoryStore.labels.find(l => l.id === id))
       .filter((l): l is InventoryLabel => Boolean(l))
   );
-  let photos = $derived(files.filter(f => f.kind === 'photo'));
-  let documents = $derived(files.filter(f => f.kind === 'document'));
   let totalQuantity = $derived(instances.reduce((sum, i) => sum + Math.max(0, i.quantity), 0));
 
   async function copyDeepLink(assetId: string) {
@@ -55,10 +50,6 @@
 
   async function deleteInstance(inst: InventoryInstance) {
     await inventoryStore.removeInstanceItem(inst);
-  }
-
-  async function deleteFile(file: InventoryFileMeta) {
-    await inventoryStore.removeFile(product, file);
   }
 </script>
 
@@ -144,33 +135,6 @@
                     <ExternalLink size={14} aria-hidden="true" />
                     <span>{link.label || link.url}</span>
                   </a>
-                </li>
-              {/each}
-            </ul>
-          </section>
-        {/if}
-
-        {#if documents.length}
-          <section class="info-block">
-            <h3>Dateien & Handbücher</h3>
-            <ul class="file-list">
-              {#each documents as doc (doc.id)}
-                <li>
-                  <span class="file-info">
-                    <FileText size={15} aria-hidden="true" />
-                    <span>{doc.name}</span>
-                    <small>({formatBytes(doc.size)})</small>
-                  </span>
-                  <span class="file-actions">
-                    <button type="button" disabled={inventoryStore.mutating} onclick={() => inventoryStore.downloadFile(doc)}>
-                      <Download size={14} aria-hidden="true" /> Öffnen
-                    </button>
-                    {#if inventoryStore.canDeleteCore}
-                      <button type="button" disabled={inventoryStore.mutating} title="Datei löschen" onclick={() => deleteFile(doc)}>
-                        <Trash2 size={14} aria-hidden="true" />
-                      </button>
-                    {/if}
-                  </span>
                 </li>
               {/each}
             </ul>
@@ -378,8 +342,7 @@
   .info-block p {
     white-space: pre-wrap;
   }
-  .link-list,
-  .file-list {
+  .link-list {
     margin: 0;
     padding: 0;
     list-style: none;
@@ -393,18 +356,6 @@
     color: var(--inventory-accent);
     word-break: break-all;
   }
-  .file-list li {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-sm);
-    padding: 0.45rem 0.65rem;
-    border: 1px solid var(--inventory-divider);
-    border-radius: var(--control-radius);
-  }
-  .file-info,
-  .file-actions,
   .row-actions,
   .asset-cell,
   .header-actions,

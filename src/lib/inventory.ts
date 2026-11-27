@@ -58,7 +58,7 @@ export interface InventoryFileMeta {
   recordId?: number;
   id: string;
   productId: string;
-  kind: 'photo' | 'document';
+  kind: 'photo';
   name: string;
   mimeType: string;
   size: number;

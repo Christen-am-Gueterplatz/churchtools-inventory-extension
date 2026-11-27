@@ -10,7 +10,7 @@
     InventoryProduct,
     ProductLink
   } from '../inventory';
-  import { compressImageToDataUrl, formatBytes, readFileAsDataUrl } from '../media';
+  import { compressImageToDataUrl, formatBytes } from '../media';
   import type { ProductSaveInput } from '../store.svelte';
 
   let {
@@ -62,7 +62,6 @@
   });
 
   let newPhoto = $state<ProductSaveInput['newPhoto']>();
-  let newDocument = $state<ProductSaveInput['newDocument']>();
   let localError = $state('');
 
   let sortedLocations = $derived(
@@ -93,22 +92,6 @@
     }
   }
 
-  async function handleDocumentPick(event: Event) {
-    localError = '';
-    const file = (event.currentTarget as HTMLInputElement).files?.[0];
-    if (!file) return;
-    if (file.size > 1_500_000) {
-      localError = 'Dateien im ChurchTools-Speicher sind auf maximal 1,5 MB begrenzt.';
-      return;
-    }
-    try {
-      const dataUrl = await readFileAsDataUrl(file);
-      newDocument = { name: file.name, mimeType: file.type || 'application/octet-stream', size: file.size, dataUrl };
-    } catch (reason) {
-      localError = reason instanceof Error ? reason.message : 'Die Datei konnte nicht gelesen werden.';
-    }
-  }
-
   function submitForm(event: Event) {
     event.preventDefault();
     localError = '';
@@ -126,7 +109,6 @@
       labelIds,
       links: links.map(l => ({ label: l.label.trim(), url: l.url.trim() })).filter(l => l.url),
       newPhoto,
-      newDocument,
       initialInstance: product
         ? undefined
         : {
@@ -182,9 +164,10 @@
       <span class="group-title">Links & Dokumentation</span>
       <button type="button" onclick={addLinkRow}><Plus size={14} aria-hidden="true" /> Link hinzufügen</button>
     </div>
+    <small class="field-hint">PDFs und Handbücher am besten auf Nextcloud ablegen und hier verlinken.</small>
     {#each links as link, idx (idx)}
       <div class="link-row">
-        <input type="text" bind:value={link.label} placeholder="Bezeichnung (z. B. Herstellerseite)" />
+        <input type="text" bind:value={link.label} placeholder="Bezeichnung (z. B. Handbuch / Nextcloud-PDF)" />
         <input type="url" bind:value={link.url} placeholder="https://…" />
         <button type="button" title="Link entfernen" onclick={() => removeLinkRow(idx)}>
           <Trash2 size={14} aria-hidden="true" />
@@ -193,23 +176,13 @@
     {/each}
   </div>
 
-  <div class="cols">
-    <label class="file-input-label">
-      <span>{product ? 'Weiteres Foto hochladen' : 'Produktfoto hochladen'}</span>
-      <input type="file" accept="image/*" onchange={handlePhotoPick} />
-      {#if newPhoto}
-        <small>Ausgewählt: {newPhoto.name} ({formatBytes(newPhoto.size)})</small>
-      {/if}
-    </label>
-
-    <label class="file-input-label">
-      <span>Dokument / PDF anhängen (max. 1,5 MB)</span>
-      <input type="file" accept=".pdf,.txt,.md,.csv,image/*" onchange={handleDocumentPick} />
-      {#if newDocument}
-        <small>Ausgewählt: {newDocument.name} ({formatBytes(newDocument.size)})</small>
-      {/if}
-    </label>
-  </div>
+  <label class="file-input-label">
+    <span>{product ? 'Weiteres Foto hochladen' : 'Produktfoto hochladen'}</span>
+    <input type="file" accept="image/*" onchange={handlePhotoPick} />
+    {#if newPhoto}
+      <small>Ausgewählt: {newPhoto.name} ({formatBytes(newPhoto.size)})</small>
+    {/if}
+  </label>
 
   {#if !product}
     <fieldset class="init-box">
@@ -306,9 +279,10 @@
       grid-template-columns: 1fr;
     }
   }
-  .file-input-label small {
+  .file-input-label small,
+  .field-hint {
     font-weight: 400;
-    opacity: 0.8;
+    opacity: 0.78;
   }
   .init-box {
     border: 1px solid var(--inventory-divider);
