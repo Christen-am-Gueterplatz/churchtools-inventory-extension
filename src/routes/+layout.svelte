@@ -4,6 +4,7 @@
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import Boxes from '@lucide/svelte/icons/boxes';
+  import QrScannerModal from '../lib/components/QrScannerModal.svelte';
   import Check from '@lucide/svelte/icons/check';
   import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
   import { parseDeepLink } from '../lib/inventory';
@@ -59,12 +60,15 @@
       <p>Verwaltung von Geräten, Standorten, Stückzahlen und Dokumentationen bei Christen am Güterplatz.</p>
     </div>
     {#if inventoryStore.loaded && inventoryStore.canView}
-      <div class="stats-pill" aria-label="Bestandsübersicht">
-        <span><strong>{inventoryStore.assets.length}</strong> Assets</span>
-        <span>·</span>
-        <span><strong>{inventoryStore.totalQuantity}</strong> Stück gesamt</span>
-        <span>·</span>
-        <span><strong>{inventoryStore.locations.length}</strong> Standorte</span>
+      <div class="header-right">
+        <QrScannerModal />
+        <div class="stats-pill" aria-label="Bestandsübersicht">
+          <span><strong>{inventoryStore.assets.length}</strong> Assets</span>
+          <span>·</span>
+          <span><strong>{inventoryStore.totalQuantity}</strong> Stück gesamt</span>
+          <span>·</span>
+          <span><strong>{inventoryStore.locations.length}</strong> Standorte</span>
+        </div>
       </div>
     {/if}
   </header>
@@ -142,6 +146,12 @@
   }
   p {
     margin: 0;
+  }
+  .header-right {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-sm);
   }
   .stats-pill {
     display: inline-flex;

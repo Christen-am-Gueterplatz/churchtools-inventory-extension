@@ -14,6 +14,7 @@ import {
   isInventoryLink,
   normalizePurchaseDate,
   parseDeepLink,
+  parseScannedInventoryTarget,
   resolveAssetTotalQuantity,
   splitIntoChunks
 } from '../src/lib/inventory.ts';
@@ -210,4 +211,17 @@ test('labelContrastColor picks readable foreground text for dark and light label
   assert.equal(labelContrastColor('#facc15'), '#111827');
   assert.equal(labelContrastColor('#22c55e'), '#111827');
   assert.equal(labelContrastColor('#fff'), '#111827');
+});
+
+test('parseScannedInventoryTarget extracts asset, standort, and canonical IDs', () => {
+  assert.deepEqual(
+    parseScannedInventoryTarget('https://guepla4.church.tools/ccm/cagt-inventar/asset/000-004/'),
+    { assetId: '000-004' }
+  );
+  assert.deepEqual(
+    parseScannedInventoryTarget('https://guepla4.church.tools/ccm/cagt-inventar/standort/000-037/'),
+    { locationId: '000-037' }
+  );
+  assert.deepEqual(parseScannedInventoryTarget('000-011'), { id: '000-011' });
+  assert.deepEqual(parseScannedInventoryTarget('https://example.com/other'), {});
 });

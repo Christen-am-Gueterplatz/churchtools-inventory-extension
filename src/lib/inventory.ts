@@ -404,6 +404,28 @@ export function parseDeepLink(hash: string, search = ''): { assetId?: string; lo
   return {};
 }
 
+/** Extracts an asset or location target from a scanned QR code URL or canonical ID. */
+export function parseScannedInventoryTarget(raw: string): { assetId?: string; locationId?: string; id?: string } {
+  const trimmed = raw.trim();
+  if (!trimmed) return {};
+  if (assetIdPattern.test(trimmed)) {
+    return { id: trimmed };
+  }
+  try {
+    const url = new URL(trimmed);
+    const segments = url.pathname.split('/').filter(Boolean);
+    for (let i = 0; i < segments.length - 1; i++) {
+      const seg = segments[i];
+      const next = decodeURIComponent(segments[i + 1]);
+      if ((seg === 'asset' || seg === 'product') && next) return { assetId: next };
+      if ((seg === 'standort' || seg === 'location') && next) return { locationId: next };
+    }
+    return parseDeepLink(url.hash, url.search);
+  } catch {
+    return {};
+  }
+}
+
 export function isInventoryLink(url: string): boolean {
   try {
     return ['https:', 'http:'].includes(new URL(url).protocol);
