@@ -9,7 +9,7 @@
   import { inventoryStore } from '../store.svelte';
 
   let open = $state(false);
-  let facingMode = $state<'user' | 'environment'>('user');
+  let facingMode = $state<'user' | 'environment'>('environment');
   let error = $state('');
   let statusText = $state('Kamera wird gestartet …');
   let videoEl = $state<HTMLVideoElement | undefined>();
@@ -118,8 +118,8 @@
 
   function openScanner() {
     open = true;
-    facingMode = 'user';
-    void startCamera('user');
+    facingMode = 'environment';
+    void startCamera('environment');
   }
 
   function toggleCamera() {
