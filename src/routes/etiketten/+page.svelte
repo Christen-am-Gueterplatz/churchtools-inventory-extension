@@ -5,6 +5,10 @@
   import ChevronLeft from '@lucide/svelte/icons/chevron-left';
   import ChevronRight from '@lucide/svelte/icons/chevron-right';
   import Download from '@lucide/svelte/icons/download';
+  import Eraser from '@lucide/svelte/icons/eraser';
+  import Layers from '@lucide/svelte/icons/layers';
+  import MapPinOff from '@lucide/svelte/icons/map-pin-off';
+  import Package from '@lucide/svelte/icons/package';
   import MapPin from '@lucide/svelte/icons/map-pin';
   import ListChecks from '@lucide/svelte/icons/list-checks';
   import Printer from '@lucide/svelte/icons/printer';
@@ -82,7 +86,6 @@
   function setAll(mode: 'stock' | 'one' | 'none') {
     quantityMode = mode;
     overrides = {};
-    if (mode === 'none') locationCopies = {};
   }
 
   function toggleAllLocations() {
@@ -207,17 +210,31 @@
       <h2 class="section-heading" id="articles-heading"><ListChecks size={16} aria-hidden="true" /> Artikel und Druckmenge</h2>
     </header>
     <div class="panel-body">
-      <div class="action-row">
-        <button type="button" class="btn" onclick={() => setAll('stock')}>Nach Bestand</button>
-        <button type="button" class="btn" onclick={() => setAll('one')}>Je ein Etikett</button>
-        <button type="button" class="btn" onclick={() => setAll('none')}>Alle abwählen</button>
-      </div>
-      <div class="action-row">
-        <button type="button" aria-pressed={allLocationsSelected} disabled={!locationEntries.length}
-          onclick={toggleAllLocations}>
-          <MapPin size={16} aria-hidden="true" />
-          {allLocationsSelected ? 'Alle Standorte abwählen' : 'Alle Standorte auswählen'}
-        </button>
+      <div class="selection-controls">
+        <div role="group" aria-labelledby="asset-selection-heading">
+          <h3 id="asset-selection-heading">Geräte</h3>
+          <div class="action-row">
+            <button type="button" class="btn" onclick={() => setAll('stock')}>
+              <Layers size={16} aria-hidden="true" /> Nach Stückzahl
+            </button>
+            <button type="button" class="btn" onclick={() => setAll('one')}>
+              <Package size={16} aria-hidden="true" /> Eins je Artikel
+            </button>
+            <button type="button" class="btn" onclick={() => setAll('none')}>
+              <Eraser size={16} aria-hidden="true" /> Geräte abwählen
+            </button>
+          </div>
+        </div>
+        <div role="group" aria-labelledby="location-selection-heading">
+          <h3 id="location-selection-heading">Standorte</h3>
+          <button type="button" disabled={!locationEntries.length} onclick={toggleAllLocations}>
+            {#if allLocationsSelected}
+              <MapPinOff size={16} aria-hidden="true" /> Alle Standorte abwählen
+            {:else}
+              <MapPin size={16} aria-hidden="true" /> Je ein Standortetikett
+            {/if}
+          </button>
+        </div>
       </div>
       {#if scopedLocation}
         <p>Vorauswahl für {formatLocationPath(scopedLocation.id, inventoryStore.locations)} inklusive Unterstandorten.</p>
@@ -263,6 +280,8 @@
 </div>
 
 <style>
+  .selection-controls { display: grid; gap: var(--space-md); }
+  .selection-controls h3 { margin: 0 0 var(--space-xs); font-size: .95rem; }
   .print-layout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-md); align-items: start; }
   .settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-md); }
   .settings label, .search { display: grid; gap: .25rem; }

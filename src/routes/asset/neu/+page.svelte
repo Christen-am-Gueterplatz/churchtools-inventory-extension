@@ -23,7 +23,7 @@
 
 <div class="breadcrumb-bar">
   <nav class="breadcrumbs" aria-label="Brotkrumen">
-    <a href={backHref} class="btn"><ArrowLeft size={15} aria-hidden="true" /> {location?.name ?? 'Übersicht'}</a>
+    <a href={location ? resolve('/standort/[locationId]', { locationId: location.id }) : resolve('/')} class="btn"><ArrowLeft size={15} aria-hidden="true" /> {location?.name ?? 'Übersicht'}</a>
     <span aria-hidden="true">/</span>
     <span>Neues Asset</span>
   </nav>
