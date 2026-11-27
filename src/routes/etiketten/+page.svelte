@@ -1,4 +1,5 @@
 <script lang="ts">
+  import QuantityInput from '../../lib/components/QuantityInput.svelte';
   import FilterPicker from '../../lib/components/FilterPicker.svelte';
   import LocationIcon from '../../lib/components/LocationIcon.svelte';
   import LocationPath from '../../lib/components/LocationPath.svelte';
@@ -459,11 +460,11 @@
         onchange={(event) => update(event.currentTarget.checked ? defaultCopies : 0)} />
       Drucken
     </label>
-    <label class="quantity-field">
-      Anzahl
-      <input aria-label={`Druckmenge für ${name}`} type="number" min="0" max="9999" step="1" value={copies} aria-invalid={!isValidQuantity(copies)}
-        oninput={(event) => update(event.currentTarget.value ? event.currentTarget.valueAsNumber : 0)} />
-    </label>
+    <div class="quantity-field">
+      <span>Anzahl</span>
+      <QuantityInput label={`Druckmenge für ${name}`} value={copies} max={9999}
+        invalid={!isValidQuantity(copies)} onValueChange={update} />
+    </div>
   </div>
 {/snippet}
 
@@ -549,6 +550,7 @@
   .label-card-main { display: flex; align-items: flex-start; gap: var(--space-sm); overflow-wrap: anywhere; }
   .label-card-main small { display: block; margin-top: var(--space-xs); }
   .label-thumb {
+    position: relative;
     flex: 0 0 3rem;
     height: 3rem;
     display: grid;
@@ -557,7 +559,13 @@
     border-radius: var(--control-radius);
     background: var(--inventory-tint);
   }
-  .label-thumb img { width: 100%; height: 100%; object-fit: contain; }
+  .label-thumb img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
   .quantity-controls {
     display: flex;
     align-items: center;
@@ -568,8 +576,6 @@
     border-top: 1px solid var(--inventory-divider);
   }
   .print-switch, .quantity-field { display: inline-flex; align-items: center; gap: var(--space-xs); }
-  .quantity-field input { width: 4rem; }
-  .quantity-field input[aria-invalid="true"] { border-color: var(--inventory-danger); }
   .preview-jump { display: none; }
   @media (max-width: 420px) { .filter-fields { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 760px) {

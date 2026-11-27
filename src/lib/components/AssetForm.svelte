@@ -1,5 +1,6 @@
 <script lang="ts">
   import AssetIdField from './AssetIdField.svelte';
+  import QuantityInput from './QuantityInput.svelte';
   import FilterPicker from './FilterPicker.svelte';
   import ArrowRightLeft from '@lucide/svelte/icons/arrow-right-left';
   import GripVertical from '@lucide/svelte/icons/grip-vertical';
@@ -58,8 +59,6 @@
   let moveQuantity = $state<number | undefined>(1);
   let dragging = $state(false);
   let moveMessage = $state('');
-  let canMove = $derived(moveIndex !== null && moveDestinations.some(item => item.id === moveDestination)
-    && validMoveQuantity(placements[moveIndex]));
 
   $effect(() => {
     assetId = asset?.id ?? defaultAssetId;
@@ -131,6 +130,8 @@
     path: formatLocationPath(loc.id, locations, ' › ') + (loc.assetId ? ` · ${loc.assetId}` : '')
   })).sort((a, b) => a.path.localeCompare(b.path, 'de')));
   let moveDestinations = $derived(locationOptions.filter(loc => moveIndex !== null && loc.id !== placements[moveIndex]?.locationId));
+  let canMove = $derived(moveIndex !== null && moveDestinations.some(item => item.id === moveDestination)
+    && validMoveQuantity(placements[moveIndex]));
   let locatedSum = $derived(placements.reduce((sum, row) =>
     sum + (row.locationId ? Math.max(0, Math.round(row.quantity || 0)) : 0), 0));
   let assignedSum = $derived(
@@ -303,7 +304,10 @@
   <div class="cols">
     <AssetIdField bind:value={assetId} currentAssetId={asset?.id} />
     <label>Name * <input type="text" bind:value={name} required placeholder="z. B. Allen & Heath SQ-5" /></label>
-    <label>Gesamtanzahl * <input type="number" min="1" bind:value={totalQuantity} required /></label>
+    <div class="alloc-location">
+      <span>Gesamtanzahl *</span>
+      <QuantityInput label="Gesamtanzahl" value={totalQuantity} min={1} required onValueChange={(value) => (totalQuantity = value)} />
+    </div>
   </div>
 
   <div class="cols">
@@ -438,9 +442,11 @@
               unknownLabel="Unbekannter Standort"
               bind:value={() => placement.locationId ?? '', (value) => (placement.locationId = value || null)} />
           </div>
-          <label>Anzahl
-            <input type="number" min="1" bind:value={placement.quantity} />
-          </label>
+          <div class="quantity-label">
+            <span>Anzahl</span>
+            <QuantityInput label={`Anzahl an Standortzuordnung ${idx + 1}`} value={placement.quantity} min={1} required
+              onValueChange={(value) => (placement.quantity = value)} />
+          </div>
           <label>Status
             <select bind:value={placement.status}>
               {#each Object.entries(STATUS_LABELS) as [value, label] (value)}
@@ -455,9 +461,11 @@
         {#if moveIndex === idx}
           <div class="move-panel">
             <div class="move-fields">
-              <label>Stück verschieben
-                <input type="number" min="1" max={placement.quantity} bind:value={moveQuantity} />
-              </label>
+              <div class="quantity-label">
+                <span>Stück verschieben</span>
+                <QuantityInput label="Stück verschieben" value={moveQuantity} min={1} max={placement.quantity}
+                  onValueChange={(value) => (moveQuantity = value)} />
+              </div>
               <div class="alloc-location">
                 <span>Zielstandort</span>
                 <FilterPicker options={moveDestinations} kind="location" label="Zielstandort"
@@ -568,11 +576,11 @@
   }
   .alloc-main {
     display: grid;
-    grid-template-columns: minmax(0, 1.8fr) 6.5rem minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1.8fr) auto minmax(0, 1fr) auto;
     gap: var(--space-sm);
     align-items: end;
   }
-  .alloc-location { display: grid; gap: var(--space-xs); min-width: 0; }
+  .alloc-location, .quantity-label { display: grid; gap: var(--space-xs); min-width: 0; }
   .alloc-card-actions { display: flex; justify-content: flex-end; }
   .move-trigger { cursor: grab; }
   .move-panel {
@@ -583,7 +591,6 @@
     border-radius: var(--control-radius);
   }
   .move-fields { display: flex; align-items: end; flex-wrap: wrap; gap: var(--space-sm); }
-  .move-fields label { width: 8rem; }
   .move-fields .alloc-location { flex: 1 1 12rem; }
   .move-targets { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
   .move-targets button { text-align: start; }
@@ -609,7 +616,7 @@
       grid-template-columns: 1fr;
     }
     .alloc-main {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto;
+      grid-template-columns: auto minmax(0, 1fr) auto;
     }
     .alloc-main .alloc-location {
       grid-column: 1 / -1;
