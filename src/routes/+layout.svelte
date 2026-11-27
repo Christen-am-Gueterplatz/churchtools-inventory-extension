@@ -194,6 +194,13 @@
   .inventory-ui :global(.breadcrumbs a:hover) {
     text-decoration: underline;
   }
+  .inventory-ui :global(form select),
+  .inventory-ui :global(form label) {
+    min-width: 0;
+  }
+  .inventory-ui :global(form select) {
+    width: 100%;
+  }
   .inventory-ui :global(select),
   .inventory-ui :global(button),
   .inventory-ui :global(a.btn) {
