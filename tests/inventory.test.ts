@@ -123,6 +123,12 @@ test('filterInventoryAssets filters by subtree, label, status, and search query'
   const u7InSaal = bySaal.find(s => s.asset.id === '000-004')!;
   assert.equal(u7InSaal.totalQuantity, 2);
 
+  const directlyInSaal = filterInventoryAssets(assets, locations, labels, {
+    locationId: 'saal',
+    includeSubLocations: false
+  });
+  assert.deepEqual(directlyInSaal.map(s => [s.asset.id, s.totalQuantity]), [['000-004', 2]]);
+
   const byDefect = filterInventoryAssets(assets, locations, labels, { status: 'defect' });
   assert.equal(byDefect.length, 1);
   assert.equal(byDefect[0].asset.id, '000-004');

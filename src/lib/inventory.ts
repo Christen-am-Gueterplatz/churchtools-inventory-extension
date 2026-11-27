@@ -258,13 +258,16 @@ export function filterInventoryAssets(
   options: {
     query?: string;
     locationId?: string | null;
+    includeSubLocations?: boolean;
     labelId?: string | null;
     status?: InstanceStatus | 'all';
   }
 ): AssetSummary[] {
   const query = (options.query ?? '').trim().toLowerCase();
   const allowedLocations = options.locationId
-    ? collectLocationSubtreeIds(options.locationId, locations)
+    ? options.includeSubLocations === false
+      ? new Set([options.locationId])
+      : collectLocationSubtreeIds(options.locationId, locations)
     : null;
   const locationNameMap = new Map(locations.map(l => [l.id, formatLocationPath(l.id, locations).toLowerCase()]));
   const labelNameMap = new Map(labels.map(l => [l.id, l.name.toLowerCase()]));
