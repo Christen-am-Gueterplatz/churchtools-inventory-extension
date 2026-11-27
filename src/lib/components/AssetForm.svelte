@@ -1,4 +1,5 @@
 <script lang="ts">
+  import FileText from '@lucide/svelte/icons/file-text';
   import Plus from '@lucide/svelte/icons/plus';
   import Save from '@lucide/svelte/icons/save';
   import Trash2 from '@lucide/svelte/icons/trash-2';
@@ -365,7 +366,7 @@
       <button type="button" onclick={addPlacementRow}><Plus size={14} aria-hidden="true" /> Standort hinzufügen</button>
     </div>
 
-    {#each placements as placement, idx (idx)}
+    {#each placements as placement, idx (placement)}
       <div class="alloc-card">
         <div class="alloc-main">
           <label>Standort
@@ -386,21 +387,29 @@
               {/each}
             </select>
           </label>
-          <button type="button" class="remove-alloc" title="Standortzeile entfernen" onclick={() => removePlacementRow(idx)}>
+          <button type="button" class="remove-alloc" title="Standortzuordnung entfernen" aria-label="Standortzuordnung entfernen" onclick={() => removePlacementRow(idx)}>
             <Trash2 size={14} aria-hidden="true" />
           </button>
         </div>
-        <div class="cols">
-          <label>Ausführung / Standort-Notiz
-            <input type="text" bind:value={placement.variant} placeholder="z. B. Deckenmontage, im Koffer …" />
-          </label>
-          <label>Seriennummer
-            <input type="text" bind:value={placement.serialNumber} placeholder="optional" />
-          </label>
-          <label>Status-Hinweis
-            <input type="text" bind:value={placement.statusNote} placeholder="z. B. Fehlerbeschreibung" />
-          </label>
-        </div>
+        <details class="alloc-details">
+          <summary>
+            <span><FileText size={14} aria-hidden="true" /> Seriennummer und Notizen</span>
+            {#if placement.variant || placement.serialNumber || placement.statusNote}
+              <small>Einträge vorhanden</small>
+            {/if}
+          </summary>
+          <div class="cols">
+            <label>Ausführung / Standort-Notiz
+              <textarea rows="2" bind:value={placement.variant} placeholder="z. B. Deckenmontage, im Koffer …"></textarea>
+            </label>
+            <label>Seriennummer
+              <input type="text" bind:value={placement.serialNumber} placeholder="optional" />
+            </label>
+            <label>Status-Hinweis
+              <textarea rows="2" bind:value={placement.statusNote} placeholder="z. B. Fehlerbeschreibung"></textarea>
+            </label>
+          </div>
+        </details>
       </div>
     {/each}
   </fieldset>
@@ -476,13 +485,36 @@
     padding: var(--space-sm);
     border: 1px solid var(--inventory-divider);
     border-radius: var(--control-radius);
-    background: var(--inventory-tint);
   }
   .alloc-main {
     display: grid;
     grid-template-columns: minmax(0, 1.8fr) 6.5rem minmax(0, 1fr) auto;
     gap: var(--space-sm);
     align-items: end;
+  }
+  .alloc-details {
+    border-top: 1px solid var(--inventory-divider);
+  }
+  .alloc-details summary {
+    padding: var(--space-sm) 0 var(--space-xs);
+    cursor: pointer;
+    color: var(--inventory-accent);
+  }
+  .alloc-details summary span {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-xs);
+  }
+  .alloc-details summary small {
+    margin-inline-start: var(--space-sm);
+    color: CanvasText;
+  }
+  .alloc-details[open] .cols {
+    padding-top: var(--space-sm);
+    align-items: start;
+  }
+  .alloc-details textarea {
+    resize: vertical;
   }
   .alloc-warning {
     display: flex;
@@ -498,12 +530,14 @@
     font-size: 0.85em;
   }
   @media (max-width: 640px) {
-    .link-row,
-    .alloc-main {
+    .link-row {
       grid-template-columns: 1fr;
     }
-    .remove-alloc {
-      justify-self: start;
+    .alloc-main {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto;
+    }
+    .alloc-main label:first-child {
+      grid-column: 1 / -1;
     }
   }
   .photo-actions {
