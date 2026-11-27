@@ -97,9 +97,9 @@
     </select>
 
     <div class="sort-control">
-      <label>
-        Sortieren nach
-        <select bind:value={() => sortField, (field: AssetSortField) => (sortOrder = `${field}-${descending ? 'desc' : 'asc'}`)}>
+      <label class="sort-field">
+        <span class="sort-label">Sortieren nach</span>
+        <select class="filter-select" bind:value={() => sortField, (field: AssetSortField) => (sortOrder = `${field}-${descending ? 'desc' : 'asc'}`)}>
           <option value="name">Name</option>
           <option value="id">Asset-ID</option>
           <option value="quantity">Stückzahl</option>
@@ -108,6 +108,7 @@
       </label>
       <button
         type="button"
+        class="sort-dir"
         title={sortDirectionHint}
         aria-label={sortDirectionHint}
         onclick={() => (sortOrder = `${sortField}-${descending ? 'asc' : 'desc'}`)}>
@@ -231,19 +232,26 @@
     width: 100%;
     outline: none;
   }
-  .status-select {
+  .status-select,
+  .filter-select {
     width: auto;
     min-width: 9rem;
+    font-size: 1em;
   }
   .sort-control,
-  .sort-control label {
+  .sort-field {
     display: inline-flex;
     align-items: center;
     gap: var(--space-xs);
   }
-  .sort-control label {
-    flex-wrap: wrap;
-    font-size: .9em;
+  .sort-label {
+    font-size: 0.9em;
+    opacity: 0.78;
+    white-space: nowrap;
+  }
+  .sort-dir {
+    min-width: var(--control-height);
+    padding-inline: var(--space-xs);
   }
   .view-toggle {
     display: inline-flex;
