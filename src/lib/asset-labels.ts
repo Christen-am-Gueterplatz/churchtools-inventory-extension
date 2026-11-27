@@ -59,7 +59,7 @@ function layoutLabel(pdf: jsPDF, create: typeof createQr, entry: LabelEntry, opt
   const { width, height } = avery3657;
   const { qrSize, fontSize } = options;
   const url = locationId
-    ? new URL(resolve('/standort/[locationId]', { locationId }), window.location.origin).href
+    ? new URL(resolve('/standort/[locationId]', { locationId: asset.id }), window.location.origin).href
     : assetUrl(asset.id);
   const { modules: matrix } = create(url, { errorCorrectionLevel: 'M' });
   const moduleSize = qrSize / (matrix.size + 8);
