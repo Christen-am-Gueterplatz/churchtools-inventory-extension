@@ -1,0 +1,65 @@
+name: ChurchTools Extension
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: churchtools-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run lint
+      - run: pnpm run check
+      - run: pnpm test
+      - run: pnpm run package
+      - uses: actions/upload-artifact@v6
+        with:
+          name: churchtools-inventory-extension
+          path: releases/churchtools-inventory-extension-v*.zip
+          if-no-files-found: error
+      - name: Publish GitHub Release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          version=$(node -p "require('./package.json').version")
+          tag="v${version}"
+          archive="releases/churchtools-inventory-extension-${tag}.zip"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "$archive" --clobber
+          else
+            gh release create "$tag" "$archive" \
+              --title "Inventar ${tag}" \
+              --target "$GITHUB_SHA" \
+              --generate-notes
+          fi
+      - name: Publish to ChurchTools
+        if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.CT_BASE_URL != '')
+        env:
+          CT_BASE_URL: ${{ vars.CT_BASE_URL }}
+          CT_LOGIN_TOKEN: ${{ secrets.CT_LOGIN_TOKEN }}
+        run: |
+          if [[ -z "$CT_LOGIN_TOKEN" && "$GITHUB_EVENT_NAME" == push ]]; then
+            echo '::notice::Set CT_LOGIN_TOKEN to enable automatic uploads to ChurchTools.'
+          else
+            bash scripts/deploy.sh
+          fi

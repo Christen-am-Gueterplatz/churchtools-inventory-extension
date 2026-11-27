@@ -1,6 +1,61 @@
-# ChurchTools Inventory Extension
+<div align="center">
+  <img src=".github/assets/logo.png" alt="ChurchTools Technikinventar" width="112" height="112">
+  <h1>ChurchTools Inventar</h1>
+  <p>Statische ChurchTools-Erweiterung für die Verwaltung des Technikinventars bei Christen am Güterplatz.</p>
+  <img alt="Svelte 5" src="https://img.shields.io/badge/Svelte-5-FF3E00?logo=svelte&logoColor=white">
+  <img alt="SvelteKit 3" src="https://img.shields.io/badge/SvelteKit-3-FF3E00?logo=svelte&logoColor=white">
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white">
+  <img alt="Node.js 24" src="https://img.shields.io/badge/Node.js-24-5FA04E?logo=nodedotjs&logoColor=white">
+  <p><a href="https://guepla4.church.tools/ccm/cagt-inventar">Inventar öffnen</a> · <a href="https://github.com/Christen-am-Gueterplatz">Unsere Projekte</a></p>
+</div>
 
-Eigene ChurchTools-Extension für die Verwaltung des Technikinventars bei Christen am Güterplatz.
+## Überblick
+
+Eigene ChurchTools-Extension für die Verwaltung des Technikinventars bei Christen am Güterplatz. Aktuell ist die Repository-Infrastruktur inklusive CI/CD-Pipeline aufgesetzt; die fachliche Umsetzung folgt im nächsten Schritt.
+
+## Technik
+
+Svelte 5, SvelteKit 3 (`@sveltejs/adapter-static`), TypeScript, Vite 8 und `@lucide/svelte`. Node.js 24 (`node --test`), ESLint und `svelte-check` bilden die Prüfungen; `scripts/package.py` verpackt den statischen Build CSP-konform für ChurchTools unter `/ccm/cagt-inventar/`.
+
+## Schnellstart
+
+Voraussetzungen: Node.js 24, pnpm 10.34.9 und Python 3 (für `package`).
+
+```sh
+pnpm install --frozen-lockfile
+pnpm run dev
+```
+
+Die Entwicklung läuft unter [localhost:5173/ccm/cagt-inventar/](http://localhost:5173/ccm/cagt-inventar/).
+
+## Dokumentation
+
+- [Entwickler- und Agenten-Leitfaden](AGENTS.md)
+
+## Installation in ChurchTools
+
+1. **Experimentelles Feature aktivieren:** Eigene Erweiterungen (*Custom Modules*) sind in ChurchTools aktuell noch ein experimentelles Feature (`feature_custommodule`) und müssen zunächst vom **ChurchTools-Support** für eure Instanz freigeschaltet werden.
+2. **Berechtigungen:** Du benötigst Admin-Rechte in ChurchTools, um Erweiterungen (Custom Modules) anzulegen und Pakete hochzuladen.
+3. **ZIP herunterladen:** Lade aus den [GitHub Releases](https://github.com/Christen-am-Gueterplatz/churchtools-inventory-extension/releases) das aktuelle Paket `churchtools-inventory-extension-v<version>.zip` herunter.
+4. **Erweiterung anlegen & hochladen:** Lege in ChurchTools unter **Erweiterungen** ein neues Modul mit genau diesen Angaben an:
+   - **Name:** `Inventar`
+   - **Kürzel (`shorty`):** `cagt-inventar` *(wichtig: muss exakt `cagt-inventar` lauten, da die gebauten Asset-Pfade auf `/ccm/cagt-inventar/` zeigen)*
+   - **Im Menü anzeigen:** aktivieren
+   Lade anschließend die heruntergeladene Datei `churchtools-inventory-extension-v<version>.zip` in diesem Modul hoch.
+5. **Modul-Rechte vergeben:** Gib in der ChurchTools-Rechteverwaltung für das Modul **Inventar** die Lese-/Schreibrechte (`view`, `custom category`, `custom data`) für die gewünschten Personen bzw. Rollen frei.
+
+## Veröffentlichung per Pipeline
+
+Der Workflow **ChurchTools Extension** prüft und paketiert auf Pull Requests und bei Pushes auf `main`. Bei Pushes auf `main` lädt `scripts/deploy.sh` das Paket `releases/churchtools-inventory-extension-v<version>.zip` automatisch in ChurchTools hoch, sobald in GitHub unter **Settings → Secrets and variables → Actions** hinterlegt sind:
+
+| Typ | Name | Wert |
+| --- | --- | --- |
+| Variable | `CT_BASE_URL` | `https://guepla4.church.tools` |
+| Secret | `CT_LOGIN_TOKEN` | ChurchTools-Login-Token mit Berechtigung zum Anlegen/Hochladen des Custom Modules |
+
+## Prüfung
+
+`pnpm run lint`, `pnpm run check` und `pnpm run package` prüfen Code-Regeln, Typen und Produktionspaket. `pnpm test` führt die Unit-Tests aus (`tests/`).
 
 ## Referenzen & Inspiration
 
@@ -11,3 +66,5 @@ Eigene ChurchTools-Extension für die Verwaltung des Technikinventars bei Christ
 
 ### Bestehende Community-Extensions (zur Orientierung)
 - [eqrm/churchtools-inventory-extension-demo](https://github.com/eqrm/churchtools-inventory-extension-demo) – Demo-/Experiment-Extension für Inventarverwaltung (Assets, Gruppen, Kits, Standorte, Barcodes, Inventur, Änderungshistorie)
+
+[![ChurchTools Extension](https://github.com/Christen-am-Gueterplatz/churchtools-inventory-extension/actions/workflows/churchtools.yml/badge.svg)](https://github.com/Christen-am-Gueterplatz/churchtools-inventory-extension/actions/workflows/churchtools.yml)

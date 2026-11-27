@@ -1,0 +1,42 @@
+{
+  "name": "churchtools-inventory-extension",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "churchtools": {
+    "shorty": "cagt-inventar",
+    "name": "Inventar"
+  },
+  "scripts": {
+    "dev": "vite dev",
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+    "lint": "eslint .",
+    "test": "node --test --experimental-strip-types tests/*.test.ts",
+    "build": "vite build",
+    "preview": "vite preview",
+    "package": "pnpm run build && python3 scripts/package.py"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@opentelemetry/api": "^1.0.0",
+    "@sveltejs/adapter-static": "^4.0.1",
+    "@sveltejs/kit": "^3.4.1",
+    "@sveltejs/vite-plugin-svelte": "^7.3.2",
+    "@types/node": "^24.19.4",
+    "eslint": "^10.15.0",
+    "eslint-plugin-svelte": "^3.24.1",
+    "globals": "^17.14.0",
+    "svelte": "^5.57.1",
+    "svelte-check": "^4.7.8",
+    "typescript": "^6.0.0",
+    "typescript-eslint": "^8.74.0",
+    "vite": "^8.3.8"
+  },
+  "packageManager": "pnpm@10.34.9",
+  "dependencies": {
+    "@lucide/svelte": "^1.81.0"
+  }
+}
