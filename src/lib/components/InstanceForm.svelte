@@ -8,7 +8,6 @@
     productId,
     instance,
     locations,
-    defaultAssetId,
     busy,
     cancelHref,
     onSubmit
@@ -16,14 +15,12 @@
     productId: string;
     instance?: InventoryInstance;
     locations: InventoryLocation[];
-    defaultAssetId: string;
     busy: boolean;
     cancelHref: string;
     onSubmit: (data: InstanceSaveInput) => void;
   } = $props();
 
   let locationId = $state('');
-  let assetId = $state('');
   let quantity = $state(1);
   let variant = $state('');
   let serialNumber = $state('');
@@ -32,7 +29,6 @@
 
   $effect(() => {
     locationId = instance?.locationId ?? '';
-    assetId = instance?.assetId ?? defaultAssetId;
     quantity = instance?.quantity ?? 1;
     variant = instance?.variant ?? '';
     serialNumber = instance?.serialNumber ?? '';
@@ -50,7 +46,6 @@
       id: instance?.id,
       productId,
       locationId: locationId || null,
-      assetId: assetId.trim(),
       quantity: Math.max(1, Math.round(quantity || 1)),
       variant: variant.trim(),
       serialNumber: serialNumber.trim(),
@@ -61,17 +56,15 @@
 </script>
 
 <form class="form-grid" onsubmit={submitForm}>
-  <label>Standort
-    <select bind:value={locationId}>
-      <option value="">Ohne Standort</option>
-      {#each sortedLocations as loc (loc.id)}
-        <option value={loc.id}>{formatLocationPath(loc.id, locations)}</option>
-      {/each}
-    </select>
-  </label>
-
   <div class="cols">
-    <label>Asset-ID <input type="text" bind:value={assetId} placeholder="z. B. 000-048" /></label>
+    <label>Standort
+      <select bind:value={locationId}>
+        <option value="">Ohne Standort</option>
+        {#each sortedLocations as loc (loc.id)}
+          <option value={loc.id}>{formatLocationPath(loc.id, locations)}</option>
+        {/each}
+      </select>
+    </label>
     <label>Stückzahl <input type="number" min="1" bind:value={quantity} /></label>
   </div>
 

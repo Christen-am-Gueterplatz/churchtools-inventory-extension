@@ -198,12 +198,23 @@ export function parseProduct(record: StoredValue): InventoryProduct | undefined 
           .map(item => ({ label: asString(item.label), url: asString(item.url) }))
           .filter(item => item.url)
       : [];
+    const purchasePrice =
+      typeof raw.purchasePrice === 'number' && Number.isFinite(raw.purchasePrice) && raw.purchasePrice >= 0
+        ? raw.purchasePrice
+        : null;
+    const totalQuantity =
+      typeof raw.totalQuantity === 'number' && Number.isFinite(raw.totalQuantity) && raw.totalQuantity >= 0
+        ? Math.round(raw.totalQuantity)
+        : undefined;
     return {
       recordId: record.id,
       id,
+      assetId: asString(raw.assetId),
       name,
       manufacturer: asString(raw.manufacturer),
       modelNumber: asString(raw.modelNumber),
+      totalQuantity,
+      purchasePrice,
       description: asString(raw.description),
       notes: asString(raw.notes),
       labelIds: Array.isArray(raw.labelIds) ? raw.labelIds.filter((v): v is string => typeof v === 'string') : [],

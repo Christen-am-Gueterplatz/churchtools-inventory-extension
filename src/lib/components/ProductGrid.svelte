@@ -22,17 +22,6 @@
   } = $props();
 
   let labelMap = $derived(new Map(labels.map(l => [l.id, l])));
-
-  function locationSummary(summary: ProductSummary): string {
-    if (!summary.instances.length) return 'Kein Standort zugewiesen';
-    if (summary.instances.length === 1) {
-      return formatLocationPath(summary.instances[0].locationId, locations);
-    }
-    const locMap = new Map(locations.map(l => [l.id, l.name]));
-    return summary.instances
-      .map(inst => `${inst.locationId ? (locMap.get(inst.locationId) ?? 'Unbekannt') : 'Ohne Standort'} (${inst.quantity}×)`)
-      .join(', ');
-  }
 </script>
 
 {#if !summaries.length}
@@ -68,17 +57,34 @@
             {#if summary.product.description}
               <p class="description">{summary.product.description}</p>
             {/if}
-            <p class="location-line">
-              <MapPin size={13} aria-hidden="true" />
-              <span>{locationSummary(summary)}</span>
-            </p>
+
+            <ul class="location-breakdown">
+              {#if summary.instances.length}
+                {#each summary.instances as inst (inst.id)}
+                  <li>
+                    <MapPin size={13} aria-hidden="true" />
+                    <span><strong>{inst.quantity}×</strong> {formatLocationPath(inst.locationId, locations)}</span>
+                  </li>
+                {/each}
+              {/if}
+              {#if summary.unassignedQuantity > 0}
+                <li>
+                  <MapPin size={13} aria-hidden="true" />
+                  <span><strong>{summary.unassignedQuantity}×</strong> Ohne Standort</span>
+                </li>
+              {/if}
+              {#if !summary.instances.length && summary.unassignedQuantity === 0}
+                <li>
+                  <MapPin size={13} aria-hidden="true" />
+                  <span>Kein Standort zugewiesen</span>
+                </li>
+              {/if}
+            </ul>
+
             <div class="meta-footer">
               <div class="asset-chips">
-                {#each summary.instances.slice(0, 3) as inst (inst.id)}
-                  <span class="asset-chip">{inst.assetId || '—'}</span>
-                {/each}
-                {#if summary.instances.length > 3}
-                  <span class="asset-chip">+{summary.instances.length - 3}</span>
+                {#if summary.product.assetId}
+                  <span class="asset-chip">{summary.product.assetId}</span>
                 {/if}
               </div>
               <div class="label-dots">
@@ -101,9 +107,9 @@
       <thead>
         <tr>
           <th>Artikel</th>
-          <th>Asset-ID(s)</th>
-          <th>Menge</th>
-          <th>Standorte</th>
+          <th>Asset-ID</th>
+          <th>Gesamt</th>
+          <th>Verteilung nach Standort</th>
           <th>Labels</th>
           <th>Links</th>
         </tr>
@@ -119,9 +125,21 @@
                 {/if}
               </a>
             </td>
-            <td>{summary.instances.map(i => i.assetId).filter(Boolean).join(', ') || '—'}</td>
+            <td><code>{summary.product.assetId || '—'}</code></td>
             <td><strong>{summary.totalQuantity}×</strong></td>
-            <td>{locationSummary(summary)}</td>
+            <td>
+              <ul class="table-locations">
+                {#each summary.instances as inst (inst.id)}
+                  <li><strong>{inst.quantity}×</strong> {formatLocationPath(inst.locationId, locations)}</li>
+                {/each}
+                {#if summary.unassignedQuantity > 0}
+                  <li><strong>{summary.unassignedQuantity}×</strong> Ohne Standort</li>
+                {/if}
+                {#if !summary.instances.length && summary.unassignedQuantity === 0}
+                  <li>—</li>
+                {/if}
+              </ul>
+            </td>
             <td>
               <div class="label-dots">
                 {#each summary.product.labelIds as lid (lid)}
@@ -248,16 +266,24 @@
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
-  .location-line {
+  .location-breakdown,
+  .table-locations {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 0.2rem;
+    font-size: 0.83em;
+    opacity: 0.88;
+  }
+  .location-breakdown li {
     display: flex;
     align-items: flex-start;
     gap: 0.3rem;
-    font-size: 0.83em;
-    opacity: 0.85;
   }
-  .location-line :global(svg) {
+  .location-breakdown :global(svg) {
     flex: none;
-    margin-top: 0.15rem;
+    margin-top: 0.16rem;
   }
   .meta-footer {
     margin-top: auto;

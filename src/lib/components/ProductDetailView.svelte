@@ -9,20 +9,18 @@
   import Plus from '@lucide/svelte/icons/plus';
   import Trash2 from '@lucide/svelte/icons/trash-2';
   import LocationIcon from './LocationIcon.svelte';
-  import { formatLocationPath, STATUS_LABELS } from '../inventory';
+  import { formatLocationPath, formatPurchasePrice, resolveProductTotalQuantity, STATUS_LABELS } from '../inventory';
   import type { InventoryInstance, InventoryLabel, InventoryProduct } from '../inventory';
   import { inventoryStore } from '../store.svelte';
 
   let {
-    product,
-    highlightAssetId = null
+    product
   }: {
     product: InventoryProduct;
-    highlightAssetId?: string | null;
   } = $props();
 
   let confirmingDelete = $state(false);
-  let copiedAssetId = $state<string | null>(null);
+  let copiedAssetId = $state(false);
 
   let instances = $derived(inventoryStore.getProductInstances(product.id));
   let photos = $derived(inventoryStore.getProductPhotos(product.id));
@@ -31,15 +29,16 @@
       .map(id => inventoryStore.labels.find(l => l.id === id))
       .filter((l): l is InventoryLabel => Boolean(l))
   );
-  let totalQuantity = $derived(instances.reduce((sum, i) => sum + Math.max(0, i.quantity), 0));
+  let stockTotals = $derived(resolveProductTotalQuantity(product, instances));
+  let formattedPrice = $derived(formatPurchasePrice(product.purchasePrice));
 
   async function copyDeepLink(assetId: string) {
     const path = resolve('/asset/[assetId]', { assetId });
     const url = `${window.location.origin}${path}`;
     await navigator.clipboard?.writeText(url).catch(() => undefined);
-    copiedAssetId = assetId;
+    copiedAssetId = true;
     setTimeout(() => {
-      if (copiedAssetId === assetId) copiedAssetId = null;
+      copiedAssetId = false;
     }, 2000);
   }
 
@@ -72,13 +71,33 @@
 <article class="panel">
   <header class="panel-titlebar">
     <div>
-      <h2>{product.name}</h2>
+      <div class="title-with-asset">
+        <h2>{product.name}</h2>
+        {#if product.assetId}
+          <span class="asset-cell">
+            <a href={resolve('/asset/[assetId]', { assetId: product.assetId })} class="asset-link">
+              <code>{product.assetId}</code>
+            </a>
+            <button
+              type="button"
+              class="mini-btn"
+              title="Direktlink für QR-Code kopieren"
+              onclick={() => copyDeepLink(product.assetId)}>
+              {#if copiedAssetId}
+                <Check size={13} aria-hidden="true" />
+              {:else}
+                <Copy size={13} aria-hidden="true" />
+              {/if}
+            </button>
+          </span>
+        {/if}
+      </div>
       {#if product.manufacturer || product.modelNumber}
         <p class="subtitle">{[product.manufacturer, product.modelNumber].filter(Boolean).join(' · ')}</p>
       {/if}
     </div>
     <span class="total-badge">
-      {totalQuantity}× an {instances.length} {instances.length === 1 ? 'Standort' : 'Standorten'}
+      {stockTotals.totalQuantity} Stück gesamt · {instances.length} {instances.length === 1 ? 'Standort' : 'Standorte'}
     </span>
   </header>
 
@@ -108,6 +127,13 @@
               <span class="label-pill" style={`--lbl:${lbl.color}`}>{lbl.name}</span>
             {/each}
           </div>
+        {/if}
+
+        {#if formattedPrice}
+          <section class="info-block">
+            <h3>Kaufpreis</h3>
+            <p>{formattedPrice}</p>
+          </section>
         {/if}
 
         {#if product.description}
@@ -147,7 +173,12 @@
 
 <section class="panel" aria-labelledby="instances-heading">
   <header class="panel-titlebar">
-    <h3 id="instances-heading">Standorte & Exemplare</h3>
+    <div>
+      <h3 id="instances-heading">Standortverteilung ({stockTotals.assignedQuantity} von {stockTotals.totalQuantity} Stück)</h3>
+      {#if stockTotals.unassignedQuantity > 0}
+        <p class="subtitle">{stockTotals.unassignedQuantity}× noch keinem Standort zugewiesen</p>
+      {/if}
+    </div>
     {#if inventoryStore.canEditCore}
       <a href={resolve('/artikel/[id]/standort', { id: product.id })} class="btn">
         <Plus size={15} aria-hidden="true" /> Weiterer Standort
@@ -161,7 +192,6 @@
         <table>
           <thead>
             <tr>
-              <th>Asset-ID</th>
               <th>Standort</th>
               <th>Menge</th>
               <th>Ausführung / Hinweis</th>
@@ -171,29 +201,7 @@
           </thead>
           <tbody>
             {#each instances as inst (inst.id)}
-              <tr class:highlighted={highlightAssetId === inst.assetId}>
-                <td>
-                  <div class="asset-cell">
-                    {#if inst.assetId}
-                      <a href={resolve('/asset/[assetId]', { assetId: inst.assetId })} class="asset-link">
-                        <code>{inst.assetId}</code>
-                      </a>
-                      <button
-                        type="button"
-                        class="mini-btn"
-                        title="Direktlink für QR-Code kopieren"
-                        onclick={() => copyDeepLink(inst.assetId)}>
-                        {#if copiedAssetId === inst.assetId}
-                          <Check size={13} aria-hidden="true" />
-                        {:else}
-                          <Copy size={13} aria-hidden="true" />
-                        {/if}
-                      </button>
-                    {:else}
-                      <code>—</code>
-                    {/if}
-                  </div>
-                </td>
+              <tr>
                 <td>
                   <span class="location-cell">
                     <LocationIcon icon={inventoryStore.locations.find(l => l.id === inst.locationId)?.icon} size={14} />
@@ -272,6 +280,12 @@
   h2 {
     font-size: 1.2rem;
     font-weight: 600;
+  }
+  .title-with-asset {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-sm);
   }
   .subtitle {
     margin-top: 0.2rem;
@@ -382,9 +396,6 @@
   }
   thead {
     background: var(--inventory-tint);
-  }
-  tr.highlighted {
-    background: var(--inventory-tint-strong);
   }
   .asset-link {
     color: var(--inventory-accent);

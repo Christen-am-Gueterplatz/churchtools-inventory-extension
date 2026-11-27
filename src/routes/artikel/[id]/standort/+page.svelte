@@ -37,7 +37,6 @@
       <InstanceForm
         productId={product.id}
         locations={inventoryStore.locations}
-        defaultAssetId={inventoryStore.suggestedAssetId}
         busy={inventoryStore.mutating}
         cancelHref={backHref}
         onSubmit={handleSubmit} />

@@ -18,7 +18,9 @@ import {
   buildLocationTree,
   exportInventoryCsv,
   filterInventoryProducts,
-  nextAssetId
+  formatLocationPath,
+  nextAssetId,
+  resolveProductTotalQuantity
 } from './inventory';
 import type {
   InstanceStatus,
@@ -33,30 +35,36 @@ import { triggerDownload } from './media';
 import { canViewInventory, getCategoryPermissions } from './permissions';
 import type { CustomModulePermissions } from './permissions';
 
+export interface ProductAllocationInput {
+  id?: string;
+  locationId: string | null;
+  quantity: number;
+  variant: string;
+  serialNumber: string;
+  status: InstanceStatus;
+  statusNote: string;
+}
+
 export interface ProductSaveInput {
   id?: string;
+  assetId: string;
   name: string;
   manufacturer: string;
   modelNumber: string;
+  totalQuantity: number;
+  purchasePrice: number | null;
   description: string;
   notes: string;
   labelIds: string[];
   links: ProductLink[];
   newPhoto?: { name: string; mimeType: string; size: number; dataUrl: string };
-  initialInstance?: {
-    locationId: string | null;
-    assetId: string;
-    quantity: number;
-    variant: string;
-    status: InstanceStatus;
-  };
+  allocations: ProductAllocationInput[];
 }
 
 export interface InstanceSaveInput {
   id?: string;
   productId: string;
   locationId: string | null;
-  assetId: string;
   quantity: number;
   variant: string;
   serialNumber: string;
@@ -141,7 +149,10 @@ class InventoryStore {
   }
 
   get totalQuantity() {
-    return this.instances.reduce((sum, inst) => sum + Math.max(0, inst.quantity || 0), 0);
+    return this.products.reduce((sum, product) => {
+      const productInstances = this.instances.filter(i => i.productId === product.id);
+      return sum + resolveProductTotalQuantity(product, productInstances).totalQuantity;
+    }, 0);
   }
 
   get summaries() {
@@ -154,7 +165,7 @@ class InventoryStore {
   }
 
   get suggestedAssetId() {
-    return nextAssetId(this.instances, this.locations);
+    return nextAssetId(this.products, this.locations, this.instances);
   }
 
   async init(): Promise<void> {
@@ -210,11 +221,23 @@ class InventoryStore {
   getProductInstances(productId: string): InventoryInstance[] {
     return this.instances
       .filter(i => i.productId === productId)
-      .sort((a, b) => a.assetId.localeCompare(b.assetId, 'de'));
+      .sort((a, b) =>
+        formatLocationPath(a.locationId, this.locations).localeCompare(
+          formatLocationPath(b.locationId, this.locations),
+          'de'
+        )
+      );
   }
 
   getProductPhotos(productId: string): InventoryFileMeta[] {
     return this.files.filter(f => f.productId === productId && f.kind === 'photo');
+  }
+
+  findProductByAssetId(assetId: string): InventoryProduct | undefined {
+    const direct = this.products.find(p => p.assetId === assetId);
+    if (direct) return direct;
+    const legacyInstance = this.instances.find(i => i.assetId === assetId);
+    return legacyInstance ? this.getProduct(legacyInstance.productId) : undefined;
   }
 
   findInstanceByAssetId(assetId: string): InventoryInstance | undefined {
@@ -252,9 +275,12 @@ class InventoryStore {
       const savedProduct = await saveProduct(this.moduleId, productCatId, {
         recordId: existing?.recordId,
         id: targetId,
+        assetId: input.assetId,
         name: input.name,
         manufacturer: input.manufacturer,
         modelNumber: input.modelNumber,
+        totalQuantity: input.totalQuantity,
+        purchasePrice: input.purchasePrice,
         description: input.description,
         notes: input.notes,
         labelIds: input.labelIds,
@@ -265,27 +291,40 @@ class InventoryStore {
         updatedAt: now
       });
 
+      const previousInstances = this.instances.filter(i => i.productId === targetId);
+      const keepIds = new Set(input.allocations.map(a => a.id).filter((v): v is string => Boolean(v)));
+      for (const prev of previousInstances) {
+        if (!keepIds.has(prev.id) && prev.recordId) {
+          await deleteInstance(this.moduleId, instanceCatId, prev.recordId);
+        }
+      }
+
+      const savedAllocations: InventoryInstance[] = [];
+      for (const alloc of input.allocations) {
+        const prev = alloc.id ? previousInstances.find(i => i.id === alloc.id) : undefined;
+        const savedInst = await saveInstance(this.moduleId, instanceCatId, {
+          recordId: prev?.recordId,
+          id: prev?.id ?? alloc.id ?? createId(),
+          productId: savedProduct.id,
+          locationId: alloc.locationId,
+          assetId: prev?.assetId ?? '',
+          quantity: Math.max(1, Math.round(alloc.quantity || 1)),
+          variant: alloc.variant,
+          serialNumber: alloc.serialNumber,
+          status: alloc.status,
+          statusNote: alloc.statusNote,
+          createdAt: prev?.createdAt ?? now,
+          updatedAt: now
+        });
+        savedAllocations.push(savedInst);
+      }
+
+      this.instances = [...this.instances.filter(i => i.productId !== targetId), ...savedAllocations];
       if (existing) {
         this.products = this.products.map(p => (p.id === savedProduct.id ? savedProduct : p));
         this.message = `Artikel „${savedProduct.name}“ gespeichert.`;
       } else {
         this.products = [...this.products, savedProduct];
-        if (input.initialInstance) {
-          const savedInst = await saveInstance(this.moduleId, instanceCatId, {
-            id: createId(),
-            productId: savedProduct.id,
-            locationId: input.initialInstance.locationId,
-            assetId: input.initialInstance.assetId,
-            quantity: input.initialInstance.quantity,
-            variant: input.initialInstance.variant,
-            serialNumber: '',
-            status: input.initialInstance.status,
-            statusNote: '',
-            createdAt: now,
-            updatedAt: now
-          });
-          this.instances = [...this.instances, savedInst];
-        }
         this.message = `Artikel „${savedProduct.name}“ angelegt.`;
       }
       return savedProduct;
@@ -324,7 +363,7 @@ class InventoryStore {
         id: existing?.id ?? createId(),
         productId: input.productId,
         locationId: input.locationId,
-        assetId: input.assetId,
+        assetId: existing?.assetId ?? '',
         quantity: input.quantity,
         variant: input.variant,
         serialNumber: input.serialNumber,
@@ -336,6 +375,23 @@ class InventoryStore {
       this.instances = existing
         ? this.instances.map(i => (i.id === saved.id ? saved : i))
         : [...this.instances, saved];
+
+      const product = this.getProduct(input.productId);
+      const productCatId = this.categories.products;
+      if (product && productCatId) {
+        const assignedSum = this.instances
+          .filter(i => i.productId === product.id)
+          .reduce((sum, i) => sum + Math.max(0, i.quantity || 0), 0);
+        if (assignedSum > (product.totalQuantity ?? 0)) {
+          const updatedProd = await saveProduct(this.moduleId, productCatId, {
+            ...product,
+            totalQuantity: assignedSum,
+            updatedAt: now
+          });
+          this.products = this.products.map(p => (p.id === updatedProd.id ? updatedProd : p));
+        }
+      }
+
       this.message = 'Standortposition gespeichert.';
       return saved;
     });

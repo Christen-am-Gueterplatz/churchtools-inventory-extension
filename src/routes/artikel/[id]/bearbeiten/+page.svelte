@@ -36,6 +36,7 @@
     <div class="panel-body">
       <ProductForm
         {product}
+        instances={inventoryStore.getProductInstances(product.id)}
         locations={inventoryStore.locations}
         labels={inventoryStore.labels}
         defaultAssetId={inventoryStore.suggestedAssetId}

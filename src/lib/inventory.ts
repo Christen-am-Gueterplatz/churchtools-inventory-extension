@@ -26,9 +26,12 @@ export interface ProductLink {
 export interface InventoryProduct {
   recordId?: number;
   id: string;
+  assetId: string;
   name: string;
   manufacturer: string;
   modelNumber: string;
+  totalQuantity?: number;
+  purchasePrice: number | null;
   description: string;
   notes: string;
   labelIds: string[];
@@ -79,6 +82,8 @@ export interface LocationTreeNode {
 export interface ProductSummary {
   product: InventoryProduct;
   instances: InventoryInstance[];
+  assignedQuantity: number;
+  unassignedQuantity: number;
   totalQuantity: number;
   locationIds: string[];
   hasDefect: boolean;
@@ -180,13 +185,38 @@ export function formatLocationPath(
   return parts.length ? parts.join(' → ') : 'Ohne Standort';
 }
 
+/** Returns total owned stock for a product, respecting unassigned stock when configured. */
+export function resolveProductTotalQuantity(
+  product: Pick<InventoryProduct, 'totalQuantity'>,
+  productInstances: Pick<InventoryInstance, 'quantity'>[]
+): { assignedQuantity: number; unassignedQuantity: number; totalQuantity: number } {
+  const assignedQuantity = productInstances.reduce((sum, inst) => sum + Math.max(0, inst.quantity || 0), 0);
+  const configured =
+    typeof product.totalQuantity === 'number' && Number.isFinite(product.totalQuantity) && product.totalQuantity >= 0
+      ? Math.round(product.totalQuantity)
+      : assignedQuantity;
+  const totalQuantity = Math.max(configured, assignedQuantity);
+  return {
+    assignedQuantity,
+    unassignedQuantity: Math.max(0, totalQuantity - assignedQuantity),
+    totalQuantity
+  };
+}
+
+/** Formats an optional EUR purchase price in German locale. */
+export function formatPurchasePrice(price: number | null | undefined): string {
+  if (typeof price !== 'number' || !Number.isFinite(price) || price < 0) return '';
+  return new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(price);
+}
+
 /** Computes the next sequential asset ID matching the 000-XXX pattern. */
 export function nextAssetId(
-  instances: Pick<InventoryInstance, 'assetId'>[],
-  locations: Pick<InventoryLocation, 'assetId'>[]
+  products: Pick<InventoryProduct, 'assetId'>[],
+  locations: Pick<InventoryLocation, 'assetId'>[],
+  legacyInstances: Pick<InventoryInstance, 'assetId'>[] = []
 ): string {
   let maxNum = 0;
-  for (const item of [...instances, ...locations]) {
+  for (const item of [...products, ...locations, ...legacyInstances]) {
     const match = /^000-(\d+)$/.exec((item.assetId ?? '').trim());
     if (match) {
       const value = Number(match[1]);
@@ -245,6 +275,7 @@ export function filterInventoryProducts(
 
     if (query) {
       const productHaystack = [
+        product.assetId,
         product.name,
         product.manufacturer,
         product.modelNumber,
@@ -265,12 +296,21 @@ export function filterInventoryProducts(
       if (!productHaystack.includes(query) && !instanceHaystack.includes(query)) continue;
     }
 
-    const totalQuantity = matchingInstances.reduce((sum, inst) => sum + Math.max(0, inst.quantity || 0), 0);
+    const assignedQuantity = matchingInstances.reduce((sum, inst) => sum + Math.max(0, inst.quantity || 0), 0);
+    const { unassignedQuantity, totalQuantity: fullProductTotal } = resolveProductTotalQuantity(
+      product,
+      allProductInstances
+    );
+    const totalQuantity = hasLocationOrStatusFilter ? assignedQuantity : fullProductTotal;
     const locationIds = [...new Set(matchingInstances.map(i => i.locationId).filter((v): v is string => Boolean(v)))];
 
     summaries.push({
       product,
-      instances: [...matchingInstances].sort((a, b) => a.assetId.localeCompare(b.assetId, 'de')),
+      instances: [...matchingInstances].sort((a, b) =>
+        formatLocationPath(a.locationId, locations).localeCompare(formatLocationPath(b.locationId, locations), 'de')
+      ),
+      assignedQuantity,
+      unassignedQuantity: hasLocationOrStatusFilter ? 0 : unassignedQuantity,
       totalQuantity,
       locationIds,
       hasDefect: matchingInstances.some(i => i.status === 'defect'),
@@ -326,6 +366,7 @@ export function exportInventoryCsv(
     'Produkt',
     'Hersteller',
     'Modell',
+    'Kaufpreis (EUR)',
     'Anzahl',
     'Standort',
     'Ausführung / Notiz',
@@ -337,15 +378,20 @@ export function exportInventoryCsv(
     'Links'
   ];
   const rows = [header.join(';')];
-  const sorted = [...instances].sort((a, b) => a.assetId.localeCompare(b.assetId, 'de'));
+  const sorted = [...instances].sort((a, b) => {
+    const aAsset = productMap.get(a.productId)?.assetId || a.assetId || '';
+    const bAsset = productMap.get(b.productId)?.assetId || b.assetId || '';
+    return aAsset.localeCompare(bAsset, 'de');
+  });
   for (const inst of sorted) {
     const product = productMap.get(inst.productId);
     if (!product) continue;
     rows.push([
-      inst.assetId,
+      product.assetId || inst.assetId || '',
       product.name,
       product.manufacturer,
       product.modelNumber,
+      typeof product.purchasePrice === 'number' ? product.purchasePrice.toFixed(2).replace('.', ',') : '',
       inst.quantity,
       formatLocationPath(inst.locationId, locations),
       inst.variant,

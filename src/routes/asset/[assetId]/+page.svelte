@@ -6,14 +6,13 @@
   import { inventoryStore } from '../../../lib/store.svelte';
 
   let assetId = $derived(page.params.assetId ?? '');
-  let matchedInstance = $derived(assetId ? inventoryStore.findInstanceByAssetId(assetId) : undefined);
-  let product = $derived(matchedInstance ? inventoryStore.getProduct(matchedInstance.productId) : undefined);
+  let product = $derived(assetId ? inventoryStore.findProductByAssetId(assetId) : undefined);
 </script>
 
 <svelte:head><title>{product ? `${product.name} (${assetId}) · Inventar` : `Asset ${assetId} · Inventar`}</title></svelte:head>
 
 {#if product}
-  <ProductDetailView {product} highlightAssetId={assetId} />
+  <ProductDetailView {product} />
 {:else}
   <div class="breadcrumb-bar">
     <a href={resolve('/')} class="btn"><ArrowLeft size={15} aria-hidden="true" /> Zurück zur Übersicht</a>

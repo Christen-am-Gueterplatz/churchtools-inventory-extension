@@ -49,12 +49,18 @@ test('KV record parsers validate and normalize stored JSON payloads', () => {
     id: 3,
     value: JSON.stringify({
       id: 'p-1',
+      assetId: '000-034',
       name: ' Behringer UCA202 ',
+      totalQuantity: 2,
+      purchasePrice: 29.9,
       labelIds: ['lbl-1'],
       links: [{ label: 'Info', url: 'https://example.com' }, { label: 'Leer', url: '' }]
     })
   });
   assert.equal(prod?.name, 'Behringer UCA202');
+  assert.equal(prod?.assetId, '000-034');
+  assert.equal(prod?.totalQuantity, 2);
+  assert.equal(prod?.purchasePrice, 29.9);
   assert.equal(prod?.links.length, 1);
 
   const inst = parseInstance({

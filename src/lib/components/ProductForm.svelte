@@ -4,17 +4,18 @@
   import Trash2 from '@lucide/svelte/icons/trash-2';
   import { formatLocationPath, STATUS_LABELS } from '../inventory';
   import type {
-    InstanceStatus,
+    InventoryInstance,
     InventoryLabel,
     InventoryLocation,
     InventoryProduct,
     ProductLink
   } from '../inventory';
   import { compressImageToDataUrl, formatBytes } from '../media';
-  import type { ProductSaveInput } from '../store.svelte';
+  import type { ProductAllocationInput, ProductSaveInput } from '../store.svelte';
 
   let {
     product,
+    instances = [],
     locations,
     labels,
     defaultAssetId,
@@ -24,6 +25,7 @@
     onSubmit
   }: {
     product?: InventoryProduct;
+    instances?: InventoryInstance[];
     locations: InventoryLocation[];
     labels: InventoryLabel[];
     defaultAssetId: string;
@@ -34,31 +36,54 @@
   } = $props();
 
   let name = $state('');
+  let assetId = $state('');
+  let totalQuantity = $state(1);
   let manufacturer = $state('');
   let modelNumber = $state('');
+  let purchasePriceInput = $state('');
   let description = $state('');
   let notes = $state('');
   let labelIds = $state<string[]>([]);
   let links = $state<ProductLink[]>([]);
-  let initLocationId = $state('');
-  let initAssetId = $state('');
-  let initQuantity = $state(1);
-  let initVariant = $state('');
-  let initStatus = $state<InstanceStatus>('active');
+  let allocations = $state<ProductAllocationInput[]>([]);
 
   $effect(() => {
     name = product?.name ?? '';
+    assetId = product?.assetId || (product ? '' : defaultAssetId);
+    const assignedFromInstances = instances.reduce((sum, i) => sum + Math.max(0, i.quantity || 0), 0);
+    totalQuantity = product
+      ? Math.max(product.totalQuantity ?? assignedFromInstances, assignedFromInstances, 1)
+      : 1;
     manufacturer = product?.manufacturer ?? '';
     modelNumber = product?.modelNumber ?? '';
+    purchasePriceInput =
+      typeof product?.purchasePrice === 'number' && Number.isFinite(product.purchasePrice)
+        ? String(product.purchasePrice).replace('.', ',')
+        : '';
     description = product?.description ?? '';
     notes = product?.notes ?? '';
     labelIds = [...(product?.labelIds ?? [])];
     links = product?.links.map(l => ({ ...l })) ?? [];
-    initLocationId = defaultLocationId ?? '';
-    initAssetId = defaultAssetId;
-    initQuantity = 1;
-    initVariant = '';
-    initStatus = 'active';
+    allocations = product
+      ? instances.map(inst => ({
+          id: inst.id,
+          locationId: inst.locationId,
+          quantity: Math.max(1, inst.quantity || 1),
+          variant: inst.variant,
+          serialNumber: inst.serialNumber,
+          status: inst.status,
+          statusNote: inst.statusNote
+        }))
+      : [
+          {
+            locationId: defaultLocationId,
+            quantity: 1,
+            variant: '',
+            serialNumber: '',
+            status: 'active',
+            statusNote: ''
+          }
+        ];
   });
 
   let newPhoto = $state<ProductSaveInput['newPhoto']>();
@@ -67,6 +92,11 @@
   let sortedLocations = $derived(
     [...locations].sort((a, b) => formatLocationPath(a.id, locations).localeCompare(formatLocationPath(b.id, locations), 'de'))
   );
+  let assignedSum = $derived(
+    allocations.reduce((sum, row) => sum + Math.max(0, Math.round(row.quantity || 0)), 0)
+  );
+  let parsedTotal = $derived(Math.max(0, Math.round(Number(totalQuantity) || 0)));
+  let remainingUnassigned = $derived(parsedTotal - assignedSum);
 
   function toggleLabel(id: string) {
     labelIds = labelIds.includes(id) ? labelIds.filter(v => v !== id) : [...labelIds, id];
@@ -78,6 +108,25 @@
 
   function removeLinkRow(index: number) {
     links = links.filter((_, idx) => idx !== index);
+  }
+
+  function addAllocationRow() {
+    const suggestedQty = remainingUnassigned > 0 ? remainingUnassigned : 1;
+    allocations = [
+      ...allocations,
+      {
+        locationId: allocations.length === 0 ? defaultLocationId : null,
+        quantity: suggestedQty,
+        variant: '',
+        serialNumber: '',
+        status: 'active',
+        statusNote: ''
+      }
+    ];
+  }
+
+  function removeAllocationRow(index: number) {
+    allocations = allocations.filter((_, idx) => idx !== index);
   }
 
   async function handlePhotoPick(event: Event) {
@@ -92,6 +141,15 @@
     }
   }
 
+  function parsePurchasePrice(raw: string): { value: number | null; valid: boolean } {
+    const trimmed = raw.trim();
+    if (!trimmed) return { value: null, valid: true };
+    const normalized = trimmed.replace(/\s+/g, '').replace(',', '.');
+    const num = Number(normalized);
+    if (!Number.isFinite(num) || num < 0) return { value: null, valid: false };
+    return { value: Math.round(num * 100) / 100, valid: true };
+  }
+
   function submitForm(event: Event) {
     event.preventDefault();
     localError = '';
@@ -99,25 +157,42 @@
       localError = 'Bitte gib einen Artikelnamen ein.';
       return;
     }
+    if (parsedTotal < 1) {
+      localError = 'Die Gesamtanzahl muss mindestens 1 betragen.';
+      return;
+    }
+    if (assignedSum > parsedTotal) {
+      localError = `Die verteilte Anzahl (${assignedSum}) übersteigt die Gesamtanzahl (${parsedTotal}).`;
+      return;
+    }
+    const price = parsePurchasePrice(purchasePriceInput);
+    if (!price.valid) {
+      localError = 'Bitte gib einen gültigen Kaufpreis in Euro ein (z. B. 249,90).';
+      return;
+    }
+
     onSubmit({
       id: product?.id,
+      assetId: assetId.trim(),
       name: name.trim(),
       manufacturer: manufacturer.trim(),
       modelNumber: modelNumber.trim(),
+      totalQuantity: parsedTotal,
+      purchasePrice: price.value,
       description: description.trim(),
       notes: notes.trim(),
       labelIds,
       links: links.map(l => ({ label: l.label.trim(), url: l.url.trim() })).filter(l => l.url),
       newPhoto,
-      initialInstance: product
-        ? undefined
-        : {
-            locationId: initLocationId || null,
-            assetId: initAssetId.trim(),
-            quantity: Math.max(1, Math.round(initQuantity || 1)),
-            variant: initVariant.trim(),
-            status: initStatus
-          }
+      allocations: allocations.map(a => ({
+        id: a.id,
+        locationId: a.locationId || null,
+        quantity: Math.max(1, Math.round(a.quantity || 1)),
+        variant: a.variant.trim(),
+        serialNumber: a.serialNumber.trim(),
+        status: a.status,
+        statusNote: a.statusNote.trim()
+      }))
     });
   }
 </script>
@@ -129,8 +204,14 @@
 
   <div class="cols">
     <label>Name * <input type="text" bind:value={name} required placeholder="z. B. Allen & Heath SQ-5" /></label>
+    <label>Asset-ID <input type="text" bind:value={assetId} placeholder="z. B. 000-048" /></label>
+    <label>Gesamtanzahl * <input type="number" min="1" bind:value={totalQuantity} required /></label>
+  </div>
+
+  <div class="cols">
     <label>Hersteller <input type="text" bind:value={manufacturer} placeholder="z. B. Ubiquiti" /></label>
     <label>Modellnummer <input type="text" bind:value={modelNumber} placeholder="optional" /></label>
+    <label>Kaufpreis (€) <input type="text" inputmode="decimal" bind:value={purchasePriceInput} placeholder="z. B. 249,00" /></label>
   </div>
 
   <label>Beschreibung (Was macht das Gerät genau?)
@@ -184,33 +265,60 @@
     {/if}
   </label>
 
-  {#if !product}
-    <fieldset class="init-box">
-      <legend>Erster Standort & Bestand</legend>
-      <div class="cols">
-        <label>Standort
-          <select bind:value={initLocationId}>
-            <option value="">Ohne Standort</option>
-            {#each sortedLocations as loc (loc.id)}
-              <option value={loc.id}>{formatLocationPath(loc.id, locations)}</option>
-            {/each}
-          </select>
-        </label>
-        <label>Asset-ID <input type="text" bind:value={initAssetId} placeholder="z. B. 000-048" /></label>
-        <label>Stückzahl <input type="number" min="1" bind:value={initQuantity} /></label>
-        <label>Status
-          <select bind:value={initStatus}>
-            {#each Object.entries(STATUS_LABELS) as [value, label] (value)}
-              <option {value}>{label}</option>
-            {/each}
-          </select>
-        </label>
+  <fieldset class="init-box">
+    <legend>Standortverteilung ({assignedSum} von {parsedTotal} Stück verteilt)</legend>
+    <div class="alloc-bar">
+      {#if remainingUnassigned > 0}
+        <small class="field-hint">Noch <strong>{remainingUnassigned}×</strong> keinem Standort zugewiesen.</small>
+      {:else if remainingUnassigned < 0}
+        <div class="alloc-warning">
+          <small>Verteilte Summe ({assignedSum}) übersteigt Gesamtanzahl ({parsedTotal}).</small>
+          <button type="button" class="mini-btn" onclick={() => (totalQuantity = assignedSum)}>
+            Gesamtanzahl auf {assignedSum} setzen
+          </button>
+        </div>
+      {:else}
+        <small class="field-hint">Alle {parsedTotal} Stück sind Standorten zugeordnet.</small>
+      {/if}
+      <button type="button" onclick={addAllocationRow}><Plus size={14} aria-hidden="true" /> Standort hinzufügen</button>
+    </div>
+
+    {#each allocations as alloc, idx (idx)}
+      <div class="alloc-card">
+        <div class="alloc-main">
+          <label>Standort
+            <select bind:value={alloc.locationId}>
+              <option value={null}>Ohne Standort</option>
+              {#each sortedLocations as loc (loc.id)}
+                <option value={loc.id}>{formatLocationPath(loc.id, locations)}</option>
+              {/each}
+            </select>
+          </label>
+          <label>Anzahl
+            <input type="number" min="1" bind:value={alloc.quantity} />
+          </label>
+          <label>Status
+            <select bind:value={alloc.status}>
+              {#each Object.entries(STATUS_LABELS) as [value, label] (value)}
+                <option {value}>{label}</option>
+              {/each}
+            </select>
+          </label>
+          <button type="button" class="remove-alloc" title="Standortzeile entfernen" onclick={() => removeAllocationRow(idx)}>
+            <Trash2 size={14} aria-hidden="true" />
+          </button>
+        </div>
+        <div class="cols">
+          <label>Ausführung / Standort-Notiz
+            <input type="text" bind:value={alloc.variant} placeholder="z. B. Deckenmontage, im Koffer …" />
+          </label>
+          <label>Seriennummer
+            <input type="text" bind:value={alloc.serialNumber} placeholder="optional" />
+          </label>
+        </div>
       </div>
-      <label>Ausführung / Standort-Notiz
-        <input type="text" bind:value={initVariant} placeholder="z. B. inklusive PoE-Injektor oder Einsatzbeschreibung" />
-      </label>
-    </fieldset>
-  {/if}
+    {/each}
+  </fieldset>
 
   <div class="form-actions">
     <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
@@ -240,10 +348,13 @@
     display: grid;
     gap: 0.45rem;
   }
-  .group-header {
+  .group-header,
+  .alloc-bar {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
+    gap: var(--space-sm);
   }
   .group-title {
     font-weight: 500;
@@ -274,9 +385,40 @@
     grid-template-columns: 1fr 1.5fr auto;
     gap: var(--space-xs);
   }
-  @media (max-width: 600px) {
-    .link-row {
+  .alloc-card {
+    display: grid;
+    gap: var(--space-sm);
+    padding: var(--space-sm);
+    border: 1px solid var(--inventory-divider);
+    border-radius: var(--control-radius);
+    background: var(--inventory-tint);
+  }
+  .alloc-main {
+    display: grid;
+    grid-template-columns: minmax(0, 1.8fr) 6.5rem minmax(0, 1fr) auto;
+    gap: var(--space-sm);
+    align-items: end;
+  }
+  .alloc-warning {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-sm);
+    color: var(--inventory-danger);
+    font-weight: 500;
+  }
+  .mini-btn {
+    min-height: 1.85rem;
+    padding: 0.2rem 0.55rem;
+    font-size: 0.85em;
+  }
+  @media (max-width: 640px) {
+    .link-row,
+    .alloc-main {
       grid-template-columns: 1fr;
+    }
+    .remove-alloc {
+      justify-self: start;
     }
   }
   .file-input-label small,

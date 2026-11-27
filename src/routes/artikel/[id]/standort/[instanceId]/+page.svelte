@@ -30,7 +30,7 @@
       <span aria-hidden="true">/</span>
       <a href={backHref}>{product.name}</a>
       <span aria-hidden="true">/</span>
-      <span>Standort {instance.assetId || 'bearbeiten'}</span>
+      <span>Standort bearbeiten</span>
     </nav>
   </div>
 
@@ -43,7 +43,6 @@
         productId={product.id}
         {instance}
         locations={inventoryStore.locations}
-        defaultAssetId={inventoryStore.suggestedAssetId}
         busy={inventoryStore.mutating}
         cancelHref={backHref}
         onSubmit={handleSubmit} />

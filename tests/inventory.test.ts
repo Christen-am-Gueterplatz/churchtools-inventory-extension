@@ -6,8 +6,10 @@ import {
   exportInventoryCsv,
   filterInventoryProducts,
   formatLocationPath,
+  formatPurchasePrice,
   nextAssetId,
   parseDeepLink,
+  resolveProductTotalQuantity,
   splitIntoChunks
 } from '../src/lib/inventory.ts';
 import {
@@ -34,9 +36,12 @@ const labels: InventoryLabel[] = [
 const products: InventoryProduct[] = [
   {
     id: 'p-u7',
+    assetId: '000-004',
     name: 'Unifi U7 Pro',
     manufacturer: 'Ubiquiti',
     modelNumber: 'U7-Pro',
+    totalQuantity: 4,
+    purchasePrice: 189.5,
     description: 'WLAN Access Point',
     notes: '',
     labelIds: ['net'],
@@ -48,9 +53,12 @@ const products: InventoryProduct[] = [
   },
   {
     id: 'p-sq5',
+    assetId: '000-001',
     name: 'SQ-5',
     manufacturer: 'Allen & Heath',
     modelNumber: '',
+    totalQuantity: 1,
+    purchasePrice: null,
     description: 'Digitalmischpult',
     notes: '',
     labelIds: ['ton'],
@@ -134,10 +142,22 @@ test('filterInventoryProducts filters by subtree, label, status, and search quer
   const byAssetQuery = filterInventoryProducts(products, instances, locations, labels, { query: '000-001' });
   assert.equal(byAssetQuery.length, 1);
   assert.equal(byAssetQuery[0].product.name, 'SQ-5');
+
+  const fullU7 = filterInventoryProducts(products, instances, locations, labels, {}).find(s => s.product.id === 'p-u7')!;
+  assert.equal(fullU7.totalQuantity, 4);
+  assert.equal(fullU7.assignedQuantity, 3);
+  assert.equal(fullU7.unassignedQuantity, 1);
+  assert.deepEqual(resolveProductTotalQuantity(products[0], [instances[0], instances[1]]), {
+    assignedQuantity: 3,
+    unassignedQuantity: 1,
+    totalQuantity: 4
+  });
+  assert.match(formatPurchasePrice(189.5), /189,50/);
 });
 
-test('nextAssetId finds max numeric suffix across instances and locations', () => {
-  assert.equal(nextAssetId(instances, locations), '000-048');
+test('nextAssetId finds max numeric suffix across products and locations', () => {
+  assert.equal(nextAssetId(products, locations, instances), '000-048');
+  assert.equal(nextAssetId(products, locations), '000-046');
   assert.equal(nextAssetId([], []), '000-001');
 });
 
@@ -148,8 +168,8 @@ test('splitIntoChunks, parseDeepLink, and exportInventoryCsv behave deterministi
   assert.deepEqual(parseDeepLink('', '?asset=000-004'), { assetId: '000-004' });
 
   const csv = exportInventoryCsv(products, instances, locations, labels);
-  assert.match(csv, /000-004;Unifi U7 Pro;Ubiquiti;U7-Pro;2;Großer Saal/);
-  assert.match(csv, /000-047;Unifi U7 Pro;.*Defekt;Netzteil defekt/);
+  assert.match(csv, /000-004;Unifi U7 Pro;Ubiquiti;U7-Pro;"189,50";2;Großer Saal/);
+  assert.match(csv, /000-004;Unifi U7 Pro;.*Defekt;Netzteil defekt/);
 });
 
 test('getLocationIconOption and searchLucideIcons resolve icons and German keywords', () => {
