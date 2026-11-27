@@ -164,18 +164,11 @@
           </section>
         {/if}
 
-        {#if asset.description}
-          <section class="info-block">
+        {#if asset.description || asset.notes}
+          <div class="info-block">
             <h3>Beschreibung</h3>
-            <p>{asset.description}</p>
-          </section>
-        {/if}
-
-        {#if asset.notes}
-          <section class="info-block">
-            <h3>Notizen</h3>
-            <p>{asset.notes}</p>
-          </section>
+            <p class="multiline-text">{[asset.description, asset.notes].filter(Boolean).join('\n\n')}</p>
+          </div>
         {/if}
 
         {#if asset.links.length}
@@ -237,7 +230,7 @@
                 </td>
                 <td><strong>{placement.quantity}×</strong></td>
                 <td>
-                  <div class="placement-notes">{placement.variant || '—'}</div>
+                  <div class="multiline-text">{placement.variant || '—'}</div>
                   {#if placement.serialNumber}
                     <div class="submeta">SN: {placement.serialNumber}</div>
                   {/if}
@@ -401,7 +394,7 @@
   thead {
     background: var(--inventory-tint);
   }
-  .placement-notes {
+  .multiline-text {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
   }

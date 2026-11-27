@@ -43,7 +43,6 @@
   let purchasePriceInput = $state('');
   let purchaseDateInput = $state('');
   let description = $state('');
-  let notes = $state('');
   let labelIds = $state<string[]>([]);
   let links = $state<ProductLink[]>([]);
   let placements = $state<AssetPlacement[]>([]);
@@ -63,8 +62,7 @@
         ? String(asset.purchasePrice).replace('.', ',')
         : '';
     purchaseDateInput = asset?.purchaseDate ?? '';
-    description = asset?.description ?? '';
-    notes = asset?.notes ?? '';
+    description = [asset?.description, asset?.notes].filter(Boolean).join('\n\n');
     labelIds = [...(asset?.labelIds ?? [])];
     links = asset?.links.map(l => ({ ...l })) ?? [];
     placements = asset
@@ -224,7 +222,7 @@
       purchasePrice: price.value,
       purchaseDate,
       description: description.trim(),
-      notes: notes.trim(),
+      notes: '',
       labelIds,
       links: links.map(l => ({ label: l.label.trim(), url: l.url.trim() })).filter(l => l.url),
       newPhoto,
@@ -259,12 +257,8 @@
     <label>Im Bestand seit <input type="date" bind:value={purchaseDateInput} /></label>
   </div>
 
-  <label>Beschreibung (Was macht das Gerät genau?)
-    <textarea rows="3" bind:value={description} placeholder="Kurze Funktionsbeschreibung …"></textarea>
-  </label>
-
-  <label>Notizen
-    <textarea rows="2" bind:value={notes} placeholder="Interne Hinweise …"></textarea>
+  <label>Beschreibung
+    <textarea rows="4" bind:value={description} placeholder="Funktion und weitere Hinweise zum Gerät …"></textarea>
   </label>
 
   {#if labels.length}
