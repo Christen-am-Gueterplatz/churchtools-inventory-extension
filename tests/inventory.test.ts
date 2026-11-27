@@ -21,7 +21,6 @@ import {
   COMMON_ICON_NODES,
   DEFAULT_LOCATION_ICON,
   getLocationIconOption,
-  LOCATION_ICON_OPTIONS,
   searchLucideIcons
 } from '../src/lib/location-icons.ts';
 import type { Asset, InventoryLabel, InventoryLocation } from '../src/lib/inventory.ts';
@@ -196,14 +195,10 @@ test('inventory links accept HTTP(S) and CSV exports formula-like text as text',
   assert.match(csv, /;' {2}\+42(?:;|$)/m);
 });
 
-test('getLocationIconOption and searchLucideIcons resolve icons and German keywords', () => {
-  assert.equal(LOCATION_ICON_OPTIONS.length >= 12, true);
-  assert.equal(getLocationIconOption('warehouse').label, 'Keller / Lager');
+test('getLocationIconOption and searchLucideIcons resolve icons by name', () => {
+  assert.equal(getLocationIconOption('warehouse').id, 'warehouse');
   assert.equal(getLocationIconOption('projector').id, 'projector');
   assert.equal(getLocationIconOption(undefined).id, DEFAULT_LOCATION_ICON);
-
-  const byGerman = searchLucideIcons(COMMON_ICON_NODES, 'keller');
-  assert.equal(byGerman.includes('warehouse'), true);
 
   const byExact = searchLucideIcons(COMMON_ICON_NODES, 'wifi');
   assert.equal(byExact[0], 'wifi');

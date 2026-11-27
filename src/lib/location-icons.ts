@@ -120,58 +120,20 @@ export const COMMON_ICON_NODES: IconCatalog = {
   briefcase: [
     ['path', { d: 'M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16' }],
     ['rect', { width: '20', height: '14', x: '2', y: '6', rx: '2' }]
+  ],
+  tag: [
+    ['path', { d: 'M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z' }],
+    ['circle', { cx: '7.5', cy: '7.5', r: '.5', fill: 'currentColor' }]
   ]
 };
-
-const GERMAN_TO_ENGLISH_TERMS: Record<string, string[]> = {
-  schrank: ['archive', 'cabinet', 'box', 'server'],
-  keller: ['warehouse', 'box', 'package'],
-  lager: ['warehouse', 'package', 'boxes', 'archive'],
-  saal: ['users', 'church', 'landmark', 'theater'],
-  raum: ['door', 'home', 'building', 'users', 'shapes'],
-  etage: ['building', 'layers'],
-  gebäude: ['building', 'home', 'landmark'],
-  kirche: ['church', 'cross', 'landmark'],
-  strom: ['zap', 'plug', 'power', 'battery'],
-  schaltschrank: ['zap', 'plug', 'toggle', 'cpu'],
-  licht: ['lamp', 'lightbulb', 'sun', 'spotlight'],
-  ton: ['audio', 'volume', 'speaker', 'mic', 'music', 'headphones'],
-  mikro: ['mic'],
-  kamera: ['camera', 'video', 'webcam'],
-  bild: ['monitor', 'tv', 'projector', 'screen', 'image'],
-  monitor: ['monitor', 'tv'],
-  beamer: ['projector', 'cast'],
-  küche: ['utensils', 'coffee', 'cup', 'refrigerator'],
-  tür: ['door'],
-  koffer: ['briefcase', 'luggage'],
-  netzwerk: ['wifi', 'router', 'network', 'ethernet', 'globe'],
-  wlan: ['wifi', 'router', 'radio'],
-  schlüssel: ['key'],
-  schloss: ['lock'],
-  werkzeug: ['wrench', 'hammer', 'screwdriver'],
-  kabel: ['cable', 'plug', 'usb'],
-  akku: ['battery'],
-  batterie: ['battery'],
-  tisch: ['table'],
-  stuhl: ['armchair', 'chair'],
-  buch: ['book'],
-  drucker: ['printer'],
-  pult: ['mic', 'lectern', 'presentation']
-};
-
-const OPTION_MAP = new Map(LOCATION_ICON_OPTIONS.map(opt => [opt.id, opt]));
 
 let cachedAllIcons: IconCatalog | undefined;
 let catalogPromise: Promise<IconCatalog> | undefined;
 
-/** Resolves a stored location icon ID to its curated label if available. */
+/** Resolves a stored icon ID to its display metadata. */
 export function getLocationIconOption(iconId?: string): LocationIconOption {
-  if (iconId) {
-    const match = OPTION_MAP.get(iconId);
-    if (match) return match;
-    return { id: iconId, label: iconId };
-  }
-  return LOCATION_ICON_OPTIONS[0];
+  const id = iconId?.trim() || DEFAULT_LOCATION_ICON;
+  return { id, label: id };
 }
 
 /** Lazy-loads the full Lucide icon node catalog once and caches it in memory. */
@@ -186,22 +148,17 @@ export async function loadAllLucideIcons(): Promise<IconCatalog> {
   return catalogPromise;
 }
 
-/** Searches the Lucide icon catalog by icon name and common German keywords. */
+/** Searches the Lucide icon catalog by icon name. */
 export function searchLucideIcons(catalog: IconCatalog, rawQuery: string, limit = 96): string[] {
   const query = rawQuery.trim().toLowerCase();
   const names = Object.keys(catalog);
   if (!query) {
-    const featured = LOCATION_ICON_OPTIONS.map(opt => opt.id).filter(id => id in catalog);
+    const featured = Object.keys(COMMON_ICON_NODES).filter(id => id in catalog);
     const featuredSet = new Set(featured);
     const rest = names.filter(name => !featuredSet.has(name));
     return [...featured, ...rest].slice(0, limit);
   }
 
-  const extraTerms = Object.entries(GERMAN_TO_ENGLISH_TERMS)
-    .filter(([de]) => de.includes(query) || query.includes(de))
-    .flatMap(([, en]) => en);
-
-  const terms = [query, ...extraTerms];
   const exact: string[] = [];
   const prefix: string[] = [];
   const partial: string[] = [];
@@ -209,9 +166,9 @@ export function searchLucideIcons(catalog: IconCatalog, rawQuery: string, limit 
   for (const name of names) {
     if (name === query) {
       exact.push(name);
-    } else if (terms.some(term => name.startsWith(term))) {
+    } else if (name.startsWith(query)) {
       prefix.push(name);
-    } else if (terms.some(term => name.includes(term))) {
+    } else if (name.includes(query)) {
       partial.push(name);
     }
   }

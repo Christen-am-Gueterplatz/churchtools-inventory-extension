@@ -5,6 +5,7 @@
   import Pencil from '@lucide/svelte/icons/pencil';
   import Plus from '@lucide/svelte/icons/plus';
   import Trash2 from '@lucide/svelte/icons/trash-2';
+  import LocationIcon from '../../lib/components/LocationIcon.svelte';
   import { inventoryStore } from '../../lib/store.svelte';
   import { formatPageTitle } from '../../lib/title';
 
@@ -35,6 +36,7 @@
         <li>
           <span class="lbl-name">
             <span class="dot" style={`background:${lbl.color}`}></span>
+            {#if lbl.icon}<LocationIcon icon={lbl.icon} size={14} />{/if}
             <strong>{lbl.name}</strong>
             {#if lbl.description}<small>{lbl.description}</small>{/if}
           </span>

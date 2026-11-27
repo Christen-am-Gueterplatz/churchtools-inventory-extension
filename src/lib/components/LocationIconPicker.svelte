@@ -6,13 +6,15 @@
   import {
     COMMON_ICON_NODES,
     DEFAULT_LOCATION_ICON,
-    getLocationIconOption,
     loadAllLucideIcons,
     searchLucideIcons
   } from '../location-icons';
   import type { IconCatalog } from '../location-icons';
 
-  let { value = $bindable(DEFAULT_LOCATION_ICON) }: { value: string } = $props();
+  let { value = $bindable(DEFAULT_LOCATION_ICON), defaultIcon = DEFAULT_LOCATION_ICON }: {
+    value: string;
+    defaultIcon?: string;
+  } = $props();
 
   let open = $state(false);
   let searchQuery = $state('');
@@ -20,8 +22,7 @@
   let catalog = $state<IconCatalog | undefined>();
   let loadingCatalog = $state(false);
 
-  let selectedId = $derived(value?.trim() || DEFAULT_LOCATION_ICON);
-  let selectedMeta = $derived(getLocationIconOption(selectedId));
+  let selectedId = $derived(value?.trim() || defaultIcon);
 
   let activeCatalog = $derived(catalog ?? COMMON_ICON_NODES);
   let totalCount = $derived(Object.keys(activeCatalog).length);
@@ -54,10 +55,7 @@
       onclick={togglePicker}>
       <span class="preview-badge"><LocationIcon icon={selectedId} size={17} /></span>
       <span class="trigger-text">
-        <strong>{selectedMeta.label}</strong>
-        {#if selectedMeta.label !== selectedId}
-          <small>{selectedId}</small>
-        {/if}
+        <strong>{selectedId}</strong>
       </span>
       {#if open}
         <ChevronUp size={16} aria-hidden="true" />
@@ -76,7 +74,7 @@
             type="search"
             bind:value={searchQuery}
             oninput={() => (limit = 96)}
-            placeholder="Icon suchen (z. B. camera, speaker, keller, licht, strom …)"
+            placeholder="Icon suchen (z. B. camera, speaker, wifi, tag …)"
             aria-label="Lucide-Icon suchen" />
         </label>
         <span class="count-hint">

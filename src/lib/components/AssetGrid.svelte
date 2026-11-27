@@ -1,4 +1,5 @@
 <script lang="ts">
+  import LocationIcon from './LocationIcon.svelte';
   import LocationPath from './LocationPath.svelte';
   import { resolve } from '$app/paths';
   import Boxes from '@lucide/svelte/icons/boxes';
@@ -101,7 +102,10 @@
                   {#each summary.asset.labelIds as lid (lid)}
                     {@const lbl = labelMap.get(lid)}
                     {#if lbl}
-                      <span class="label-pill" style={`--lbl:${lbl.color};--lbl-fg:${labelContrastColor(lbl.color)}`}>{lbl.name}</span>
+                      <span class="label-pill" style={`--lbl:${lbl.color};--lbl-fg:${labelContrastColor(lbl.color)}`}>
+                        {#if lbl.icon}<LocationIcon icon={lbl.icon} size={12} />{/if}
+                        {lbl.name}
+                      </span>
                     {/if}
                   {/each}
                 </div>
@@ -159,7 +163,10 @@
                 {#each summary.asset.labelIds as lid (lid)}
                   {@const lbl = labelMap.get(lid)}
                   {#if lbl}
-                    <span class="label-pill" style={`--lbl:${lbl.color};--lbl-fg:${labelContrastColor(lbl.color)}`}>{lbl.name}</span>
+                    <span class="label-pill" style={`--lbl:${lbl.color};--lbl-fg:${labelContrastColor(lbl.color)}`}>
+                      {#if lbl.icon}<LocationIcon icon={lbl.icon} size={12} />{/if}
+                      {lbl.name}
+                    </span>
                   {/if}
                 {/each}
               </div>
@@ -309,7 +316,7 @@
     list-style: none;
     display: grid;
     gap: 0.25rem;
-    font-size: 0.83em;
+    font-size: 0.9em;
     line-height: 1.25;
     opacity: 0.88;
   }
@@ -344,9 +351,12 @@
     opacity: 0.75;
   }
   .label-pill {
-    font-size: 0.75em;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 0.82em;
     font-weight: 500;
-    padding: 0.1rem 0.48rem;
+    padding: 0.1rem 0.5rem;
     border-radius: 999px;
     background: var(--lbl);
     color: var(--lbl-fg, #111827);

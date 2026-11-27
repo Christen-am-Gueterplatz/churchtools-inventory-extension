@@ -179,7 +179,8 @@ export function parseLabel(record: StoredValue): InventoryLabel | undefined {
       id,
       name,
       color: asString(raw.color, '#425d8b'),
-      description: asString(raw.description)
+      description: asString(raw.description),
+      icon: asString(raw.icon) || undefined
     };
   });
 }

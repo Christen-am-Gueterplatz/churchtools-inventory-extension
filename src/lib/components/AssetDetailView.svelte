@@ -123,7 +123,10 @@
         {#if assetLabels.length}
           <div class="label-row">
             {#each assetLabels as lbl (lbl.id)}
-              <span class="label-pill" style={`--lbl:${lbl.color};--lbl-fg:${labelContrastColor(lbl.color)}`}>{lbl.name}</span>
+              <span class="label-pill" style={`--lbl:${lbl.color};--lbl-fg:${labelContrastColor(lbl.color)}`}>
+                {#if lbl.icon}<LocationIcon icon={lbl.icon} size={13} />{/if}
+                {lbl.name}
+              </span>
             {/each}
           </div>
         {/if}
@@ -279,6 +282,9 @@
     gap: 0.35rem;
   }
   .label-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
     font-size: 0.82em;
     font-weight: 500;
     padding: 0.12rem 0.55rem;

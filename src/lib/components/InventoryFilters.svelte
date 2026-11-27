@@ -14,6 +14,7 @@
   import Table2 from '@lucide/svelte/icons/table-2';
   import Tag from '@lucide/svelte/icons/tag';
   import X from '@lucide/svelte/icons/x';
+  import LocationIcon from './LocationIcon.svelte';
   import { STATUS_LABELS } from '../inventory';
   import type { AssetSortField, AssetSortOrder, InstanceStatus, InventoryLabel } from '../inventory';
 
@@ -204,6 +205,7 @@
           aria-pressed={selectedLabelId === label.id}
           onclick={() => (selectedLabelId = selectedLabelId === label.id ? null : label.id)}>
           <span class="dot" style={`background:${label.color}`} aria-hidden="true"></span>
+          {#if label.icon}<LocationIcon icon={label.icon} size={13} />{/if}
           {label.name}
         </button>
       {/each}

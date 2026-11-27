@@ -1,5 +1,6 @@
 <script lang="ts">
   import AssetIdField from './AssetIdField.svelte';
+  import LocationIcon from './LocationIcon.svelte';
   import Plus from '@lucide/svelte/icons/plus';
   import Save from '@lucide/svelte/icons/save';
   import Trash2 from '@lucide/svelte/icons/trash-2';
@@ -273,6 +274,7 @@
             class:active={labelIds.includes(lbl.id)}
             onclick={() => toggleLabel(lbl.id)}>
             <span class="dot" style={`background:${lbl.color}`}></span>
+            {#if lbl.icon}<LocationIcon icon={lbl.icon} size={13} />{/if}
             {lbl.name}
           </button>
         {/each}

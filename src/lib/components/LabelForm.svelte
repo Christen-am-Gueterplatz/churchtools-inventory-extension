@@ -8,17 +8,20 @@
   import type { InventoryLabel } from '../inventory';
   import { inventoryStore } from '../store.svelte';
   import { formatPageTitle } from '../title';
+  import LocationIconPicker from './LocationIconPicker.svelte';
 
   let { editing }: { editing?: InventoryLabel } = $props();
   let name = $state('');
   let color = $state('#425d8b');
   let description = $state('');
+  let icon = $state('tag');
 
   $effect(() => {
     if (editing) {
       name = editing.name;
       color = editing.color || '#425d8b';
       description = editing.description;
+      icon = editing.icon || 'tag';
     }
   });
 
@@ -30,7 +33,8 @@
       recordId: editing?.recordId,
       name: name.trim(),
       color,
-      description: description.trim()
+      description: description.trim(),
+      icon: icon.trim() || undefined
     });
     if (ok) void goto(resolve('/labels'));
   }
@@ -64,6 +68,10 @@
       <label>Farbe <input type="color" bind:value={color} /></label>
     </div>
     <label>Beschreibung <input type="text" bind:value={description} placeholder="optional" /></label>
+    <div class="picker-group">
+      <span class="picker-label">Icon</span>
+      <LocationIconPicker bind:value={icon} defaultIcon="tag" />
+    </div>
     <div class="form-actions">
       <a class="btn" href={resolve('/labels')}>Abbrechen</a>
       <button type="submit" class="primary" disabled={inventoryStore.mutating}>
@@ -94,5 +102,12 @@
     background: transparent;
     border: 1px solid var(--inventory-border);
     border-radius: var(--control-radius);
+  }
+  .picker-group {
+    display: grid;
+    gap: 0.4rem;
+  }
+  .picker-label {
+    font-weight: 500;
   }
 </style>
