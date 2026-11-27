@@ -1,5 +1,8 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
+  import { SvelteSet } from 'svelte/reactivity';
+  import ChevronDown from '@lucide/svelte/icons/chevron-down';
+  import ChevronRight from '@lucide/svelte/icons/chevron-right';
   import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
   import AssetGrid from './AssetGrid.svelte';
   import LocationContents from './LocationContents.svelte';
@@ -19,6 +22,14 @@
       sortOrder: AssetSortOrder;
     };
   } = $props();
+  const branchId = $props.id();
+  const collapsed = new SvelteSet<string>();
+
+  function toggleBranch(id: string) {
+    if (collapsed.has(id)) collapsed.delete(id);
+    else collapsed.add(id);
+  }
+
   let articles = $derived(filterInventoryAssets(
     assetsByLocation.get(node.location.id) ?? [],
     inventoryStore.locations,
@@ -41,46 +52,75 @@
 {/if}
 
 {#each node.children as child (child.location.id)}
-  <details open class="panel">
-    <summary>
-      <span class="summary-name">
+  {@const id = `${branchId}-${child.location.id}`}
+  {@const expanded = !collapsed.has(child.location.id)}
+  <div class="panel">
+    <div class="branch-header" class:expanded>
+      <button type="button" class="branch-toggle" aria-expanded={expanded} aria-controls={id}
+        onclick={() => toggleBranch(child.location.id)}>
+        {#if expanded}
+          <ChevronDown size={16} aria-hidden="true" />
+        {:else}
+          <ChevronRight size={16} aria-hidden="true" />
+        {/if}
         <LocationIcon icon={child.location.icon} size={16} />
-        {child.location.name}
-      </span>
-      <span class="summary-quantity">{child.totalQuantity} Stück</span>
-    </summary>
-    <div class="panel-body">
-      <a class="btn location-link" href={resolve('/standort/[locationId]', { locationId: child.location.assetId || child.location.id })}>
-        Standort öffnen <ArrowUpRight size={14} aria-hidden="true" />
+        <span class="branch-name">{child.location.name}</span>
+        <span class="branch-quantity">{child.totalQuantity} Stück</span>
+      </button>
+      <a class="btn branch-link" href={resolve('/standort/[locationId]', { locationId: child.location.assetId || child.location.id })}
+        title="Standort öffnen" aria-label={`Standort ${child.location.name} öffnen`}>
+        <ArrowUpRight size={16} aria-hidden="true" />
       </a>
+    </div>
+    <div class="panel-body branch-body" {id} hidden={!expanded}>
       <LocationContents node={child} {filters} {assetsByLocation} />
     </div>
-  </details>
+  </div>
 {/each}
 
 <style>
-  summary {
-    padding: var(--space-md) var(--space-lg);
-    background: var(--inventory-tint);
-    cursor: pointer;
-  }
-  details[open] > summary {
-    border-bottom: 1px solid var(--inventory-divider);
-  }
-  .summary-name,
-  .summary-quantity {
-    display: inline-flex;
+  .branch-header {
+    display: flex;
     align-items: center;
     gap: var(--space-xs);
-    margin-inline-start: var(--space-xs);
+    padding-inline-end: var(--space-sm);
+    background: var(--inventory-tint);
   }
-  .summary-name {
+  .branch-header.expanded {
+    border-bottom: 1px solid var(--inventory-divider);
+  }
+  .branch-toggle {
+    flex: 1;
+    min-width: 0;
+    min-height: 2.75rem;
+    justify-content: flex-start;
+    padding: var(--space-sm) var(--space-md);
+    border: 0;
+    text-align: start;
+    gap: var(--space-sm);
+  }
+  .branch-toggle :global(svg),
+  .branch-link {
+    flex: none;
+  }
+  .branch-name {
+    overflow-wrap: anywhere;
     font-weight: 600;
   }
-  .summary-quantity {
+  .branch-quantity {
     font-size: .9em;
+    white-space: nowrap;
   }
-  .location-link {
-    justify-self: start;
+  .branch-link {
+    width: var(--control-height);
+    padding: 0;
+  }
+  .branch-body[hidden] {
+    display: none;
+  }
+  @media (max-width: 540px) {
+    .branch-toggle { gap: var(--space-xs); }
+    .branch-link { width: 2.75rem; min-height: 2.75rem; }
+    .branch-body { padding: var(--space-sm); }
   }
 </style>
