@@ -179,8 +179,8 @@ export function locationPathParts(locationId: string | null, locations: Inventor
   return parts;
 }
 
-export function formatLocationPath(locationId: string | null, locations: InventoryLocation[]): string {
-  return locationPathParts(locationId, locations).join(' → ') || 'Ohne Standort';
+export function formatLocationPath(locationId: string | null, locations: InventoryLocation[], separator = ' → '): string {
+  return locationPathParts(locationId, locations).join(separator) || 'Ohne Standort';
 }
 
 /** Returns total owned stock for an asset, respecting unassigned stock when configured. */

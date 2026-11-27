@@ -100,7 +100,7 @@
           <option value="">Keiner (oberste Ebene)</option>
           {#each sortedLocations as loc (loc.id)}
             {#if !disallowedParents.has(loc.id)}
-              <option value={loc.id}>{formatLocationPath(loc.id, inventoryStore.locations)}</option>
+              <option value={loc.id}>{formatLocationPath(loc.id, inventoryStore.locations, ' › ')}</option>
             {/if}
           {/each}
         </select>

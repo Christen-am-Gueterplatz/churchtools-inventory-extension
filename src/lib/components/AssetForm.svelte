@@ -371,7 +371,7 @@
             <select bind:value={placement.locationId}>
               <option value={null}>Ohne Standort</option>
               {#each sortedLocations as loc (loc.id)}
-                <option value={loc.id}>{formatLocationPath(loc.id, locations)}{loc.assetId ? ` · ${loc.assetId}` : ''}</option>
+                <option value={loc.id}>{formatLocationPath(loc.id, locations, ' › ')}{loc.assetId ? ` · ${loc.assetId}` : ''}</option>
               {/each}
             </select>
           </label>
