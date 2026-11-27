@@ -11,7 +11,10 @@
 
   let locationId = $derived(page.url.searchParams.get('standort'));
   let location = $derived(inventoryStore.locations.find(item => item.id === locationId));
-  let backHref = $derived(location ? resolve('/standort/[locationId]', { locationId: location.assetId || location.id }) : resolve('/'));
+  let label = $derived(inventoryStore.labels.find(item => item.id === page.url.searchParams.get('label')));
+  let backHref = $derived(location
+    ? resolve('/standort/[locationId]', { locationId: location.assetId || location.id })
+    : label ? resolve('/labels/[id]', { id: label.id }) : resolve('/'));
 
   async function handleSubmit(data: AssetSaveInput) {
     const saved = await inventoryStore.saveAssetItem(data);
@@ -23,7 +26,8 @@
 
 <div class="breadcrumb-bar">
   <nav class="breadcrumbs" aria-label="Brotkrumen">
-    <a href={location ? resolve('/standort/[locationId]', { locationId: location.assetId || location.id }) : resolve('/')} class="btn"><ArrowLeft size={15} aria-hidden="true" /> {location?.name ?? 'Übersicht'}</a>
+    <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- backHref is already resolved. -->
+    <a href={backHref} class="btn"><ArrowLeft size={15} aria-hidden="true" /> {location?.name ?? label?.name ?? 'Übersicht'}</a>
     <span aria-hidden="true">/</span>
     <span>Neues Asset</span>
   </nav>
@@ -39,6 +43,7 @@
       labels={inventoryStore.labels}
       defaultAssetId={inventoryStore.suggestedAssetId}
       defaultLocationId={location?.id ?? inventoryStore.selectedLocationId}
+      defaultLabelId={label?.id}
       busy={inventoryStore.mutating}
       cancelHref={backHref}
       onSubmit={handleSubmit} />

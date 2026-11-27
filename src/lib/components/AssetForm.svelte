@@ -23,6 +23,7 @@
     labels,
     defaultAssetId,
     defaultLocationId,
+    defaultLabelId,
     busy,
     cancelHref,
     onSubmit
@@ -32,6 +33,7 @@
     labels: InventoryLabel[];
     defaultAssetId: string;
     defaultLocationId: string | null;
+    defaultLabelId?: string;
     busy: boolean;
     cancelHref: string;
     onSubmit: (data: AssetSaveInput) => void;
@@ -65,7 +67,7 @@
         : '';
     purchaseDateInput = asset?.purchaseDate ?? '';
     description = [asset?.description, asset?.notes].filter(Boolean).join('\n\n');
-    labelIds = [...(asset?.labelIds ?? [])];
+    labelIds = asset ? [...asset.labelIds] : defaultLabelId ? [defaultLabelId] : [];
     links = asset?.links.map(l => ({ ...l })) ?? [];
     placements = asset
       ? asset.placements.map(placement => ({

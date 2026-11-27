@@ -99,6 +99,7 @@
     bind:sortOrder
     labels={[]}
     canCreateProduct={inventoryStore.canEditCore}
+    createAssetLabelId={label.id}
     canManageLabels={false}
     showPrintAction={false}
     onExportCsv={() => inventoryStore.exportCsv(labelAssets)}

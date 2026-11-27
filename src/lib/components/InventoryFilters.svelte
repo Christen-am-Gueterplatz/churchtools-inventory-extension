@@ -29,6 +29,7 @@
     canCreateProduct,
     canManageLabels,
     locationId,
+    createAssetLabelId,
     locationIsPageScope = false,
     onResetLocation,
     showPrintAction = true,
@@ -44,6 +45,7 @@
     canCreateProduct: boolean;
     canManageLabels: boolean;
     locationId?: string;
+    createAssetLabelId?: string;
     locationIsPageScope?: boolean;
     onResetLocation?: () => void;
     showPrintAction?: boolean;
@@ -56,6 +58,10 @@
   let hasActiveFilters = $derived(Boolean(
     activeFilterCount || query.trim() || (locationId && !locationIsPageScope)
   ));
+  let createAssetQuery = $derived([
+    locationId && `standort=${encodeURIComponent(locationId)}`,
+    createAssetLabelId && `label=${encodeURIComponent(createAssetLabelId)}`
+  ].filter(Boolean).join('&'));
   let sortField = $derived(sortOrder.split('-')[0] as AssetSortField);
   let descending = $derived(sortOrder.endsWith('-desc'));
   let sortDirectionHint = $derived(descending
@@ -113,7 +119,7 @@
   {/if}
 
   {#if canCreateProduct}
-    <a href={locationId ? resolve(`/asset/neu?standort=${encodeURIComponent(locationId)}`) : resolve('/asset/neu')} class="btn primary">
+    <a href={createAssetQuery ? resolve(`/asset/neu?${createAssetQuery}`) : resolve('/asset/neu')} class="btn primary">
       <Plus size={16} aria-hidden="true" /> Neues Asset
     </a>
   {/if}
