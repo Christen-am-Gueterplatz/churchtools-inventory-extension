@@ -12,6 +12,7 @@
   import Layers from '@lucide/svelte/icons/layers';
   import Package from '@lucide/svelte/icons/package';
   import MapPin from '@lucide/svelte/icons/map-pin';
+  import MapPinOff from '@lucide/svelte/icons/map-pin-off';
   import ListChecks from '@lucide/svelte/icons/list-checks';
   import Printer from '@lucide/svelte/icons/printer';
   import EyeOff from '@lucide/svelte/icons/eye-off';
@@ -58,9 +59,8 @@
   let labelId = $state(page.url.searchParams.get('label') ?? '');
   let status = $state(readStatus(page.url.searchParams.get('status')));
   let entryType = $state<'all' | 'assets' | 'locations'>(page.url.searchParams.has('label') ? 'assets' : 'all');
-  let selectedOnly = $state(false);
   let clearedDefaults = $state(false);
-  let hasListFilters = $derived(Boolean(query.trim() || locationId || labelId || status !== 'all' || entryType !== 'all' || selectedOnly));
+  let hasListFilters = $derived(Boolean(query.trim() || locationId || labelId || status !== 'all' || entryType !== 'all'));
 
   function readStatus(value: string | null): InstanceStatus | 'all' {
     return value && Object.hasOwn(STATUS_LABELS, value) ? value as InstanceStatus : 'all';
@@ -107,7 +107,7 @@
     }).map(({ asset, totalQuantity }) => [asset.id, totalQuantity])
   ));
   let visibleEntries = $derived(entryType === 'locations' ? [] : assetEntries
-    .filter(({ asset, copies }) => matchingQuantities.has(asset.id) && (!selectedOnly || copies > 0))
+    .filter(({ asset }) => matchingQuantities.has(asset.id))
     .sort((a, b) => Number(b.asset.id === scope) - Number(a.asset.id === scope) || byAssetId.compare(a.asset.id, b.asset.id)));
   let visibleLocations = $derived.by(() => {
     if (entryType === 'assets') return [];
@@ -115,11 +115,11 @@
     const allowedLocations = locationId ? collectLocationSubtreeIds(locationId, inventoryStore.locations) : null;
     return locationEntries.filter(entry =>
       (!allowedLocations || allowedLocations.has(entry.locationId)) &&
-      (!selectedOnly || entry.copies > 0) &&
       (`${entry.path} ${entry.asset.id}`.toLowerCase().includes(search) ||
         entry.path.replaceAll(' → ', ' › ').toLowerCase().includes(search))
     );
   });
+  let allVisibleLocationsSelected = $derived(visibleLocations.every(({ copies }) => copies > 0));
   let visibleCount = $derived(visibleEntries.length + visibleLocations.length);
   let visibleSelectedCount = $derived([...visibleEntries, ...visibleLocations].filter(({ copies }) => copies > 0).length);
   let hiddenSelectedCount = $derived(entries.filter(({ copies }) => copies > 0).length - visibleSelectedCount);
@@ -150,6 +150,13 @@
       overrides[asset.id] = mode === 'stock' ? matchingQuantities.get(asset.id) ?? 0 : copies;
     }
     for (const { locationId } of visibleLocations) locationCopies[locationId] = copies;
+  }
+
+  function toggleVisibleLocations() {
+    const deselect = allVisibleLocationsSelected;
+    for (const { locationId, copies } of visibleLocations) {
+      locationCopies[locationId] = deselect ? 0 : Math.max(1, copies);
+    }
   }
 
   function keepVisibleSelection() {
@@ -243,7 +250,6 @@
           </label>
         </div>
         <div class="action-row">
-          <label class="guides selected-only"><input type="checkbox" bind:checked={selectedOnly} /> Nur zum Druck ausgewählte anzeigen</label>
           {#if hasListFilters}
             <button type="button" onclick={() => {
               query = '';
@@ -251,7 +257,6 @@
               labelId = '';
               status = 'all';
               entryType = 'all';
-              selectedOnly = false;
             }}><RotateCcw size={15} aria-hidden="true" /> Filter zurücksetzen</button>
           {/if}
         </div>
@@ -316,7 +321,16 @@
         {/if}
         {#if visibleLocations.length}
           <section aria-labelledby="location-labels-heading">
-            <h4 class="section-heading" id="location-labels-heading"><MapPin size={16} aria-hidden="true" /> Standorte ({visibleLocations.length})</h4>
+            <div class="location-section-heading">
+              <h4 class="section-heading" id="location-labels-heading"><MapPin size={16} aria-hidden="true" /> Standorte ({visibleLocations.length})</h4>
+              <button type="button" onclick={toggleVisibleLocations}>
+                {#if allVisibleLocationsSelected}
+                  <MapPinOff size={16} aria-hidden="true" /> Sichtbare Standorte abwählen
+                {:else}
+                  <MapPin size={16} aria-hidden="true" /> Sichtbare Standorte auswählen
+                {/if}
+              </button>
+            </div>
             <div class="label-grid">
               {#each visibleLocations as { asset, locationId, icon, path, copies } (locationId)}
                 <article class="label-card">
@@ -464,7 +478,6 @@
   .filter-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-sm); }
   .filter-fields label { display: grid; gap: var(--space-xs); min-width: 0; }
   .filter-fields select { width: 100%; min-width: 0; }
-  .selected-only { margin: 0; }
   .print-layout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "sheet selection"; gap: var(--space-md); align-items: start; }
   section[aria-labelledby="sheet-heading"] { grid-area: sheet; }
   section[aria-labelledby="sheet-heading"] .panel-body { gap: var(--space-sm); }
@@ -494,6 +507,15 @@
   .cut-guide { fill: none; stroke: #aaa; stroke-width: .15; }
   .selection-list { display: grid; gap: var(--space-lg); }
   .selection-list h4 { margin: 0 0 var(--space-sm); }
+  .location-section-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-sm);
+    margin-bottom: var(--space-sm);
+  }
+  .location-section-heading h4 { margin: 0; }
   .label-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
