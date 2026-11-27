@@ -103,7 +103,7 @@
       labels={inventoryStore.labels}
       canCreateProduct={inventoryStore.canEditCore}
       canManageLabels={inventoryStore.canManageLabels}
-      printLocationId={tree.location.id}
+      locationId={tree.location.id}
       onExportCsv={() => inventoryStore.exportCsv()}
       onExportJson={() => inventoryStore.exportJson()} />
 

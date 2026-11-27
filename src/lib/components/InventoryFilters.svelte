@@ -19,7 +19,7 @@
     labels,
     canCreateProduct,
     canManageLabels,
-    printLocationId,
+    locationId,
     onExportCsv,
     onExportJson
   }: {
@@ -30,7 +30,7 @@
     labels: InventoryLabel[];
     canCreateProduct: boolean;
     canManageLabels: boolean;
-    printLocationId?: string;
+    locationId?: string;
     onExportCsv: () => void;
     onExportJson: () => void;
   } = $props();
@@ -82,10 +82,10 @@
       </button>
     </div>
 
-    <a href={printLocationId ? resolve(`/etiketten?standort=${encodeURIComponent(printLocationId)}`) : resolve('/etiketten')} class="btn"><Printer size={16} aria-hidden="true" /> Etiketten drucken</a>
+    <a href={locationId ? resolve(`/etiketten?standort=${encodeURIComponent(locationId)}`) : resolve('/etiketten')} class="btn"><Printer size={16} aria-hidden="true" /> Etiketten drucken</a>
 
     {#if canCreateProduct}
-      <a href={resolve('/asset/neu')} class="btn primary">
+      <a href={locationId ? resolve(`/asset/neu?standort=${encodeURIComponent(locationId)}`) : resolve('/asset/neu')} class="btn primary">
         <Plus size={16} aria-hidden="true" /> Neues Asset
       </a>
     {/if}

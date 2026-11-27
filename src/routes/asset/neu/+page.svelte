@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { page } from '$app/state';
   import { goto } from '$app/navigation';
   import Plus from '@lucide/svelte/icons/plus';
   import { resolve } from '$app/paths';
@@ -7,6 +8,10 @@
   import { inventoryStore } from '../../../lib/store.svelte';
   import type { AssetSaveInput } from '../../../lib/store.svelte';
   import { formatPageTitle } from '../../../lib/title';
+
+  let locationId = $derived(page.url.searchParams.get('standort'));
+  let location = $derived(inventoryStore.locations.find(item => item.id === locationId));
+  let backHref = $derived(location ? resolve('/standort/[locationId]', { locationId: location.id }) : resolve('/'));
 
   async function handleSubmit(data: AssetSaveInput) {
     const saved = await inventoryStore.saveAssetItem(data);
@@ -18,7 +23,7 @@
 
 <div class="breadcrumb-bar">
   <nav class="breadcrumbs" aria-label="Brotkrumen">
-    <a href={resolve('/')} class="btn"><ArrowLeft size={15} aria-hidden="true" /> Übersicht</a>
+    <a href={backHref} class="btn"><ArrowLeft size={15} aria-hidden="true" /> {location?.name ?? 'Übersicht'}</a>
     <span aria-hidden="true">/</span>
     <span>Neues Asset</span>
   </nav>
@@ -33,9 +38,9 @@
       locations={inventoryStore.locations}
       labels={inventoryStore.labels}
       defaultAssetId={inventoryStore.suggestedAssetId}
-      defaultLocationId={inventoryStore.selectedLocationId}
+      defaultLocationId={location?.id ?? inventoryStore.selectedLocationId}
       busy={inventoryStore.mutating}
-      cancelHref={resolve('/')}
+      cancelHref={backHref}
       onSubmit={handleSubmit} />
   </div>
 </section>
