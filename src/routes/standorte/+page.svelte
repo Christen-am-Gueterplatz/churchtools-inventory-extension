@@ -1,4 +1,5 @@
 <script lang="ts">
+  import LocationPath from '../../lib/components/LocationPath.svelte';
   import { tick } from 'svelte';
   import AssetIdField from '../../lib/components/AssetIdField.svelte';
   import MapPin from '@lucide/svelte/icons/map-pin';
@@ -173,7 +174,7 @@
           <div class="item-main">
             <span class="loc-icon-badge"><LocationIcon icon={loc.icon} size={16} /></span>
             <a href={resolve('/standort/[locationId]', { locationId: loc.assetId || loc.id })}>
-              <strong>{formatLocationPath(loc.id, inventoryStore.locations)}</strong>
+              <strong><LocationPath locationId={loc.id} locations={inventoryStore.locations} /></strong>
             </a>
             {#if loc.assetId}<code>{loc.assetId}</code>{/if}
             {#if loc.description}<small>{loc.description}</small>{/if}

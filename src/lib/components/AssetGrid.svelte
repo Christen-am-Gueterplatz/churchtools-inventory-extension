@@ -1,10 +1,10 @@
 <script lang="ts">
+  import LocationPath from './LocationPath.svelte';
   import { resolve } from '$app/paths';
   import Boxes from '@lucide/svelte/icons/boxes';
   import ExternalLink from '@lucide/svelte/icons/external-link';
   import MapPin from '@lucide/svelte/icons/map-pin';
   import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
-  import { formatLocationPath } from '../inventory';
   import type { AssetSummary, InventoryLabel, InventoryLocation } from '../inventory';
 
   let {
@@ -66,7 +66,7 @@
                 {#each summary.placements as placement, idx (idx)}
                   <li>
                     <MapPin size={13} aria-hidden="true" />
-                    <span><strong>{placement.quantity}×</strong> {formatLocationPath(placement.locationId, locations)}</span>
+                    <span><strong>{placement.quantity}×</strong> <LocationPath locationId={placement.locationId} {locations} /></span>
                   </li>
                 {/each}
               {/if}
@@ -130,7 +130,7 @@
             <td>
               <ul class="table-locations">
                 {#each summary.placements as placement, idx (idx)}
-                  <li><strong>{placement.quantity}×</strong> {formatLocationPath(placement.locationId, locations)}</li>
+                  <li><strong>{placement.quantity}×</strong> <LocationPath locationId={placement.locationId} {locations} /></li>
                 {/each}
                 {#if summary.unassignedQuantity > 0}
                   <li><strong>{summary.unassignedQuantity}×</strong> Ohne Standort</li>

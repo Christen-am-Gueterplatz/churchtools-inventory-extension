@@ -1,4 +1,5 @@
 <script lang="ts">
+  import LocationPath from '../../../lib/components/LocationPath.svelte';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import { SvelteMap } from 'svelte/reactivity';
@@ -11,7 +12,7 @@
   import LocationContents from '../../../lib/components/LocationContents.svelte';
   import LocationIcon from '../../../lib/components/LocationIcon.svelte';
   import { downloadAssetLabel } from '../../../lib/asset-labels';
-  import { buildLocationTree, formatLocationPath } from '../../../lib/inventory';
+  import { buildLocationTree } from '../../../lib/inventory';
   import { inventoryStore } from '../../../lib/store.svelte';
   import { formatPageTitle } from '../../../lib/title';
 
@@ -104,7 +105,7 @@
       </h2>
     </header>
     <div class="panel-body">
-      <p>{formatLocationPath(location.id, inventoryStore.locations)}</p>
+      <p><LocationPath locationId={location.id} locations={inventoryStore.locations} /></p>
       {#if location.description}<p>{location.description}</p>{/if}
     </div>
   </section>

@@ -165,11 +165,8 @@ export function collectLocationSubtreeIds(
 }
 
 /** Formats the breadcrumb path for a location (e.g., "Großer Saal → Technikecke"). */
-export function formatLocationPath(
-  locationId: string | null,
-  locations: InventoryLocation[]
-): string {
-  if (!locationId) return 'Ohne Standort';
+export function locationPathParts(locationId: string | null, locations: InventoryLocation[]): string[] {
+  if (!locationId) return [];
   const byId = new Map(locations.map(loc => [loc.id, loc]));
   const parts: string[] = [];
   const seen = new Set<string>();
@@ -179,7 +176,11 @@ export function formatLocationPath(
     parts.unshift(current.name);
     current = current.parentId ? byId.get(current.parentId) : undefined;
   }
-  return parts.length ? parts.join(' → ') : 'Ohne Standort';
+  return parts;
+}
+
+export function formatLocationPath(locationId: string | null, locations: InventoryLocation[]): string {
+  return locationPathParts(locationId, locations).join(' → ') || 'Ohne Standort';
 }
 
 /** Returns total owned stock for an asset, respecting unassigned stock when configured. */

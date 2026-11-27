@@ -1,4 +1,5 @@
 <script lang="ts">
+  import LocationPath from './LocationPath.svelte';
   import { goto } from '$app/navigation';
   import Download from '@lucide/svelte/icons/download';
   import Printer from '@lucide/svelte/icons/printer';
@@ -225,7 +226,7 @@
                 <td>
                   <span class="location-cell">
                     <LocationIcon icon={inventoryStore.locations.find(l => l.id === placement.locationId)?.icon} size={14} />
-                    <span>{formatLocationPath(placement.locationId, inventoryStore.locations)}</span>
+                    <LocationPath locationId={placement.locationId} locations={inventoryStore.locations} />
                   </span>
                 </td>
                 <td><strong>{placement.quantity}×</strong></td>

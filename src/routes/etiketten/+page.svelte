@@ -1,4 +1,5 @@
 <script lang="ts">
+  import LocationPath from '../../lib/components/LocationPath.svelte';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
@@ -224,7 +225,7 @@
         </div>
       </div>
       {#if scopedLocation}
-        <p>Vorauswahl für {formatLocationPath(scopedLocation.id, inventoryStore.locations)} inklusive Unterstandorten.</p>
+        <p>Vorauswahl für <LocationPath locationId={scopedLocation.id} locations={inventoryStore.locations} /> inklusive Unterstandorten.</p>
       {:else if locationScope}
         <p class="notice error" role="alert">Der gewählte Standort wurde nicht gefunden.</p>
       {/if}
@@ -249,7 +250,7 @@
         <h3 class="section-heading" id="location-labels-heading">Standortetiketten</h3>
         {#each visibleLocations as { asset, locationId, path, copies } (locationId)}
           <label class="article">
-            <span><strong>{path}</strong><br /><small>{asset.id}</small></span>
+            <span><strong><LocationPath {locationId} locations={inventoryStore.locations} /></strong><br /><small>{asset.id}</small></span>
             <input
               aria-label={`Druckmenge für Standort ${path} (${asset.id})`}
               type="number" min="0" max="9999" step="1" value={copies}
