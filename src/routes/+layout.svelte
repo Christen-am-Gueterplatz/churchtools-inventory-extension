@@ -24,14 +24,12 @@
   function ensureFavicon() {
     for (const el of document.querySelectorAll('link[rel*="icon"]')) {
       const href = el.getAttribute('href') ?? '';
-      if (href.startsWith('system/')) el.remove();
+      if (href.startsWith('system/')) el.setAttribute('href', `/${href}`);
     }
-    if (!document.querySelector('link[rel="icon"][type="image/png"]')) {
+    if (!document.querySelector('link[rel="icon"][href="/system/assets/ico/favicon.ico"]')) {
       const link = document.createElement('link');
       link.rel = 'icon';
-      link.type = 'image/png';
-      link.sizes = '32x32';
-      link.href = `${resolve('/')}favicon-32x32.png`;
+      link.href = '/system/assets/ico/favicon.ico';
       document.head.appendChild(link);
     }
   }
