@@ -276,6 +276,8 @@
   .selection-controls h3 { margin: 0 0 var(--space-xs); font-size: .95rem; }
   .print-layout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "sheet selection"; gap: var(--space-md); align-items: start; }
   section[aria-labelledby="sheet-heading"] { grid-area: sheet; }
+  section[aria-labelledby="sheet-heading"] .panel-body { gap: var(--space-sm); }
+  section[aria-labelledby="sheet-heading"] .panel-body p { margin: 0; }
   section[aria-labelledby="articles-heading"] { grid-area: selection; }
   .print-settings summary { cursor: pointer; color: var(--inventory-accent); }
   .print-settings[open] summary { margin-bottom: var(--space-sm); }
