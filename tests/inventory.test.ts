@@ -11,9 +11,11 @@ import {
   splitIntoChunks
 } from '../src/lib/inventory.ts';
 import {
+  COMMON_ICON_NODES,
   DEFAULT_LOCATION_ICON,
   getLocationIconOption,
-  LOCATION_ICON_OPTIONS
+  LOCATION_ICON_OPTIONS,
+  searchLucideIcons
 } from '../src/lib/location-icons.ts';
 import type { InventoryInstance, InventoryLabel, InventoryLocation, InventoryProduct } from '../src/lib/inventory.ts';
 
@@ -150,9 +152,15 @@ test('splitIntoChunks, parseDeepLink, and exportInventoryCsv behave deterministi
   assert.match(csv, /000-047;Unifi U7 Pro;.*Defekt;Netzteil defekt/);
 });
 
-test('getLocationIconOption resolves known icons and falls back to default', () => {
+test('getLocationIconOption and searchLucideIcons resolve icons and German keywords', () => {
   assert.equal(LOCATION_ICON_OPTIONS.length >= 12, true);
   assert.equal(getLocationIconOption('warehouse').label, 'Keller / Lager');
-  assert.equal(getLocationIconOption('non-existent').id, DEFAULT_LOCATION_ICON);
+  assert.equal(getLocationIconOption('projector').id, 'projector');
   assert.equal(getLocationIconOption(undefined).id, DEFAULT_LOCATION_ICON);
+
+  const byGerman = searchLucideIcons(COMMON_ICON_NODES, 'keller');
+  assert.equal(byGerman.includes('warehouse'), true);
+
+  const byExact = searchLucideIcons(COMMON_ICON_NODES, 'wifi');
+  assert.equal(byExact[0], 'wifi');
 });
