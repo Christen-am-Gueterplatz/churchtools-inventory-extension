@@ -95,18 +95,11 @@
       {/if}
     </label>
 
-    <div class="mobile-controls">
-      <button type="button" class="mobile-filter-toggle" aria-expanded={filtersExpanded}
-        onclick={() => (filtersExpanded = !filtersExpanded)}>
-        <Settings2 size={16} aria-hidden="true" /> Filter{#if activeFilterCount} ({activeFilterCount}){/if}
-        <ChevronDown size={14} aria-hidden="true" />
-      </button>
-      {#if canCreateProduct}
-        <a href={locationId ? resolve(`/asset/neu?standort=${encodeURIComponent(locationId)}`) : resolve('/asset/neu')} class="btn primary mobile-new-asset">
-          <Plus size={16} aria-hidden="true" /> Neues Asset
-        </a>
-      {/if}
-    </div>
+    <button type="button" class="mobile-filter-toggle" aria-expanded={filtersExpanded}
+      onclick={() => (filtersExpanded = !filtersExpanded)}>
+      <Settings2 size={16} aria-hidden="true" /> Filter{#if activeFilterCount} ({activeFilterCount}){/if}
+      <ChevronDown size={14} aria-hidden="true" />
+    </button>
 
     <select bind:value={selectedStatus} aria-label="Nach Status filtern" class="status-select">
       <option value="all">Alle Status</option>
@@ -182,7 +175,7 @@
     {/if}
 
     {#if canCreateProduct}
-      <a href={locationId ? resolve(`/asset/neu?standort=${encodeURIComponent(locationId)}`) : resolve('/asset/neu')} class="btn primary desktop-new-asset">
+      <a href={locationId ? resolve(`/asset/neu?standort=${encodeURIComponent(locationId)}`) : resolve('/asset/neu')} class="btn primary">
         <Plus size={16} aria-hidden="true" /> Neues Asset
       </a>
     {/if}
@@ -404,28 +397,19 @@
     border-radius: 999px;
     flex: none;
   }
-  .mobile-controls {
+  .mobile-filter-toggle {
     display: none;
   }
   @media (max-width: 860px) {
     .search-box {
       flex-basis: 100%;
     }
-    .mobile-controls {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: var(--space-sm);
-      width: 100%;
-    }
-    .desktop-new-asset {
-      display: none;
+    .mobile-filter-toggle {
+      display: inline-flex;
     }
     .toolbar:not(.filtersExpanded) .status-select,
     .toolbar:not(.filtersExpanded) .view-toggle,
     .toolbar:not(.filtersExpanded) .sort-control,
-    .toolbar:not(.filtersExpanded) .toolbar-actions,
     .toolbar:not(.filtersExpanded) .label-filters {
       display: none;
     }
