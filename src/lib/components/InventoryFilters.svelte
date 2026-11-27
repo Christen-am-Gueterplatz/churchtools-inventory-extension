@@ -13,6 +13,7 @@
   import Search from '@lucide/svelte/icons/search';
   import Table2 from '@lucide/svelte/icons/table-2';
   import Tag from '@lucide/svelte/icons/tag';
+  import X from '@lucide/svelte/icons/x';
   import { STATUS_LABELS } from '../inventory';
   import type { AssetSortField, AssetSortOrder, InstanceStatus, InventoryLabel } from '../inventory';
 
@@ -81,6 +82,16 @@
         bind:value={query}
         placeholder="Name, Asset-ID oder Standort suchen …"
         aria-label="Inventar durchsuchen" />
+      {#if query}
+        <button
+          type="button"
+          class="search-clear"
+          title="Suche leeren"
+          aria-label="Suche leeren"
+          onclick={() => (query = '')}>
+          <X size={14} aria-hidden="true" />
+        </button>
+      {/if}
     </label>
 
     <button type="button" class="mobile-filter-toggle" aria-expanded={filtersExpanded}
@@ -236,8 +247,24 @@
     width: 100%;
     outline: none;
   }
+  .search-box input::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+    appearance: none;
+  }
   .search-box input:focus-visible {
     outline: none;
+  }
+  .search-clear {
+    flex: none;
+    min-height: 1.5rem;
+    width: 1.5rem;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    opacity: 0.65;
+  }
+  .search-clear:hover:enabled {
+    opacity: 1;
   }
   .status-select,
   .filter-select {
