@@ -203,7 +203,7 @@
   .thumb-wrap {
     position: relative;
     height: 9.5rem;
-    background: Canvas;
+    background: transparent;
     display: flex;
     align-items: center;
     justify-content: center;
