@@ -48,6 +48,15 @@
 
   let filtersExpanded = $state(false);
   let activeFilterCount = $derived(Number(selectedStatus !== 'all') + Number(selectedLabelId !== null));
+  let printQuery = $derived.by(() => {
+    const pairs: [string, string][] = [];
+    if (locationId) pairs.push(['standort', locationId]);
+    if (selectedLabelId) pairs.push(['label', selectedLabelId]);
+    if (selectedStatus !== 'all') pairs.push(['status', selectedStatus]);
+    const trimmed = query.trim();
+    if (trimmed) pairs.push(['suche', trimmed]);
+    return pairs.length ? `?${pairs.map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&')}` : '';
+  });
   let sortField = $derived(sortOrder.split('-')[0] as AssetSortField);
   let descending = $derived(sortOrder.endsWith('-desc'));
   let sortDirectionHint = $derived(descending
@@ -171,7 +180,8 @@
       </div>
     </details>
     {#if showPrintAction}
-      <a href={locationId ? resolve(`/etiketten?standort=${encodeURIComponent(locationId)}`) : resolve('/etiketten')} class="btn"><Printer size={16} aria-hidden="true" /> Etiketten drucken</a>
+      <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
+      <a href={`${resolve('/etiketten')}${printQuery}`} class="btn"><Printer size={16} aria-hidden="true" /> Etiketten drucken</a>
     {/if}
 
     {#if canCreateProduct}

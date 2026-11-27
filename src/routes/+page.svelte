@@ -25,6 +25,7 @@
       bind:viewMode={inventoryStore.viewMode}
       bind:sortOrder
       labels={inventoryStore.labels}
+      locationId={inventoryStore.selectedLocationId ?? undefined}
       canCreateProduct={inventoryStore.canEditCore}
       canManageLabels={inventoryStore.canManageLabels}
       onExportCsv={() => inventoryStore.exportCsv()}

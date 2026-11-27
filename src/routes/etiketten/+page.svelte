@@ -21,7 +21,14 @@
     LABEL_FORMATS,
     labelPosition
   } from '../../lib/asset-labels';
-  import { collectLocationSubtreeIds, formatLocationPath, resolveAssetTotalQuantity } from '../../lib/inventory';
+  import {
+    collectLocationSubtreeIds,
+    filterInventoryAssets,
+    formatLocationPath,
+    resolveAssetTotalQuantity,
+    STATUS_LABELS
+  } from '../../lib/inventory';
+  import type { InstanceStatus } from '../../lib/inventory';
   import { triggerDownload } from '../../lib/media';
   import { inventoryStore } from '../../lib/store.svelte';
   import { formatPageTitle } from '../../lib/title';
@@ -34,18 +41,40 @@
   let cells = $derived(Array.from({ length: perSheet }, (_, index) => labelPosition(index, defaultLabelOptions, activeFormat)));
   let previewIndex = $state(0);
   let overrides = $state<Record<string, number | undefined>>({});
-  let query = $state('');
+  let query = $state(page.url.searchParams.get('suche') ?? '');
   let locationCopies = $state<Record<string, number>>({});
   let busy = $state(false);
   let error = $state('');
   let scope = $derived(page.url.searchParams.get('artikel'));
   let locationScope = $derived(page.url.searchParams.get('standort'));
   let labelScope = $derived(page.url.searchParams.get('label'));
+  let rawStatusScope = $derived(page.url.searchParams.get('status'));
+  let statusScope = $derived<InstanceStatus | 'all'>(
+    rawStatusScope && rawStatusScope in STATUS_LABELS ? (rawStatusScope as InstanceStatus) : 'all'
+  );
+  let queryScope = $derived((page.url.searchParams.get('suche') ?? '').trim());
   let scopedLocation = $derived(inventoryStore.locations.find(location => location.id === locationScope));
   let scopedLabel = $derived(inventoryStore.labels.find(label => label.id === labelScope));
   let scopedLocationIds = $derived(locationScope
     ? collectLocationSubtreeIds(locationScope, inventoryStore.locations)
     : null);
+  let hasFilterScope = $derived(Boolean(locationScope || labelScope || statusScope !== 'all' || queryScope));
+  let matchedAssetIds = $derived.by(() => {
+    if (!hasFilterScope) return null;
+    const filtered = filterInventoryAssets(
+      inventoryStore.assets,
+      inventoryStore.locations,
+      inventoryStore.labels,
+      {
+        query: queryScope,
+        locationId: locationScope,
+        includeSubLocations: true,
+        labelId: labelScope,
+        status: statusScope
+      }
+    );
+    return new Set(filtered.map(item => item.asset.id));
+  });
   const byAssetId = new Intl.Collator('de', { numeric: true });
   let assets = $derived([...inventoryStore.assets].sort((a, b) => byAssetId.compare(a.id, b.id)));
   let assetEntries = $derived(assets.map(asset => {
@@ -56,16 +85,16 @@
             ? count + Math.max(0, placement.quantity || 0)
             : count, 0)
       : stock;
-    const matchesLabel = !labelScope || asset.labelIds.includes(labelScope);
+    const matchesScope = matchedAssetIds ? matchedAssetIds.has(asset.id) : true;
     const defaultCopies = quantityMode === 'none'
       || (quantityMode === 'article' && scope && scope !== asset.id)
-      || (quantityMode === 'article' && labelScope && !matchesLabel)
+      || (quantityMode === 'article' && hasFilterScope && !matchesScope)
       ? 0
       : quantityMode === 'one'
-        ? Number((!scopedLocationIds || scopedStock > 0) && (quantityMode !== 'one' || matchesLabel))
-        : (labelScope && !matchesLabel ? 0 : scopedStock);
+        ? Number(matchesScope && (!scopedLocationIds || scopedStock > 0))
+        : (hasFilterScope && !matchesScope ? 0 : scopedStock);
     const copies = overrides[asset.id] ?? defaultCopies;
-    return { asset, stock, scopedStock, matchesLabel, copies };
+    return { asset, stock, scopedStock, matchesScope, copies };
   }));
   let locationEntries = $derived(inventoryStore.locations
     .filter(location => location.assetId.trim())
@@ -82,11 +111,9 @@
     const search = query.trim().toLocaleLowerCase('de');
     return assetEntries
       .filter(({ asset }) => `${asset.name} ${asset.id}`.toLocaleLowerCase('de').includes(search))
-      .sort((a, b) => locationScope
-        ? Number(b.scopedStock > 0) - Number(a.scopedStock > 0)
-        : labelScope
-          ? Number(b.matchesLabel) - Number(a.matchesLabel)
-          : Number(b.asset.id === scope) - Number(a.asset.id === scope));
+      .sort((a, b) => hasFilterScope
+        ? Number(b.matchesScope) - Number(a.matchesScope)
+        : Number(b.asset.id === scope) - Number(a.asset.id === scope));
   });
   let visibleLocations = $derived(locationEntries
     .filter(({ asset, path }) => `${path} ${asset.id}`.toLocaleLowerCase('de').includes(query.trim().toLocaleLowerCase('de')))
@@ -191,6 +218,9 @@
         <p>Vorauswahl für Label <strong>{scopedLabel.name}</strong>.</p>
       {:else if labelScope}
         <p class="notice error" role="alert">Das gewählte Label wurde nicht gefunden.</p>
+      {/if}
+      {#if statusScope !== 'all'}
+        <p>Vorauswahl gefiltert nach Status <strong>{STATUS_LABELS[statusScope]}</strong>.</p>
       {/if}
       <label class="search">Artikel und Standorte suchen <input type="search" bind:value={query} /></label>
       <div class="selection-list" role="region" aria-label="Druckmengen für Artikel und Standorte" tabindex="0">
