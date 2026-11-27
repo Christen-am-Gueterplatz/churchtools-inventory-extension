@@ -311,10 +311,8 @@
   }
   .asset-chip {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 0.75em;
-    padding: 0.05rem 0.35rem;
-    border: 1px solid var(--inventory-divider);
-    border-radius: 0.2rem;
+    font-size: 0.8em;
+    opacity: 0.75;
   }
   .label-pill {
     font-size: 0.75em;
@@ -346,12 +344,8 @@
     background: var(--inventory-tint);
   }
   .inventory-table td code {
-    display: inline-block;
-    padding: 0.15rem 0.5rem;
-    border: 1px solid var(--inventory-divider);
-    border-radius: var(--control-radius);
-    background: var(--inventory-tint);
     font-size: 0.85em;
+    opacity: 0.75;
     white-space: nowrap;
   }
   .row-link {

@@ -37,10 +37,8 @@
     gap: var(--space-xs);
   }
   code {
-    padding: var(--space-xs) var(--space-sm);
-    border: 1px solid var(--inventory-divider);
-    border-radius: var(--control-radius);
-    background: var(--inventory-tint);
+    font-size: 0.9em;
+    opacity: 0.78;
   }
   button {
     min-width: var(--control-height);

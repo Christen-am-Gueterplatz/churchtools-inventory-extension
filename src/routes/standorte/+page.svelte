@@ -131,14 +131,8 @@
     text-decoration: underline;
   }
   .item-main code {
-    display: inline-flex;
-    align-items: center;
-    padding: 0.15rem 0.5rem;
-    border: 1px solid var(--inventory-divider);
-    border-radius: var(--control-radius);
-    background: var(--inventory-tint);
     font-size: 0.85em;
-    line-height: 1.3;
+    opacity: 0.75;
   }
   .item-main small {
     opacity: 0.75;
