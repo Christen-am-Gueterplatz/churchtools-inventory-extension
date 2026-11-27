@@ -47,12 +47,11 @@ export function canCreateInventoryCategories(permissions: CustomModulePermission
   return Boolean(permissions?.['create custom category']);
 }
 
-/** Returns true when the user can create and update items in the core inventory categories. */
+/** Returns true when the user can create and update items in the core asset category. */
 export function canWriteCoreInventory(
   permissions: CustomModulePermissions | undefined,
-  categoryIds: Partial<Record<'products' | 'instances' | 'locations' | 'labels', number>>
+  categoryIds: Partial<Record<'products' | 'locations' | 'labels', number>>
 ): boolean {
-  const products = getCategoryPermissions(permissions, categoryIds.products);
-  const instances = getCategoryPermissions(permissions, categoryIds.instances);
-  return products.canCreate && products.canEdit && instances.canCreate && instances.canEdit;
+  const assets = getCategoryPermissions(permissions, categoryIds.products);
+  return assets.canCreate && assets.canEdit;
 }

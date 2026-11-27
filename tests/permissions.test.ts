@@ -32,7 +32,7 @@ test('permission helpers evaluate ChurchTools custom module grants accurately', 
     canEdit: false,
     canDelete: false
   });
-  assert.equal(canWriteCoreInventory(perms, { products: 10, instances: 11 }), true);
-  assert.equal(canWriteCoreInventory(perms, { products: 10, instances: 12 }), false);
+  assert.equal(canWriteCoreInventory(perms, { products: 10 }), true);
+  assert.equal(canWriteCoreInventory(perms, { products: 12 }), false);
   assert.equal(canViewInventory(undefined), false);
 });

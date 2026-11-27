@@ -5,7 +5,7 @@
   import MapPin from '@lucide/svelte/icons/map-pin';
   import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
   import { formatLocationPath } from '../inventory';
-  import type { InventoryLabel, InventoryLocation, ProductSummary } from '../inventory';
+  import type { AssetSummary, InventoryLabel, InventoryLocation } from '../inventory';
 
   let {
     summaries,
@@ -14,7 +14,7 @@
     photoUrls,
     viewMode
   }: {
-    summaries: ProductSummary[];
+    summaries: AssetSummary[];
     locations: InventoryLocation[];
     labels: InventoryLabel[];
     photoUrls: Map<string, string>;
@@ -27,17 +27,17 @@
 {#if !summaries.length}
   <div class="empty-state">
     <Boxes size={28} aria-hidden="true" />
-    <p>Keine passenden Artikel gefunden.</p>
+    <p>Keine passenden Assets gefunden.</p>
   </div>
 {:else if viewMode === 'cards'}
   <div class="card-grid">
-    {#each summaries as summary (summary.product.id)}
-      {@const thumb = summary.product.primaryPhotoId ? photoUrls.get(summary.product.primaryPhotoId) : undefined}
-      <article class="product-card">
-        <a href={resolve('/artikel/[id]', { id: summary.product.id })} class="card-link">
+    {#each summaries as summary (summary.asset.id)}
+      {@const thumb = summary.asset.primaryPhotoId ? photoUrls.get(summary.asset.primaryPhotoId) : undefined}
+      <article class="asset-card">
+        <a href={resolve('/asset/[assetId]', { assetId: summary.asset.id })} class="card-link">
           <div class="thumb-wrap">
             {#if thumb}
-              <img src={thumb} alt={summary.product.name} loading="lazy" />
+              <img src={thumb} alt={summary.asset.name} loading="lazy" />
             {:else}
               <div class="thumb-placeholder" aria-hidden="true">
                 <Boxes size={28} />
@@ -50,20 +50,20 @@
           </div>
 
           <div class="card-body">
-            <h3>{summary.product.name}</h3>
-            {#if summary.product.manufacturer || summary.product.modelNumber}
-              <p class="subline">{[summary.product.manufacturer, summary.product.modelNumber].filter(Boolean).join(' · ')}</p>
+            <h3>{summary.asset.name}</h3>
+            {#if summary.asset.manufacturer || summary.asset.modelNumber}
+              <p class="subline">{[summary.asset.manufacturer, summary.asset.modelNumber].filter(Boolean).join(' · ')}</p>
             {/if}
-            {#if summary.product.description}
-              <p class="description">{summary.product.description}</p>
+            {#if summary.asset.description}
+              <p class="description">{summary.asset.description}</p>
             {/if}
 
             <ul class="location-breakdown">
-              {#if summary.instances.length}
-                {#each summary.instances as inst (inst.id)}
+              {#if summary.placements.length}
+                {#each summary.placements as placement, idx (idx)}
                   <li>
                     <MapPin size={13} aria-hidden="true" />
-                    <span><strong>{inst.quantity}×</strong> {formatLocationPath(inst.locationId, locations)}</span>
+                    <span><strong>{placement.quantity}×</strong> {formatLocationPath(placement.locationId, locations)}</span>
                   </li>
                 {/each}
               {/if}
@@ -73,7 +73,7 @@
                   <span><strong>{summary.unassignedQuantity}×</strong> Ohne Standort</span>
                 </li>
               {/if}
-              {#if !summary.instances.length && summary.unassignedQuantity === 0}
+              {#if !summary.placements.length && summary.unassignedQuantity === 0}
                 <li>
                   <MapPin size={13} aria-hidden="true" />
                   <span>Kein Standort zugewiesen</span>
@@ -83,12 +83,10 @@
 
             <div class="meta-footer">
               <div class="asset-chips">
-                {#if summary.product.assetId}
-                  <span class="asset-chip">{summary.product.assetId}</span>
-                {/if}
+                <span class="asset-chip">{summary.asset.id}</span>
               </div>
               <div class="label-dots">
-                {#each summary.product.labelIds as lid (lid)}
+                {#each summary.asset.labelIds as lid (lid)}
                   {@const lbl = labelMap.get(lid)}
                   {#if lbl}
                     <span class="label-pill" style={`--lbl:${lbl.color}`}>{lbl.name}</span>
@@ -106,7 +104,7 @@
     <table class="inventory-table">
       <thead>
         <tr>
-          <th>Artikel</th>
+          <th>Asset</th>
           <th>Asset-ID</th>
           <th>Gesamt</th>
           <th>Verteilung nach Standort</th>
@@ -115,34 +113,34 @@
         </tr>
       </thead>
       <tbody>
-        {#each summaries as summary (summary.product.id)}
+        {#each summaries as summary (summary.asset.id)}
           <tr>
             <td>
-              <a href={resolve('/artikel/[id]', { id: summary.product.id })} class="row-link">
-                <strong>{summary.product.name}</strong>
-                {#if summary.product.description}
-                  <small>{summary.product.description}</small>
+              <a href={resolve('/asset/[assetId]', { assetId: summary.asset.id })} class="row-link">
+                <strong>{summary.asset.name}</strong>
+                {#if summary.asset.description}
+                  <small>{summary.asset.description}</small>
                 {/if}
               </a>
             </td>
-            <td><code>{summary.product.assetId || '—'}</code></td>
+            <td><code>{summary.asset.id}</code></td>
             <td><strong>{summary.totalQuantity}×</strong></td>
             <td>
               <ul class="table-locations">
-                {#each summary.instances as inst (inst.id)}
-                  <li><strong>{inst.quantity}×</strong> {formatLocationPath(inst.locationId, locations)}</li>
+                {#each summary.placements as placement, idx (idx)}
+                  <li><strong>{placement.quantity}×</strong> {formatLocationPath(placement.locationId, locations)}</li>
                 {/each}
                 {#if summary.unassignedQuantity > 0}
                   <li><strong>{summary.unassignedQuantity}×</strong> Ohne Standort</li>
                 {/if}
-                {#if !summary.instances.length && summary.unassignedQuantity === 0}
+                {#if !summary.placements.length && summary.unassignedQuantity === 0}
                   <li>—</li>
                 {/if}
               </ul>
             </td>
             <td>
               <div class="label-dots">
-                {#each summary.product.labelIds as lid (lid)}
+                {#each summary.asset.labelIds as lid (lid)}
                   {@const lbl = labelMap.get(lid)}
                   {#if lbl}
                     <span class="label-pill" style={`--lbl:${lbl.color}`}>{lbl.name}</span>
@@ -151,8 +149,8 @@
               </div>
             </td>
             <td>
-              {#if summary.product.links.length}
-                <span class="link-count"><ExternalLink size={13} aria-hidden="true" /> {summary.product.links.length}</span>
+              {#if summary.asset.links.length}
+                <span class="link-count"><ExternalLink size={13} aria-hidden="true" /> {summary.asset.links.length}</span>
               {:else}
                 —
               {/if}
@@ -179,7 +177,7 @@
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 16.5rem), 1fr));
     gap: var(--space-md);
   }
-  .product-card {
+  .asset-card {
     border: 1px solid var(--inventory-divider);
     border-radius: var(--control-radius);
     overflow: hidden;

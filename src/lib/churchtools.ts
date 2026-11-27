@@ -1,11 +1,11 @@
 import { CHUNK_CHAR_LIMIT, splitIntoChunks } from './inventory.ts';
 import type {
+  Asset,
+  AssetPlacement,
   InstanceStatus,
   InventoryFileMeta,
-  InventoryInstance,
   InventoryLabel,
   InventoryLocation,
-  InventoryProduct,
   ProductLink
 } from './inventory.ts';
 import { canCreateInventoryCategories, getCategoryPermissions } from './permissions.ts';
@@ -15,11 +15,10 @@ export const MODULE_SHORTY = 'cagt-inventar';
 
 export const CATEGORY_SPECS = [
   { shorty: 'locations', name: 'Standorte', description: 'Hierarchische Standorte des Technikinventars.' },
-  { shorty: 'labels', name: 'Labels', description: 'Farbige Kategorien und Labels für Artikel.' },
-  { shorty: 'products', name: 'Artikelstamm', description: 'Produktdefinitionen mit Beschreibung, Links und Anhängen.' },
-  { shorty: 'instances', name: 'Bestand', description: 'Konkrete Artikel-Bestände je Standort mit Asset-ID.' },
-  { shorty: 'files', name: 'Dateimetadaten', description: 'Metadaten für Produktfotos.' },
-  { shorty: 'photo-chunks', name: 'Foto-Daten', description: 'Komprimierte Bilddaten für Produktfotos.' }
+  { shorty: 'labels', name: 'Labels', description: 'Farbige Kategorien und Labels für Assets.' },
+  { shorty: 'products', name: 'Assets', description: 'Inventar-Assets inklusive Beschreibung, Links und Standortverteilung.' },
+  { shorty: 'files', name: 'Dateimetadaten', description: 'Metadaten für Asset-Fotos.' },
+  { shorty: 'photo-chunks', name: 'Foto-Daten', description: 'Komprimierte Bilddaten für Asset-Fotos.' }
 ] as const;
 
 export type CategoryShorty = (typeof CATEGORY_SPECS)[number]['shorty'];
@@ -61,8 +60,7 @@ export interface LoadedInventory {
   permissions: CustomModulePermissions;
   locations: InventoryLocation[];
   labels: InventoryLabel[];
-  products: InventoryProduct[];
-  instances: InventoryInstance[];
+  assets: Asset[];
   files: InventoryFileMeta[];
 }
 
@@ -186,10 +184,28 @@ export function parseLabel(record: StoredValue): InventoryLabel | undefined {
   });
 }
 
-/** Parses a stored product JSON record into an InventoryProduct. */
-export function parseProduct(record: StoredValue): InventoryProduct | undefined {
+const VALID_STATUSES: InstanceStatus[] = ['active', 'stored', 'loaned', 'defect'];
+
+function parsePlacement(raw: unknown): AssetPlacement | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const item = raw as Record<string, unknown>;
+  const statusRaw = asString(item.status, 'active') as InstanceStatus;
+  const qty =
+    typeof item.quantity === 'number' && Number.isFinite(item.quantity) ? Math.max(0, Math.round(item.quantity)) : 1;
+  return {
+    locationId: typeof item.locationId === 'string' && item.locationId ? item.locationId : null,
+    quantity: qty,
+    variant: asString(item.variant),
+    serialNumber: asString(item.serialNumber),
+    status: VALID_STATUSES.includes(statusRaw) ? statusRaw : 'active',
+    statusNote: asString(item.statusNote)
+  };
+}
+
+/** Parses a stored unified Asset JSON record. */
+export function parseAsset(record: StoredValue): Asset | undefined {
   return parseJsonRecord(record, raw => {
-    const id = asString(raw.id);
+    const id = asString(raw.id).trim() || asString(raw.assetId).trim();
     const name = asString(raw.name).trim();
     if (!id || !name) return undefined;
     const links: ProductLink[] = Array.isArray(raw.links)
@@ -198,18 +214,21 @@ export function parseProduct(record: StoredValue): InventoryProduct | undefined 
           .map(item => ({ label: asString(item.label), url: asString(item.url) }))
           .filter(item => item.url)
       : [];
+    const placements: AssetPlacement[] = Array.isArray(raw.placements)
+      ? raw.placements.map(parsePlacement).filter((p): p is AssetPlacement => p !== undefined)
+      : [];
+    const assignedSum = placements.reduce((sum, p) => sum + p.quantity, 0);
+    const totalQuantity =
+      typeof raw.totalQuantity === 'number' && Number.isFinite(raw.totalQuantity) && raw.totalQuantity >= 0
+        ? Math.max(Math.round(raw.totalQuantity), assignedSum)
+        : Math.max(assignedSum, 1);
     const purchasePrice =
       typeof raw.purchasePrice === 'number' && Number.isFinite(raw.purchasePrice) && raw.purchasePrice >= 0
         ? raw.purchasePrice
         : null;
-    const totalQuantity =
-      typeof raw.totalQuantity === 'number' && Number.isFinite(raw.totalQuantity) && raw.totalQuantity >= 0
-        ? Math.round(raw.totalQuantity)
-        : undefined;
     return {
       recordId: record.id,
       id,
-      assetId: asString(raw.assetId),
       name,
       manufacturer: asString(raw.manufacturer),
       modelNumber: asString(raw.modelNumber),
@@ -221,33 +240,7 @@ export function parseProduct(record: StoredValue): InventoryProduct | undefined 
       links,
       primaryPhotoId: typeof raw.primaryPhotoId === 'string' && raw.primaryPhotoId ? raw.primaryPhotoId : null,
       fileIds: Array.isArray(raw.fileIds) ? raw.fileIds.filter((v): v is string => typeof v === 'string') : [],
-      createdAt: asString(raw.createdAt),
-      updatedAt: asString(raw.updatedAt)
-    };
-  });
-}
-
-const VALID_STATUSES: InstanceStatus[] = ['active', 'stored', 'loaned', 'defect'];
-
-/** Parses a stored stock instance JSON record into an InventoryInstance. */
-export function parseInstance(record: StoredValue): InventoryInstance | undefined {
-  return parseJsonRecord(record, raw => {
-    const id = asString(raw.id);
-    const productId = asString(raw.productId);
-    if (!id || !productId) return undefined;
-    const statusRaw = asString(raw.status, 'active') as InstanceStatus;
-    const qty = typeof raw.quantity === 'number' && Number.isFinite(raw.quantity) ? Math.max(0, Math.round(raw.quantity)) : 1;
-    return {
-      recordId: record.id,
-      id,
-      productId,
-      locationId: typeof raw.locationId === 'string' && raw.locationId ? raw.locationId : null,
-      assetId: asString(raw.assetId),
-      quantity: qty,
-      variant: asString(raw.variant),
-      serialNumber: asString(raw.serialNumber),
-      status: VALID_STATUSES.includes(statusRaw) ? statusRaw : 'active',
-      statusNote: asString(raw.statusNote),
+      placements,
       createdAt: asString(raw.createdAt),
       updatedAt: asString(raw.updatedAt)
     };
@@ -258,12 +251,12 @@ export function parseInstance(record: StoredValue): InventoryInstance | undefine
 export function parseFileMeta(record: StoredValue): InventoryFileMeta | undefined {
   return parseJsonRecord(record, raw => {
     const id = asString(raw.id);
-    const productId = asString(raw.productId);
-    if (!id || !productId || raw.kind !== 'photo') return undefined;
+    const assetId = asString(raw.assetId) || asString(raw.productId);
+    if (!id || !assetId || raw.kind !== 'photo') return undefined;
     return {
       recordId: record.id,
       id,
-      productId,
+      assetId,
       kind: 'photo',
       name: asString(raw.name, 'Foto'),
       mimeType: asString(raw.mimeType, 'application/octet-stream'),
@@ -336,15 +329,14 @@ export async function loadInventory(): Promise<LoadedInventory> {
   // Refresh permissions after creating missing categories so newly created IDs are reflected.
   const permissions = await getInventoryPermissions();
 
-  const [locations, labels, products, instances, files] = await Promise.all([
+  const [locations, labels, assets, files] = await Promise.all([
     loadCategoryRecords(moduleId, categories.locations, permissions, parseLocation),
     loadCategoryRecords(moduleId, categories.labels, permissions, parseLabel),
-    loadCategoryRecords(moduleId, categories.products, permissions, parseProduct),
-    loadCategoryRecords(moduleId, categories.instances, permissions, parseInstance),
+    loadCategoryRecords(moduleId, categories.products, permissions, parseAsset),
     loadCategoryRecords(moduleId, categories.files, permissions, parseFileMeta)
   ]);
 
-  return { moduleId, categories, permissions, locations, labels, products, instances, files };
+  return { moduleId, categories, permissions, locations, labels, assets, files };
 }
 
 /** Loads all chunked payloads from `photo-chunks` keyed by fileId. */
@@ -419,32 +411,27 @@ export async function deleteLabel(moduleId: number, categoryId: number, recordId
   await deleteRecord(moduleId, categoryId, recordId);
 }
 
-export async function saveProduct(moduleId: number, categoryId: number, product: InventoryProduct): Promise<InventoryProduct> {
-  const recordId = await saveJsonRecord(moduleId, categoryId, { ...product, schemaVersion: 1 });
-  return { ...product, recordId };
+export async function saveAsset(moduleId: number, categoryId: number, asset: Asset): Promise<Asset> {
+  const recordId = await saveJsonRecord(moduleId, categoryId, { ...asset, schemaVersion: 2 });
+  return { ...asset, recordId };
 }
 
-export async function deleteProduct(moduleId: number, categoryId: number, recordId: number): Promise<void> {
+export async function deleteAsset(moduleId: number, categoryId: number, recordId: number): Promise<void> {
   await deleteRecord(moduleId, categoryId, recordId);
 }
 
-export async function saveInstance(moduleId: number, categoryId: number, instance: InventoryInstance): Promise<InventoryInstance> {
-  const recordId = await saveJsonRecord(moduleId, categoryId, { ...instance, schemaVersion: 1 });
-  return { ...instance, recordId };
+export async function saveFileMeta(moduleId: number, categoryId: number, file: InventoryFileMeta): Promise<InventoryFileMeta> {
+  const recordId = await saveJsonRecord(moduleId, categoryId, { ...file, schemaVersion: 2 });
+  return { ...file, recordId };
 }
 
-export async function deleteInstance(moduleId: number, categoryId: number, recordId: number): Promise<void> {
-  await deleteRecord(moduleId, categoryId, recordId);
-}
-
-/** Stores a product photo across chunked KV entries plus metadata in `files`. */
-export async function uploadProductFile(
+/** Stores an asset photo across chunked KV entries plus metadata in `files`. */
+export async function uploadAssetPhoto(
   moduleId: number,
   categories: Partial<Record<CategoryShorty, number>>,
   input: {
     id: string;
-    productId: string;
-    kind: 'photo';
+    assetId: string;
     name: string;
     mimeType: string;
     size: number;
@@ -473,15 +460,15 @@ export async function uploadProductFile(
 
     const meta: InventoryFileMeta = {
       id: input.id,
-      productId: input.productId,
-      kind: input.kind,
+      assetId: input.assetId,
+      kind: 'photo',
       name: input.name,
       mimeType: input.mimeType,
       size: input.size,
       chunkRecordIds,
       createdAt: new Date().toISOString()
     };
-    const recordId = await saveJsonRecord(moduleId, filesCatId, { ...meta, schemaVersion: 1 });
+    const recordId = await saveJsonRecord(moduleId, filesCatId, { ...meta, schemaVersion: 2 });
     return { ...meta, recordId };
   } catch (error) {
     for (const chunkId of chunkRecordIds) {
@@ -492,7 +479,7 @@ export async function uploadProductFile(
 }
 
 /** Deletes a stored photo metadata entry and all of its chunk records. */
-export async function deleteProductFile(
+export async function deleteAssetPhoto(
   moduleId: number,
   categories: Partial<Record<CategoryShorty, number>>,
   file: InventoryFileMeta

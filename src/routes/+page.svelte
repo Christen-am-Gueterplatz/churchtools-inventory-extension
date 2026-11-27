@@ -1,7 +1,7 @@
 <script lang="ts">
+  import AssetGrid from '../lib/components/AssetGrid.svelte';
   import InventoryFilters from '../lib/components/InventoryFilters.svelte';
   import LocationTree from '../lib/components/LocationTree.svelte';
-  import ProductGrid from '../lib/components/ProductGrid.svelte';
   import { inventoryStore } from '../lib/store.svelte';
 </script>
 
@@ -25,7 +25,7 @@
       onExportCsv={() => inventoryStore.exportCsv()}
       onExportJson={() => inventoryStore.exportJson()} />
 
-    <ProductGrid
+    <AssetGrid
       summaries={inventoryStore.summaries}
       locations={inventoryStore.locations}
       labels={inventoryStore.labels}

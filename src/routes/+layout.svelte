@@ -15,8 +15,6 @@
     const target = parseDeepLink(window.location.hash, window.location.search);
     if (target.assetId) {
       void goto(resolve('/asset/[assetId]', { assetId: target.assetId }), { replaceState: true });
-    } else if (target.productId) {
-      void goto(resolve('/artikel/[id]', { id: target.productId }), { replaceState: true });
     } else if (target.locationId) {
       inventoryStore.selectedLocationId = target.locationId;
       void goto(resolve('/'), { replaceState: true });
@@ -48,7 +46,7 @@
     </div>
     {#if inventoryStore.loaded && inventoryStore.canView}
       <div class="stats-pill" aria-label="Bestandsübersicht">
-        <span><strong>{inventoryStore.products.length}</strong> Artikel</span>
+        <span><strong>{inventoryStore.assets.length}</strong> Assets</span>
         <span>·</span>
         <span><strong>{inventoryStore.totalQuantity}</strong> Stück gesamt</span>
         <span>·</span>

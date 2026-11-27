@@ -4,18 +4,17 @@
   import Trash2 from '@lucide/svelte/icons/trash-2';
   import { formatLocationPath, STATUS_LABELS } from '../inventory';
   import type {
-    InventoryInstance,
+    Asset,
+    AssetPlacement,
     InventoryLabel,
     InventoryLocation,
-    InventoryProduct,
     ProductLink
   } from '../inventory';
   import { compressImageToDataUrl, formatBytes } from '../media';
-  import type { ProductAllocationInput, ProductSaveInput } from '../store.svelte';
+  import type { AssetSaveInput } from '../store.svelte';
 
   let {
-    product,
-    instances = [],
+    asset,
     locations,
     labels,
     defaultAssetId,
@@ -24,19 +23,18 @@
     cancelHref,
     onSubmit
   }: {
-    product?: InventoryProduct;
-    instances?: InventoryInstance[];
+    asset?: Asset;
     locations: InventoryLocation[];
     labels: InventoryLabel[];
     defaultAssetId: string;
     defaultLocationId: string | null;
     busy: boolean;
     cancelHref: string;
-    onSubmit: (data: ProductSaveInput) => void;
+    onSubmit: (data: AssetSaveInput) => void;
   } = $props();
 
-  let name = $state('');
   let assetId = $state('');
+  let name = $state('');
   let totalQuantity = $state(1);
   let manufacturer = $state('');
   let modelNumber = $state('');
@@ -45,35 +43,28 @@
   let notes = $state('');
   let labelIds = $state<string[]>([]);
   let links = $state<ProductLink[]>([]);
-  let allocations = $state<ProductAllocationInput[]>([]);
+  let placements = $state<AssetPlacement[]>([]);
 
   $effect(() => {
-    name = product?.name ?? '';
-    assetId = product?.assetId || (product ? '' : defaultAssetId);
-    const assignedFromInstances = instances.reduce((sum, i) => sum + Math.max(0, i.quantity || 0), 0);
-    totalQuantity = product
-      ? Math.max(product.totalQuantity ?? assignedFromInstances, assignedFromInstances, 1)
-      : 1;
-    manufacturer = product?.manufacturer ?? '';
-    modelNumber = product?.modelNumber ?? '';
+    assetId = asset?.id ?? defaultAssetId;
+    name = asset?.name ?? '';
+    const assignedFromPlacements = (asset?.placements ?? []).reduce(
+      (sum, p) => sum + Math.max(0, p.quantity || 0),
+      0
+    );
+    totalQuantity = asset ? Math.max(asset.totalQuantity, assignedFromPlacements, 1) : 1;
+    manufacturer = asset?.manufacturer ?? '';
+    modelNumber = asset?.modelNumber ?? '';
     purchasePriceInput =
-      typeof product?.purchasePrice === 'number' && Number.isFinite(product.purchasePrice)
-        ? String(product.purchasePrice).replace('.', ',')
+      typeof asset?.purchasePrice === 'number' && Number.isFinite(asset.purchasePrice)
+        ? String(asset.purchasePrice).replace('.', ',')
         : '';
-    description = product?.description ?? '';
-    notes = product?.notes ?? '';
-    labelIds = [...(product?.labelIds ?? [])];
-    links = product?.links.map(l => ({ ...l })) ?? [];
-    allocations = product
-      ? instances.map(inst => ({
-          id: inst.id,
-          locationId: inst.locationId,
-          quantity: Math.max(1, inst.quantity || 1),
-          variant: inst.variant,
-          serialNumber: inst.serialNumber,
-          status: inst.status,
-          statusNote: inst.statusNote
-        }))
+    description = asset?.description ?? '';
+    notes = asset?.notes ?? '';
+    labelIds = [...(asset?.labelIds ?? [])];
+    links = asset?.links.map(l => ({ ...l })) ?? [];
+    placements = asset
+      ? asset.placements.map(p => ({ ...p }))
       : [
           {
             locationId: defaultLocationId,
@@ -86,14 +77,14 @@
         ];
   });
 
-  let newPhoto = $state<ProductSaveInput['newPhoto']>();
+  let newPhoto = $state<AssetSaveInput['newPhoto']>();
   let localError = $state('');
 
   let sortedLocations = $derived(
     [...locations].sort((a, b) => formatLocationPath(a.id, locations).localeCompare(formatLocationPath(b.id, locations), 'de'))
   );
   let assignedSum = $derived(
-    allocations.reduce((sum, row) => sum + Math.max(0, Math.round(row.quantity || 0)), 0)
+    placements.reduce((sum, row) => sum + Math.max(0, Math.round(row.quantity || 0)), 0)
   );
   let parsedTotal = $derived(Math.max(0, Math.round(Number(totalQuantity) || 0)));
   let remainingUnassigned = $derived(parsedTotal - assignedSum);
@@ -110,12 +101,12 @@
     links = links.filter((_, idx) => idx !== index);
   }
 
-  function addAllocationRow() {
+  function addPlacementRow() {
     const suggestedQty = remainingUnassigned > 0 ? remainingUnassigned : 1;
-    allocations = [
-      ...allocations,
+    placements = [
+      ...placements,
       {
-        locationId: allocations.length === 0 ? defaultLocationId : null,
+        locationId: placements.length === 0 ? defaultLocationId : null,
         quantity: suggestedQty,
         variant: '',
         serialNumber: '',
@@ -125,8 +116,8 @@
     ];
   }
 
-  function removeAllocationRow(index: number) {
-    allocations = allocations.filter((_, idx) => idx !== index);
+  function removePlacementRow(index: number) {
+    placements = placements.filter((_, idx) => idx !== index);
   }
 
   async function handlePhotoPick(event: Event) {
@@ -153,8 +144,13 @@
   function submitForm(event: Event) {
     event.preventDefault();
     localError = '';
+    const trimmedId = assetId.trim();
+    if (!trimmedId) {
+      localError = 'Bitte gib eine Asset-ID ein (z. B. 000-048).';
+      return;
+    }
     if (!name.trim()) {
-      localError = 'Bitte gib einen Artikelnamen ein.';
+      localError = 'Bitte gib einen Namen ein.';
       return;
     }
     if (parsedTotal < 1) {
@@ -172,8 +168,8 @@
     }
 
     onSubmit({
-      id: product?.id,
-      assetId: assetId.trim(),
+      previousId: asset?.id,
+      id: trimmedId,
       name: name.trim(),
       manufacturer: manufacturer.trim(),
       modelNumber: modelNumber.trim(),
@@ -184,14 +180,13 @@
       labelIds,
       links: links.map(l => ({ label: l.label.trim(), url: l.url.trim() })).filter(l => l.url),
       newPhoto,
-      allocations: allocations.map(a => ({
-        id: a.id,
-        locationId: a.locationId || null,
-        quantity: Math.max(1, Math.round(a.quantity || 1)),
-        variant: a.variant.trim(),
-        serialNumber: a.serialNumber.trim(),
-        status: a.status,
-        statusNote: a.statusNote.trim()
+      placements: placements.map(p => ({
+        locationId: p.locationId || null,
+        quantity: Math.max(1, Math.round(p.quantity || 1)),
+        variant: p.variant.trim(),
+        serialNumber: p.serialNumber.trim(),
+        status: p.status,
+        statusNote: p.statusNote.trim()
       }))
     });
   }
@@ -203,8 +198,8 @@
   {/if}
 
   <div class="cols">
+    <label>Asset-ID * <input type="text" bind:value={assetId} required placeholder="z. B. 000-048" /></label>
     <label>Name * <input type="text" bind:value={name} required placeholder="z. B. Allen & Heath SQ-5" /></label>
-    <label>Asset-ID <input type="text" bind:value={assetId} placeholder="z. B. 000-048" /></label>
     <label>Gesamtanzahl * <input type="number" min="1" bind:value={totalQuantity} required /></label>
   </div>
 
@@ -258,7 +253,7 @@
   </div>
 
   <label class="file-input-label">
-    <span>{product ? 'Weiteres Foto hochladen' : 'Produktfoto hochladen'}</span>
+    <span>{asset ? 'Weiteres Foto hochladen' : 'Asset-Foto hochladen'}</span>
     <input type="file" accept="image/*" onchange={handlePhotoPick} />
     {#if newPhoto}
       <small>Ausgewählt: {newPhoto.name} ({formatBytes(newPhoto.size)})</small>
@@ -280,14 +275,14 @@
       {:else}
         <small class="field-hint">Alle {parsedTotal} Stück sind Standorten zugeordnet.</small>
       {/if}
-      <button type="button" onclick={addAllocationRow}><Plus size={14} aria-hidden="true" /> Standort hinzufügen</button>
+      <button type="button" onclick={addPlacementRow}><Plus size={14} aria-hidden="true" /> Standort hinzufügen</button>
     </div>
 
-    {#each allocations as alloc, idx (idx)}
+    {#each placements as placement, idx (idx)}
       <div class="alloc-card">
         <div class="alloc-main">
           <label>Standort
-            <select bind:value={alloc.locationId}>
+            <select bind:value={placement.locationId}>
               <option value={null}>Ohne Standort</option>
               {#each sortedLocations as loc (loc.id)}
                 <option value={loc.id}>{formatLocationPath(loc.id, locations)}</option>
@@ -295,25 +290,28 @@
             </select>
           </label>
           <label>Anzahl
-            <input type="number" min="1" bind:value={alloc.quantity} />
+            <input type="number" min="1" bind:value={placement.quantity} />
           </label>
           <label>Status
-            <select bind:value={alloc.status}>
+            <select bind:value={placement.status}>
               {#each Object.entries(STATUS_LABELS) as [value, label] (value)}
                 <option {value}>{label}</option>
               {/each}
             </select>
           </label>
-          <button type="button" class="remove-alloc" title="Standortzeile entfernen" onclick={() => removeAllocationRow(idx)}>
+          <button type="button" class="remove-alloc" title="Standortzeile entfernen" onclick={() => removePlacementRow(idx)}>
             <Trash2 size={14} aria-hidden="true" />
           </button>
         </div>
         <div class="cols">
           <label>Ausführung / Standort-Notiz
-            <input type="text" bind:value={alloc.variant} placeholder="z. B. Deckenmontage, im Koffer …" />
+            <input type="text" bind:value={placement.variant} placeholder="z. B. Deckenmontage, im Koffer …" />
           </label>
           <label>Seriennummer
-            <input type="text" bind:value={alloc.serialNumber} placeholder="optional" />
+            <input type="text" bind:value={placement.serialNumber} placeholder="optional" />
+          </label>
+          <label>Status-Hinweis
+            <input type="text" bind:value={placement.statusNote} placeholder="z. B. Fehlerbeschreibung" />
           </label>
         </div>
       </div>

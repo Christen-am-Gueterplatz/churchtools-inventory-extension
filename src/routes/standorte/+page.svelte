@@ -82,9 +82,11 @@
       localError = `„${loc.name}“ hat noch Unterstandorte. Bitte verschiebe oder lösche diese zuerst.`;
       return;
     }
-    const usedCount = inventoryStore.instances.filter(inst => inst.locationId === loc.id).length;
+    const usedCount = inventoryStore.assets.filter(asset =>
+      asset.placements.some(p => p.locationId === loc.id)
+    ).length;
     if (usedCount > 0) {
-      localError = `„${loc.name}“ wird noch von ${usedCount} Bestandspositionen verwendet.`;
+      localError = `„${loc.name}“ wird noch von ${usedCount} Assets verwendet.`;
       return;
     }
     await inventoryStore.removeLocationItem(loc);

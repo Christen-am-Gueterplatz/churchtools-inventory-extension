@@ -23,14 +23,22 @@ export interface ProductLink {
   url: string;
 }
 
-export interface InventoryProduct {
+export interface AssetPlacement {
+  locationId: string | null;
+  quantity: number;
+  variant: string;
+  serialNumber: string;
+  status: InstanceStatus;
+  statusNote: string;
+}
+
+export interface Asset {
   recordId?: number;
   id: string;
-  assetId: string;
   name: string;
   manufacturer: string;
   modelNumber: string;
-  totalQuantity?: number;
+  totalQuantity: number;
   purchasePrice: number | null;
   description: string;
   notes: string;
@@ -38,21 +46,7 @@ export interface InventoryProduct {
   links: ProductLink[];
   primaryPhotoId: string | null;
   fileIds: string[];
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface InventoryInstance {
-  recordId?: number;
-  id: string;
-  productId: string;
-  locationId: string | null;
-  assetId: string;
-  quantity: number;
-  variant: string;
-  serialNumber: string;
-  status: InstanceStatus;
-  statusNote: string;
+  placements: AssetPlacement[];
   createdAt: string;
   updatedAt: string;
 }
@@ -60,7 +54,7 @@ export interface InventoryInstance {
 export interface InventoryFileMeta {
   recordId?: number;
   id: string;
-  productId: string;
+  assetId: string;
   kind: 'photo';
   name: string;
   mimeType: string;
@@ -75,13 +69,13 @@ export interface LocationTreeNode {
   children: LocationTreeNode[];
   directQuantity: number;
   totalQuantity: number;
-  directInstances: number;
-  totalInstances: number;
+  directAssets: number;
+  totalAssets: number;
 }
 
-export interface ProductSummary {
-  product: InventoryProduct;
-  instances: InventoryInstance[];
+export interface AssetSummary {
+  asset: Asset;
+  placements: AssetPlacement[];
   assignedQuantity: number;
   unassignedQuantity: number;
   totalQuantity: number;
@@ -99,10 +93,10 @@ export const STATUS_LABELS: Record<InstanceStatus, string> = {
 
 export const CHUNK_CHAR_LIMIT = 8800;
 
-/** Builds a hierarchical location tree with aggregated item and quantity counts. */
+/** Builds a hierarchical location tree with aggregated asset and quantity counts. */
 export function buildLocationTree(
   locations: InventoryLocation[],
-  instances: InventoryInstance[]
+  assets: Pick<Asset, 'placements'>[]
 ): LocationTreeNode[] {
   const byId = new Map(locations.map(loc => [loc.id, loc]));
   const childrenMap = new Map<string | null, InventoryLocation[]>();
@@ -113,13 +107,15 @@ export function buildLocationTree(
     childrenMap.set(parent, list);
   }
 
-  const directCountMap = new Map<string, { instances: number; quantity: number }>();
-  for (const inst of instances) {
-    if (!inst.locationId) continue;
-    const entry = directCountMap.get(inst.locationId) ?? { instances: 0, quantity: 0 };
-    entry.instances += 1;
-    entry.quantity += Math.max(0, inst.quantity || 0);
-    directCountMap.set(inst.locationId, entry);
+  const directCountMap = new Map<string, { placements: number; quantity: number }>();
+  for (const asset of assets) {
+    for (const placement of asset.placements) {
+      if (!placement.locationId) continue;
+      const entry = directCountMap.get(placement.locationId) ?? { placements: 0, quantity: 0 };
+      entry.placements += 1;
+      entry.quantity += Math.max(0, placement.quantity || 0);
+      directCountMap.set(placement.locationId, entry);
+    }
   }
 
   const sortByName = (a: InventoryLocation, b: InventoryLocation) =>
@@ -131,16 +127,16 @@ export function buildLocationTree(
     const rawChildren = (childrenMap.get(loc.id) ?? []).filter(child => !nextVisited.has(child.id));
     rawChildren.sort(sortByName);
     const children = rawChildren.map(child => buildNode(child, nextVisited));
-    const direct = directCountMap.get(loc.id) ?? { instances: 0, quantity: 0 };
-    const totalInstances = direct.instances + children.reduce((sum, c) => sum + c.totalInstances, 0);
+    const direct = directCountMap.get(loc.id) ?? { placements: 0, quantity: 0 };
+    const totalAssets = direct.placements + children.reduce((sum, c) => sum + c.totalAssets, 0);
     const totalQuantity = direct.quantity + children.reduce((sum, c) => sum + c.totalQuantity, 0);
     return {
       location: loc,
       children,
       directQuantity: direct.quantity,
       totalQuantity,
-      directInstances: direct.instances,
-      totalInstances
+      directAssets: direct.placements,
+      totalAssets
     };
   }
 
@@ -185,15 +181,14 @@ export function formatLocationPath(
   return parts.length ? parts.join(' → ') : 'Ohne Standort';
 }
 
-/** Returns total owned stock for a product, respecting unassigned stock when configured. */
-export function resolveProductTotalQuantity(
-  product: Pick<InventoryProduct, 'totalQuantity'>,
-  productInstances: Pick<InventoryInstance, 'quantity'>[]
+/** Returns total owned stock for an asset, respecting unassigned stock when configured. */
+export function resolveAssetTotalQuantity(
+  asset: Pick<Asset, 'totalQuantity' | 'placements'>
 ): { assignedQuantity: number; unassignedQuantity: number; totalQuantity: number } {
-  const assignedQuantity = productInstances.reduce((sum, inst) => sum + Math.max(0, inst.quantity || 0), 0);
+  const assignedQuantity = asset.placements.reduce((sum, p) => sum + Math.max(0, p.quantity || 0), 0);
   const configured =
-    typeof product.totalQuantity === 'number' && Number.isFinite(product.totalQuantity) && product.totalQuantity >= 0
-      ? Math.round(product.totalQuantity)
+    typeof asset.totalQuantity === 'number' && Number.isFinite(asset.totalQuantity) && asset.totalQuantity >= 0
+      ? Math.round(asset.totalQuantity)
       : assignedQuantity;
   const totalQuantity = Math.max(configured, assignedQuantity);
   return {
@@ -211,13 +206,12 @@ export function formatPurchasePrice(price: number | null | undefined): string {
 
 /** Computes the next sequential asset ID matching the 000-XXX pattern. */
 export function nextAssetId(
-  products: Pick<InventoryProduct, 'assetId'>[],
-  locations: Pick<InventoryLocation, 'assetId'>[],
-  legacyInstances: Pick<InventoryInstance, 'assetId'>[] = []
+  assets: Pick<Asset, 'id'>[],
+  locations: Pick<InventoryLocation, 'assetId'>[]
 ): string {
   let maxNum = 0;
-  for (const item of [...products, ...locations, ...legacyInstances]) {
-    const match = /^000-(\d+)$/.exec((item.assetId ?? '').trim());
+  for (const candidate of [...assets.map(a => a.id), ...locations.map(l => l.assetId)]) {
+    const match = /^000-(\d+)$/.exec((candidate ?? '').trim());
     if (match) {
       const value = Number(match[1]);
       if (Number.isFinite(value) && value > maxNum) maxNum = value;
@@ -227,10 +221,9 @@ export function nextAssetId(
   return `000-${String(next).padStart(3, '0')}`;
 }
 
-/** Groups instances under their products and filters by search query, location subtree, label, and status. */
-export function filterInventoryProducts(
-  products: InventoryProduct[],
-  instances: InventoryInstance[],
+/** Filters assets by search query, location subtree, label, and status. */
+export function filterInventoryAssets(
+  assets: Asset[],
   locations: InventoryLocation[],
   labels: InventoryLabel[],
   options: {
@@ -239,7 +232,7 @@ export function filterInventoryProducts(
     labelId?: string | null;
     status?: InstanceStatus | 'all';
   }
-): ProductSummary[] {
+): AssetSummary[] {
   const query = (options.query ?? '').trim().toLowerCase();
   const allowedLocations = options.locationId
     ? collectLocationSubtreeIds(options.locationId, locations)
@@ -247,78 +240,66 @@ export function filterInventoryProducts(
   const locationNameMap = new Map(locations.map(l => [l.id, formatLocationPath(l.id, locations).toLowerCase()]));
   const labelNameMap = new Map(labels.map(l => [l.id, l.name.toLowerCase()]));
 
-  const instancesByProduct = new Map<string, InventoryInstance[]>();
-  for (const inst of instances) {
-    const list = instancesByProduct.get(inst.productId) ?? [];
-    list.push(inst);
-    instancesByProduct.set(inst.productId, list);
-  }
+  const summaries: AssetSummary[] = [];
 
-  const summaries: ProductSummary[] = [];
+  for (const asset of assets) {
+    if (options.labelId && !asset.labelIds.includes(options.labelId)) continue;
 
-  for (const product of products) {
-    if (options.labelId && !product.labelIds.includes(options.labelId)) continue;
-
-    const allProductInstances = instancesByProduct.get(product.id) ?? [];
-    const matchingInstances = allProductInstances.filter(inst => {
-      if (allowedLocations && (!inst.locationId || !allowedLocations.has(inst.locationId))) {
+    const matchingPlacements = asset.placements.filter(placement => {
+      if (allowedLocations && (!placement.locationId || !allowedLocations.has(placement.locationId))) {
         return false;
       }
-      if (options.status && options.status !== 'all' && inst.status !== options.status) {
+      if (options.status && options.status !== 'all' && placement.status !== options.status) {
         return false;
       }
       return true;
     });
 
     const hasLocationOrStatusFilter = Boolean(allowedLocations) || (options.status && options.status !== 'all');
-    if (hasLocationOrStatusFilter && matchingInstances.length === 0) continue;
+    if (hasLocationOrStatusFilter && matchingPlacements.length === 0) continue;
 
     if (query) {
-      const productHaystack = [
-        product.assetId,
-        product.name,
-        product.manufacturer,
-        product.modelNumber,
-        product.description,
-        product.notes,
-        ...product.labelIds.map(id => labelNameMap.get(id) ?? ''),
-        ...product.links.map(l => `${l.label} ${l.url}`)
+      const assetHaystack = [
+        asset.id,
+        asset.name,
+        asset.manufacturer,
+        asset.modelNumber,
+        asset.description,
+        asset.notes,
+        ...asset.labelIds.map(id => labelNameMap.get(id) ?? ''),
+        ...asset.links.map(l => `${l.label} ${l.url}`)
       ].join(' ').toLowerCase();
 
-      const instanceHaystack = matchingInstances.map(inst => [
-        inst.assetId,
-        inst.variant,
-        inst.serialNumber,
-        inst.statusNote,
-        inst.locationId ? (locationNameMap.get(inst.locationId) ?? '') : ''
+      const placementHaystack = matchingPlacements.map(placement => [
+        placement.variant,
+        placement.serialNumber,
+        placement.statusNote,
+        placement.locationId ? (locationNameMap.get(placement.locationId) ?? '') : ''
       ].join(' ')).join(' ').toLowerCase();
 
-      if (!productHaystack.includes(query) && !instanceHaystack.includes(query)) continue;
+      if (!assetHaystack.includes(query) && !placementHaystack.includes(query)) continue;
     }
 
-    const assignedQuantity = matchingInstances.reduce((sum, inst) => sum + Math.max(0, inst.quantity || 0), 0);
-    const { unassignedQuantity, totalQuantity: fullProductTotal } = resolveProductTotalQuantity(
-      product,
-      allProductInstances
-    );
-    const totalQuantity = hasLocationOrStatusFilter ? assignedQuantity : fullProductTotal;
-    const locationIds = [...new Set(matchingInstances.map(i => i.locationId).filter((v): v is string => Boolean(v)))];
+    const assignedQuantity = matchingPlacements.reduce((sum, p) => sum + Math.max(0, p.quantity || 0), 0);
+    const { unassignedQuantity, totalQuantity: fullTotal } = resolveAssetTotalQuantity(asset);
+    const totalQuantity = hasLocationOrStatusFilter ? assignedQuantity : fullTotal;
+    const locationIds = [...new Set(matchingPlacements.map(p => p.locationId).filter((v): v is string => Boolean(v)))];
 
     summaries.push({
-      product,
-      instances: [...matchingInstances].sort((a, b) =>
+      asset,
+      placements: [...matchingPlacements].sort((a, b) =>
         formatLocationPath(a.locationId, locations).localeCompare(formatLocationPath(b.locationId, locations), 'de')
       ),
       assignedQuantity,
       unassignedQuantity: hasLocationOrStatusFilter ? 0 : unassignedQuantity,
       totalQuantity,
       locationIds,
-      hasDefect: matchingInstances.some(i => i.status === 'defect'),
-      hasLoaned: matchingInstances.some(i => i.status === 'loaned')
+      hasDefect: matchingPlacements.some(p => p.status === 'defect'),
+      hasLoaned: matchingPlacements.some(p => p.status === 'loaned')
     });
   }
 
-  return summaries.sort((a, b) => a.product.name.localeCompare(b.product.name, 'de'));
+  return summaries.sort((a, b) => a.asset.name.localeCompare(b.asset.name, 'de'));
 }
 
 /** Splits a string into fixed-size chunks safe for ChurchTools KV value limits. */
@@ -331,31 +312,28 @@ export function splitIntoChunks(payload: string, chunkSize = CHUNK_CHAR_LIMIT): 
   return chunks;
 }
 
-/** Parses a hash route like "#/asset/000-004" or "#/product/<id>" or "?asset=000-004". */
-export function parseDeepLink(hash: string, search = ''): { assetId?: string; productId?: string; locationId?: string } {
+/** Parses a hash route like "#/asset/000-004" or "?asset=000-004". */
+export function parseDeepLink(hash: string, search = ''): { assetId?: string; locationId?: string } {
   const cleanHash = hash.replace(/^#\/?/, '');
   const parts = cleanHash.split('/').filter(Boolean);
-  if (parts[0] === 'asset' && parts[1]) return { assetId: decodeURIComponent(parts[1]) };
-  if (parts[0] === 'product' && parts[1]) return { productId: decodeURIComponent(parts[1]) };
+  if ((parts[0] === 'asset' || parts[0] === 'product') && parts[1]) {
+    return { assetId: decodeURIComponent(parts[1]) };
+  }
   if (parts[0] === 'location' && parts[1]) return { locationId: decodeURIComponent(parts[1]) };
   if (search) {
     const params = new URLSearchParams(search);
-    const asset = params.get('asset');
+    const asset = params.get('asset') ?? params.get('product');
     if (asset) return { assetId: asset };
-    const product = params.get('product');
-    if (product) return { productId: product };
   }
   return {};
 }
 
-/** Serializes the inventory into a UTF-8 CSV table with one row per stock instance. */
+/** Serializes the inventory into a UTF-8 CSV table with one row per asset placement. */
 export function exportInventoryCsv(
-  products: InventoryProduct[],
-  instances: InventoryInstance[],
+  assets: Asset[],
   locations: InventoryLocation[],
   labels: InventoryLabel[]
 ): string {
-  const productMap = new Map(products.map(p => [p.id, p]));
   const labelMap = new Map(labels.map(l => [l.id, l.name]));
   const escape = (value: string | number) => {
     const str = String(value ?? '');
@@ -363,11 +341,12 @@ export function exportInventoryCsv(
   };
   const header = [
     'Asset-ID',
-    'Produkt',
+    'Name',
     'Hersteller',
     'Modell',
     'Kaufpreis (EUR)',
-    'Anzahl',
+    'Gesamtanzahl',
+    'Anzahl am Standort',
     'Standort',
     'Ausführung / Notiz',
     'Status',
@@ -378,30 +357,56 @@ export function exportInventoryCsv(
     'Links'
   ];
   const rows = [header.join(';')];
-  const sorted = [...instances].sort((a, b) => {
-    const aAsset = productMap.get(a.productId)?.assetId || a.assetId || '';
-    const bAsset = productMap.get(b.productId)?.assetId || b.assetId || '';
-    return aAsset.localeCompare(bAsset, 'de');
-  });
-  for (const inst of sorted) {
-    const product = productMap.get(inst.productId);
-    if (!product) continue;
-    rows.push([
-      product.assetId || inst.assetId || '',
-      product.name,
-      product.manufacturer,
-      product.modelNumber,
-      typeof product.purchasePrice === 'number' ? product.purchasePrice.toFixed(2).replace('.', ',') : '',
-      inst.quantity,
-      formatLocationPath(inst.locationId, locations),
-      inst.variant,
-      STATUS_LABELS[inst.status],
-      inst.statusNote,
-      inst.serialNumber,
-      product.labelIds.map(id => labelMap.get(id) ?? '').filter(Boolean).join(', '),
-      product.description,
-      product.links.map(l => l.url).join(', ')
-    ].map(escape).join(';'));
+  const sorted = [...assets].sort((a, b) => a.id.localeCompare(b.id, 'de'));
+  for (const asset of sorted) {
+    const totals = resolveAssetTotalQuantity(asset);
+    const price = typeof asset.purchasePrice === 'number' ? asset.purchasePrice.toFixed(2).replace('.', ',') : '';
+    const assetLabels = asset.labelIds.map(id => labelMap.get(id) ?? '').filter(Boolean).join(', ');
+    const assetLinks = asset.links.map(l => l.url).join(', ');
+
+    const entries: AssetPlacement[] = asset.placements.length
+      ? asset.placements
+      : [{ locationId: null, quantity: totals.totalQuantity, variant: '', serialNumber: '', status: 'active', statusNote: '' }];
+
+    for (const placement of entries) {
+      rows.push([
+        asset.id,
+        asset.name,
+        asset.manufacturer,
+        asset.modelNumber,
+        price,
+        totals.totalQuantity,
+        placement.quantity,
+        formatLocationPath(placement.locationId, locations),
+        placement.variant,
+        STATUS_LABELS[placement.status],
+        placement.statusNote,
+        placement.serialNumber,
+        assetLabels,
+        asset.description,
+        assetLinks
+      ].map(escape).join(';'));
+    }
+
+    if (asset.placements.length && totals.unassignedQuantity > 0) {
+      rows.push([
+        asset.id,
+        asset.name,
+        asset.manufacturer,
+        asset.modelNumber,
+        price,
+        totals.totalQuantity,
+        totals.unassignedQuantity,
+        'Ohne Standort',
+        '',
+        STATUS_LABELS.stored,
+        '',
+        '',
+        assetLabels,
+        asset.description,
+        assetLinks
+      ].map(escape).join(';'));
+    }
   }
   return '\uFEFF' + rows.join('\r\n');
 }

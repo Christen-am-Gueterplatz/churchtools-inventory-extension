@@ -6,34 +6,36 @@
   import Copy from '@lucide/svelte/icons/copy';
   import ExternalLink from '@lucide/svelte/icons/external-link';
   import Pencil from '@lucide/svelte/icons/pencil';
-  import Plus from '@lucide/svelte/icons/plus';
   import Trash2 from '@lucide/svelte/icons/trash-2';
   import LocationIcon from './LocationIcon.svelte';
-  import { formatLocationPath, formatPurchasePrice, resolveProductTotalQuantity, STATUS_LABELS } from '../inventory';
-  import type { InventoryInstance, InventoryLabel, InventoryProduct } from '../inventory';
+  import { formatLocationPath, formatPurchasePrice, resolveAssetTotalQuantity, STATUS_LABELS } from '../inventory';
+  import type { Asset, InventoryLabel } from '../inventory';
   import { inventoryStore } from '../store.svelte';
 
-  let {
-    product
-  }: {
-    product: InventoryProduct;
-  } = $props();
+  let { asset }: { asset: Asset } = $props();
 
   let confirmingDelete = $state(false);
   let copiedAssetId = $state(false);
 
-  let instances = $derived(inventoryStore.getProductInstances(product.id));
-  let photos = $derived(inventoryStore.getProductPhotos(product.id));
-  let productLabels = $derived(
-    product.labelIds
+  let photos = $derived(inventoryStore.getAssetPhotos(asset.id));
+  let assetLabels = $derived(
+    asset.labelIds
       .map(id => inventoryStore.labels.find(l => l.id === id))
       .filter((l): l is InventoryLabel => Boolean(l))
   );
-  let stockTotals = $derived(resolveProductTotalQuantity(product, instances));
-  let formattedPrice = $derived(formatPurchasePrice(product.purchasePrice));
+  let sortedPlacements = $derived(
+    [...asset.placements].sort((a, b) =>
+      formatLocationPath(a.locationId, inventoryStore.locations).localeCompare(
+        formatLocationPath(b.locationId, inventoryStore.locations),
+        'de'
+      )
+    )
+  );
+  let stockTotals = $derived(resolveAssetTotalQuantity(asset));
+  let formattedPrice = $derived(formatPurchasePrice(asset.purchasePrice));
 
-  async function copyDeepLink(assetId: string) {
-    const path = resolve('/asset/[assetId]', { assetId });
+  async function copyDeepLink() {
+    const path = resolve('/asset/[assetId]', { assetId: asset.id });
     const url = `${window.location.origin}${path}`;
     await navigator.clipboard?.writeText(url).catch(() => undefined);
     copiedAssetId = true;
@@ -42,13 +44,9 @@
     }, 2000);
   }
 
-  async function deleteProduct() {
-    const ok = await inventoryStore.removeProductItem(product);
+  async function deleteAsset() {
+    const ok = await inventoryStore.removeAssetItem(asset);
     if (ok) void goto(resolve('/'));
-  }
-
-  async function deleteInstance(inst: InventoryInstance) {
-    await inventoryStore.removeInstanceItem(inst);
   }
 </script>
 
@@ -56,12 +54,12 @@
   <nav class="breadcrumbs" aria-label="Brotkrumen">
     <a href={resolve('/')} class="btn"><ArrowLeft size={15} aria-hidden="true" /> Übersicht</a>
     <span aria-hidden="true">/</span>
-    <span>{product.name}</span>
+    <span>{asset.id} · {asset.name}</span>
   </nav>
 
   <div class="header-actions">
     {#if inventoryStore.canEditCore}
-      <a href={resolve('/artikel/[id]/bearbeiten', { id: product.id })} class="btn primary">
+      <a href={resolve('/asset/[assetId]/bearbeiten', { assetId: asset.id })} class="btn primary">
         <Pencil size={15} aria-hidden="true" /> Bearbeiten
       </a>
     {/if}
@@ -72,32 +70,28 @@
   <header class="panel-titlebar">
     <div>
       <div class="title-with-asset">
-        <h2>{product.name}</h2>
-        {#if product.assetId}
-          <span class="asset-cell">
-            <a href={resolve('/asset/[assetId]', { assetId: product.assetId })} class="asset-link">
-              <code>{product.assetId}</code>
-            </a>
-            <button
-              type="button"
-              class="mini-btn"
-              title="Direktlink für QR-Code kopieren"
-              onclick={() => copyDeepLink(product.assetId)}>
-              {#if copiedAssetId}
-                <Check size={13} aria-hidden="true" />
-              {:else}
-                <Copy size={13} aria-hidden="true" />
-              {/if}
-            </button>
-          </span>
-        {/if}
+        <h2>{asset.name}</h2>
+        <span class="asset-cell">
+          <code>{asset.id}</code>
+          <button
+            type="button"
+            class="mini-btn"
+            title="Direktlink für QR-Code kopieren"
+            onclick={copyDeepLink}>
+            {#if copiedAssetId}
+              <Check size={13} aria-hidden="true" />
+            {:else}
+              <Copy size={13} aria-hidden="true" />
+            {/if}
+          </button>
+        </span>
       </div>
-      {#if product.manufacturer || product.modelNumber}
-        <p class="subtitle">{[product.manufacturer, product.modelNumber].filter(Boolean).join(' · ')}</p>
+      {#if asset.manufacturer || asset.modelNumber}
+        <p class="subtitle">{[asset.manufacturer, asset.modelNumber].filter(Boolean).join(' · ')}</p>
       {/if}
     </div>
     <span class="total-badge">
-      {stockTotals.totalQuantity} Stück gesamt · {instances.length} {instances.length === 1 ? 'Standort' : 'Standorte'}
+      {stockTotals.totalQuantity} Stück gesamt · {sortedPlacements.length} {sortedPlacements.length === 1 ? 'Standort' : 'Standorte'}
     </span>
   </header>
 
@@ -109,21 +103,21 @@
             {@const src = inventoryStore.photoUrls.get(photo.id)}
             <div class="photo-frame">
               {#if src}
-                <img {src} alt={photo.name || product.name} />
+                <img {src} alt={photo.name || asset.name} />
               {:else}
                 <span class="muted">Bild wird geladen …</span>
               {/if}
             </div>
           {/each}
         {:else}
-          <div class="photo-frame muted">Kein Produktbild hinterlegt</div>
+          <div class="photo-frame muted">Kein Bild hinterlegt</div>
         {/if}
       </div>
 
       <div class="info-column">
-        {#if productLabels.length}
+        {#if assetLabels.length}
           <div class="label-row">
-            {#each productLabels as lbl (lbl.id)}
+            {#each assetLabels as lbl (lbl.id)}
               <span class="label-pill" style={`--lbl:${lbl.color}`}>{lbl.name}</span>
             {/each}
           </div>
@@ -136,25 +130,25 @@
           </section>
         {/if}
 
-        {#if product.description}
+        {#if asset.description}
           <section class="info-block">
             <h3>Beschreibung</h3>
-            <p>{product.description}</p>
+            <p>{asset.description}</p>
           </section>
         {/if}
 
-        {#if product.notes}
+        {#if asset.notes}
           <section class="info-block">
             <h3>Notizen</h3>
-            <p>{product.notes}</p>
+            <p>{asset.notes}</p>
           </section>
         {/if}
 
-        {#if product.links.length}
+        {#if asset.links.length}
           <section class="info-block">
             <h3>Links & Dokumentation</h3>
             <ul class="link-list">
-              {#each product.links as link, idx (`${link.url}-${idx}`)}
+              {#each asset.links as link, idx (`${link.url}-${idx}`)}
                 <li>
                   <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
                   <a href={link.url} target="_blank" rel="external noopener noreferrer">
@@ -171,23 +165,23 @@
   </div>
 </article>
 
-<section class="panel" aria-labelledby="instances-heading">
+<section class="panel" aria-labelledby="placements-heading">
   <header class="panel-titlebar">
     <div>
-      <h3 id="instances-heading">Standortverteilung ({stockTotals.assignedQuantity} von {stockTotals.totalQuantity} Stück)</h3>
+      <h3 id="placements-heading">Standortverteilung ({stockTotals.assignedQuantity} von {stockTotals.totalQuantity} Stück)</h3>
       {#if stockTotals.unassignedQuantity > 0}
         <p class="subtitle">{stockTotals.unassignedQuantity}× noch keinem Standort zugewiesen</p>
       {/if}
     </div>
     {#if inventoryStore.canEditCore}
-      <a href={resolve('/artikel/[id]/standort', { id: product.id })} class="btn">
-        <Plus size={15} aria-hidden="true" /> Weiterer Standort
+      <a href={resolve('/asset/[assetId]/bearbeiten', { assetId: asset.id })} class="btn">
+        <Pencil size={15} aria-hidden="true" /> Verteilung bearbeiten
       </a>
     {/if}
   </header>
 
   <div class="panel-body">
-    {#if instances.length}
+    {#if sortedPlacements.length}
       <div class="table-wrap">
         <table>
           <thead>
@@ -196,52 +190,29 @@
               <th>Menge</th>
               <th>Ausführung / Hinweis</th>
               <th>Status</th>
-              <th>Aktionen</th>
             </tr>
           </thead>
           <tbody>
-            {#each instances as inst (inst.id)}
+            {#each sortedPlacements as placement, idx (idx)}
               <tr>
                 <td>
                   <span class="location-cell">
-                    <LocationIcon icon={inventoryStore.locations.find(l => l.id === inst.locationId)?.icon} size={14} />
-                    <span>{formatLocationPath(inst.locationId, inventoryStore.locations)}</span>
+                    <LocationIcon icon={inventoryStore.locations.find(l => l.id === placement.locationId)?.icon} size={14} />
+                    <span>{formatLocationPath(placement.locationId, inventoryStore.locations)}</span>
                   </span>
                 </td>
-                <td><strong>{inst.quantity}×</strong></td>
+                <td><strong>{placement.quantity}×</strong></td>
                 <td>
-                  {inst.variant || '—'}
-                  {#if inst.serialNumber}
-                    <div class="submeta">SN: {inst.serialNumber}</div>
+                  {placement.variant || '—'}
+                  {#if placement.serialNumber}
+                    <div class="submeta">SN: {placement.serialNumber}</div>
                   {/if}
                 </td>
                 <td>
-                  <span class={`status-badge status-${inst.status}`}>{STATUS_LABELS[inst.status]}</span>
-                  {#if inst.statusNote}
-                    <div class="submeta">{inst.statusNote}</div>
+                  <span class={`status-badge status-${placement.status}`}>{STATUS_LABELS[placement.status]}</span>
+                  {#if placement.statusNote}
+                    <div class="submeta">{placement.statusNote}</div>
                   {/if}
-                </td>
-                <td>
-                  <div class="row-actions">
-                    {#if inventoryStore.canEditCore}
-                      <a
-                        href={resolve('/artikel/[id]/standort/[instanceId]', { id: product.id, instanceId: inst.id })}
-                        class="btn mini-btn"
-                        title="Standortposition bearbeiten">
-                        <Pencil size={14} aria-hidden="true" />
-                      </a>
-                    {/if}
-                    {#if inventoryStore.canDeleteCore}
-                      <button
-                        type="button"
-                        class="mini-btn"
-                        disabled={inventoryStore.mutating}
-                        title="Standortposition löschen"
-                        onclick={() => deleteInstance(inst)}>
-                        <Trash2 size={14} aria-hidden="true" />
-                      </button>
-                    {/if}
-                  </div>
                 </td>
               </tr>
             {/each}
@@ -249,22 +220,22 @@
         </table>
       </div>
     {:else}
-      <p class="muted">Diesem Artikel sind noch keine Standorte zugeordnet.</p>
+      <p class="muted">Diesem Asset sind noch keine Standorte zugeordnet.</p>
     {/if}
 
     {#if inventoryStore.canDeleteCore}
       <div class="danger-zone">
         {#if confirmingDelete}
-          <span>Artikel inklusive aller Standorte und Anhänge endgültig löschen?</span>
+          <span>Asset inklusive aller Standortzuordnungen und Fotos endgültig löschen?</span>
           <div class="row-actions">
-            <button type="button" class="danger" disabled={inventoryStore.mutating} onclick={deleteProduct}>
+            <button type="button" class="danger" disabled={inventoryStore.mutating} onclick={deleteAsset}>
               Endgültig löschen
             </button>
             <button type="button" onclick={() => (confirmingDelete = false)}>Abbrechen</button>
           </div>
         {:else}
           <button type="button" disabled={inventoryStore.mutating} onclick={() => (confirmingDelete = true)}>
-            <Trash2 size={15} aria-hidden="true" /> Artikel löschen
+            <Trash2 size={15} aria-hidden="true" /> Asset löschen
           </button>
         {/if}
       </div>
@@ -396,13 +367,6 @@
   }
   thead {
     background: var(--inventory-tint);
-  }
-  .asset-link {
-    color: var(--inventory-accent);
-    text-decoration: none;
-  }
-  .asset-link:hover {
-    text-decoration: underline;
   }
   .submeta {
     font-size: 0.8em;

@@ -2,32 +2,32 @@
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
-  import ProductForm from '../../../lib/components/ProductForm.svelte';
+  import AssetForm from '../../../lib/components/AssetForm.svelte';
   import { inventoryStore } from '../../../lib/store.svelte';
-  import type { ProductSaveInput } from '../../../lib/store.svelte';
+  import type { AssetSaveInput } from '../../../lib/store.svelte';
 
-  async function handleSubmit(data: ProductSaveInput) {
-    const saved = await inventoryStore.saveProductItem(data);
-    if (saved) void goto(resolve('/artikel/[id]', { id: saved.id }));
+  async function handleSubmit(data: AssetSaveInput) {
+    const saved = await inventoryStore.saveAssetItem(data);
+    if (saved) void goto(resolve('/asset/[assetId]', { assetId: saved.id }));
   }
 </script>
 
-<svelte:head><title>Neuer Artikel · Inventar</title></svelte:head>
+<svelte:head><title>Neues Asset · Inventar</title></svelte:head>
 
 <div class="breadcrumb-bar">
   <nav class="breadcrumbs" aria-label="Brotkrumen">
     <a href={resolve('/')} class="btn"><ArrowLeft size={15} aria-hidden="true" /> Übersicht</a>
     <span aria-hidden="true">/</span>
-    <span>Neuer Artikel</span>
+    <span>Neues Asset</span>
   </nav>
 </div>
 
-<section class="panel" aria-labelledby="new-product-title">
+<section class="panel" aria-labelledby="new-asset-title">
   <header class="panel-titlebar">
-    <h2 id="new-product-title">Neuen Artikel anlegen</h2>
+    <h2 id="new-asset-title">Neues Asset anlegen</h2>
   </header>
   <div class="panel-body">
-    <ProductForm
+    <AssetForm
       locations={inventoryStore.locations}
       labels={inventoryStore.labels}
       defaultAssetId={inventoryStore.suggestedAssetId}

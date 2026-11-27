@@ -1,53 +1,41 @@
 import { SvelteMap } from 'svelte/reactivity';
 import {
-  deleteInstance,
+  deleteAsset,
+  deleteAssetPhoto,
   deleteLabel,
   deleteLocation,
-  deleteProduct,
-  deleteProductFile,
   loadChunkedMediaCategory,
   loadInventory,
-  saveInstance,
+  saveAsset,
+  saveFileMeta,
   saveLabel,
   saveLocation,
-  saveProduct,
-  uploadProductFile
+  uploadAssetPhoto
 } from './churchtools';
 import type { CategoryShorty } from './churchtools';
 import {
   buildLocationTree,
   exportInventoryCsv,
-  filterInventoryProducts,
-  formatLocationPath,
+  filterInventoryAssets,
   nextAssetId,
-  resolveProductTotalQuantity
+  resolveAssetTotalQuantity
 } from './inventory';
 import type {
+  Asset,
+  AssetPlacement,
   InstanceStatus,
   InventoryFileMeta,
-  InventoryInstance,
   InventoryLabel,
   InventoryLocation,
-  InventoryProduct,
   ProductLink
 } from './inventory';
 import { triggerDownload } from './media';
 import { canViewInventory, getCategoryPermissions } from './permissions';
 import type { CustomModulePermissions } from './permissions';
 
-export interface ProductAllocationInput {
-  id?: string;
-  locationId: string | null;
-  quantity: number;
-  variant: string;
-  serialNumber: string;
-  status: InstanceStatus;
-  statusNote: string;
-}
-
-export interface ProductSaveInput {
-  id?: string;
-  assetId: string;
+export interface AssetSaveInput {
+  previousId?: string;
+  id: string;
   name: string;
   manufacturer: string;
   modelNumber: string;
@@ -58,18 +46,7 @@ export interface ProductSaveInput {
   labelIds: string[];
   links: ProductLink[];
   newPhoto?: { name: string; mimeType: string; size: number; dataUrl: string };
-  allocations: ProductAllocationInput[];
-}
-
-export interface InstanceSaveInput {
-  id?: string;
-  productId: string;
-  locationId: string | null;
-  quantity: number;
-  variant: string;
-  serialNumber: string;
-  status: InstanceStatus;
-  statusNote: string;
+  placements: AssetPlacement[];
 }
 
 function createId(): string {
@@ -91,8 +68,7 @@ class InventoryStore {
 
   locations = $state<InventoryLocation[]>([]);
   labels = $state<InventoryLabel[]>([]);
-  products = $state<InventoryProduct[]>([]);
-  instances = $state<InventoryInstance[]>([]);
+  assets = $state<Asset[]>([]);
   files = $state<InventoryFileMeta[]>([]);
 
   readonly photoUrls = new SvelteMap<string, string>();
@@ -107,12 +83,8 @@ class InventoryStore {
     return canViewInventory(this.permissions);
   }
 
-  get productPerms() {
+  get assetPerms() {
     return getCategoryPermissions(this.permissions, this.categories.products);
-  }
-
-  get instancePerms() {
-    return getCategoryPermissions(this.permissions, this.categories.instances);
   }
 
   get locationPerms() {
@@ -124,16 +96,11 @@ class InventoryStore {
   }
 
   get canEditCore() {
-    return (
-      this.productPerms.canCreate &&
-      this.productPerms.canEdit &&
-      this.instancePerms.canCreate &&
-      this.instancePerms.canEdit
-    );
+    return this.assetPerms.canCreate && this.assetPerms.canEdit;
   }
 
   get canDeleteCore() {
-    return this.productPerms.canDelete && this.instancePerms.canDelete;
+    return this.assetPerms.canDelete;
   }
 
   get canManageLocations() {
@@ -145,18 +112,15 @@ class InventoryStore {
   }
 
   get locationTree() {
-    return buildLocationTree(this.locations, this.instances);
+    return buildLocationTree(this.locations, this.assets);
   }
 
   get totalQuantity() {
-    return this.products.reduce((sum, product) => {
-      const productInstances = this.instances.filter(i => i.productId === product.id);
-      return sum + resolveProductTotalQuantity(product, productInstances).totalQuantity;
-    }, 0);
+    return this.assets.reduce((sum, asset) => sum + resolveAssetTotalQuantity(asset).totalQuantity, 0);
   }
 
   get summaries() {
-    return filterInventoryProducts(this.products, this.instances, this.locations, this.labels, {
+    return filterInventoryAssets(this.assets, this.locations, this.labels, {
       query: this.query,
       locationId: this.selectedLocationId,
       labelId: this.selectedLabelId,
@@ -165,7 +129,7 @@ class InventoryStore {
   }
 
   get suggestedAssetId() {
-    return nextAssetId(this.products, this.locations, this.instances);
+    return nextAssetId(this.assets, this.locations);
   }
 
   async init(): Promise<void> {
@@ -179,8 +143,7 @@ class InventoryStore {
       this.permissions = data.permissions;
       this.locations = data.locations;
       this.labels = data.labels;
-      this.products = data.products;
-      this.instances = data.instances;
+      this.assets = data.assets;
       this.files = data.files;
       for (const f of data.files) {
         if (f.kind === 'photo' && f.inlineDataUrl) this.photoUrls.set(f.id, f.inlineDataUrl);
@@ -214,56 +177,55 @@ class InventoryStore {
     }
   }
 
-  getProduct(productId: string): InventoryProduct | undefined {
-    return this.products.find(p => p.id === productId);
+  getAsset(assetId: string): Asset | undefined {
+    return this.assets.find(a => a.id === assetId);
   }
 
-  getProductInstances(productId: string): InventoryInstance[] {
-    return this.instances
-      .filter(i => i.productId === productId)
-      .sort((a, b) =>
-        formatLocationPath(a.locationId, this.locations).localeCompare(
-          formatLocationPath(b.locationId, this.locations),
-          'de'
-        )
-      );
+  getAssetPhotos(assetId: string): InventoryFileMeta[] {
+    return this.files.filter(f => f.assetId === assetId && f.kind === 'photo');
   }
 
-  getProductPhotos(productId: string): InventoryFileMeta[] {
-    return this.files.filter(f => f.productId === productId && f.kind === 'photo');
-  }
-
-  findProductByAssetId(assetId: string): InventoryProduct | undefined {
-    const direct = this.products.find(p => p.assetId === assetId);
-    if (direct) return direct;
-    const legacyInstance = this.instances.find(i => i.assetId === assetId);
-    return legacyInstance ? this.getProduct(legacyInstance.productId) : undefined;
-  }
-
-  findInstanceByAssetId(assetId: string): InventoryInstance | undefined {
-    return this.instances.find(i => i.assetId === assetId);
-  }
-
-  async saveProductItem(input: ProductSaveInput): Promise<InventoryProduct | undefined> {
-    const productCatId = this.categories.products;
-    const instanceCatId = this.categories.instances;
-    if (!productCatId || !instanceCatId) {
-      this.error = 'Die Speicherkategorien für Artikel fehlen oder sind nicht freigegeben.';
+  async saveAssetItem(input: AssetSaveInput): Promise<Asset | undefined> {
+    const assetCatId = this.categories.products;
+    if (!assetCatId) {
+      this.error = 'Die Speicherkategorie für Assets fehlt oder ist nicht freigegeben.';
       return undefined;
     }
 
     return this.runMutation(async () => {
-      const existing = input.id ? this.getProduct(input.id) : undefined;
+      const targetId = input.id.trim();
+      const existing = input.previousId ? this.getAsset(input.previousId) : undefined;
+      if (!targetId) {
+        throw new Error('Bitte gib eine gültige Asset-ID ein.');
+      }
+      if (this.assets.some(a => a.id === targetId && a.id !== existing?.id)) {
+        throw new Error(`Die Asset-ID „${targetId}“ ist bereits vergeben.`);
+      }
+
       const now = new Date().toISOString();
-      const targetId = existing?.id ?? createId();
       let primaryPhotoId = existing?.primaryPhotoId ?? null;
       const fileIds = [...(existing?.fileIds ?? [])];
 
+      if (existing && existing.id !== targetId && this.categories.files) {
+        const updatedFiles: InventoryFileMeta[] = [];
+        for (const file of this.files) {
+          if (file.assetId === existing.id) {
+            const updated = await saveFileMeta(this.moduleId, this.categories.files, {
+              ...file,
+              assetId: targetId
+            });
+            updatedFiles.push(updated);
+          } else {
+            updatedFiles.push(file);
+          }
+        }
+        this.files = updatedFiles;
+      }
+
       if (input.newPhoto) {
-        const photoMeta = await uploadProductFile(this.moduleId, this.categories, {
+        const photoMeta = await uploadAssetPhoto(this.moduleId, this.categories, {
           id: createId(),
-          productId: targetId,
-          kind: 'photo',
+          assetId: targetId,
           ...input.newPhoto
         });
         this.files = [...this.files, photoMeta];
@@ -272,10 +234,9 @@ class InventoryStore {
         if (!primaryPhotoId) primaryPhotoId = photoMeta.id;
       }
 
-      const savedProduct = await saveProduct(this.moduleId, productCatId, {
+      const saved = await saveAsset(this.moduleId, assetCatId, {
         recordId: existing?.recordId,
         id: targetId,
-        assetId: input.assetId,
         name: input.name,
         manufacturer: input.manufacturer,
         modelNumber: input.modelNumber,
@@ -287,122 +248,35 @@ class InventoryStore {
         links: input.links,
         primaryPhotoId,
         fileIds,
+        placements: input.placements,
         createdAt: existing?.createdAt ?? now,
         updatedAt: now
       });
 
-      const previousInstances = this.instances.filter(i => i.productId === targetId);
-      const keepIds = new Set(input.allocations.map(a => a.id).filter((v): v is string => Boolean(v)));
-      for (const prev of previousInstances) {
-        if (!keepIds.has(prev.id) && prev.recordId) {
-          await deleteInstance(this.moduleId, instanceCatId, prev.recordId);
-        }
-      }
-
-      const savedAllocations: InventoryInstance[] = [];
-      for (const alloc of input.allocations) {
-        const prev = alloc.id ? previousInstances.find(i => i.id === alloc.id) : undefined;
-        const savedInst = await saveInstance(this.moduleId, instanceCatId, {
-          recordId: prev?.recordId,
-          id: prev?.id ?? alloc.id ?? createId(),
-          productId: savedProduct.id,
-          locationId: alloc.locationId,
-          assetId: prev?.assetId ?? '',
-          quantity: Math.max(1, Math.round(alloc.quantity || 1)),
-          variant: alloc.variant,
-          serialNumber: alloc.serialNumber,
-          status: alloc.status,
-          statusNote: alloc.statusNote,
-          createdAt: prev?.createdAt ?? now,
-          updatedAt: now
-        });
-        savedAllocations.push(savedInst);
-      }
-
-      this.instances = [...this.instances.filter(i => i.productId !== targetId), ...savedAllocations];
       if (existing) {
-        this.products = this.products.map(p => (p.id === savedProduct.id ? savedProduct : p));
-        this.message = `Artikel „${savedProduct.name}“ gespeichert.`;
+        this.assets = this.assets.map(a => (a.id === existing.id ? saved : a));
+        this.message = `Asset „${saved.name}“ (${saved.id}) gespeichert.`;
       } else {
-        this.products = [...this.products, savedProduct];
-        this.message = `Artikel „${savedProduct.name}“ angelegt.`;
+        this.assets = [...this.assets, saved];
+        this.message = `Asset „${saved.name}“ (${saved.id}) angelegt.`;
       }
-      return savedProduct;
-    });
-  }
-
-  async removeProductItem(product: InventoryProduct): Promise<boolean> {
-    if (!this.categories.products || !this.categories.instances) return false;
-    const result = await this.runMutation(async () => {
-      const linkedInstances = this.instances.filter(i => i.productId === product.id);
-      const linkedFiles = this.files.filter(f => f.productId === product.id);
-      for (const file of linkedFiles) {
-        await deleteProductFile(this.moduleId, this.categories, file);
-      }
-      for (const inst of linkedInstances) {
-        if (inst.recordId) await deleteInstance(this.moduleId, this.categories.instances!, inst.recordId);
-      }
-      if (product.recordId) await deleteProduct(this.moduleId, this.categories.products!, product.recordId);
-
-      this.files = this.files.filter(f => f.productId !== product.id);
-      this.instances = this.instances.filter(i => i.productId !== product.id);
-      this.products = this.products.filter(p => p.id !== product.id);
-      this.message = `Artikel „${product.name}“ gelöscht.`;
-      return true;
-    });
-    return Boolean(result);
-  }
-
-  async saveInstanceItem(input: InstanceSaveInput): Promise<InventoryInstance | undefined> {
-    if (!this.categories.instances) return undefined;
-    return this.runMutation(async () => {
-      const existing = input.id ? this.instances.find(i => i.id === input.id) : undefined;
-      const now = new Date().toISOString();
-      const saved = await saveInstance(this.moduleId, this.categories.instances!, {
-        recordId: existing?.recordId,
-        id: existing?.id ?? createId(),
-        productId: input.productId,
-        locationId: input.locationId,
-        assetId: existing?.assetId ?? '',
-        quantity: input.quantity,
-        variant: input.variant,
-        serialNumber: input.serialNumber,
-        status: input.status,
-        statusNote: input.statusNote,
-        createdAt: existing?.createdAt ?? now,
-        updatedAt: now
-      });
-      this.instances = existing
-        ? this.instances.map(i => (i.id === saved.id ? saved : i))
-        : [...this.instances, saved];
-
-      const product = this.getProduct(input.productId);
-      const productCatId = this.categories.products;
-      if (product && productCatId) {
-        const assignedSum = this.instances
-          .filter(i => i.productId === product.id)
-          .reduce((sum, i) => sum + Math.max(0, i.quantity || 0), 0);
-        if (assignedSum > (product.totalQuantity ?? 0)) {
-          const updatedProd = await saveProduct(this.moduleId, productCatId, {
-            ...product,
-            totalQuantity: assignedSum,
-            updatedAt: now
-          });
-          this.products = this.products.map(p => (p.id === updatedProd.id ? updatedProd : p));
-        }
-      }
-
-      this.message = 'Standortposition gespeichert.';
       return saved;
     });
   }
 
-  async removeInstanceItem(inst: InventoryInstance): Promise<boolean> {
-    if (!this.categories.instances || !inst.recordId) return false;
+  async removeAssetItem(asset: Asset): Promise<boolean> {
+    if (!this.categories.products) return false;
     const result = await this.runMutation(async () => {
-      await deleteInstance(this.moduleId, this.categories.instances!, inst.recordId!);
-      this.instances = this.instances.filter(i => i.id !== inst.id);
-      this.message = 'Standortposition gelöscht.';
+      const linkedFiles = this.files.filter(f => f.assetId === asset.id);
+      for (const file of linkedFiles) {
+        await deleteAssetPhoto(this.moduleId, this.categories, file);
+        this.photoUrls.delete(file.id);
+      }
+      if (asset.recordId) await deleteAsset(this.moduleId, this.categories.products!, asset.recordId);
+
+      this.files = this.files.filter(f => f.assetId !== asset.id);
+      this.assets = this.assets.filter(a => a.id !== asset.id);
+      this.message = `Asset „${asset.name}“ gelöscht.`;
       return true;
     });
     return Boolean(result);
@@ -463,7 +337,7 @@ class InventoryStore {
   }
 
   exportCsv(): void {
-    const csv = exportInventoryCsv(this.products, this.instances, this.locations, this.labels);
+    const csv = exportInventoryCsv(this.assets, this.locations, this.labels);
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     triggerDownload(url, `technikinventar-${new Date().toISOString().slice(0, 10)}.csv`);
     setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -475,8 +349,7 @@ class InventoryStore {
         exportedAt: new Date().toISOString(),
         locations: this.locations,
         labels: this.labels,
-        products: this.products,
-        instances: this.instances,
+        assets: this.assets,
         files: this.files
       },
       null,

@@ -3,40 +3,39 @@
   import { page } from '$app/state';
   import { resolve } from '$app/paths';
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
-  import ProductForm from '../../../../lib/components/ProductForm.svelte';
+  import AssetForm from '../../../../lib/components/AssetForm.svelte';
   import { inventoryStore } from '../../../../lib/store.svelte';
-  import type { ProductSaveInput } from '../../../../lib/store.svelte';
+  import type { AssetSaveInput } from '../../../../lib/store.svelte';
 
-  let product = $derived(page.params.id ? inventoryStore.getProduct(page.params.id) : undefined);
+  let asset = $derived(page.params.assetId ? inventoryStore.getAsset(page.params.assetId) : undefined);
 
-  async function handleSubmit(data: ProductSaveInput) {
-    const saved = await inventoryStore.saveProductItem(data);
-    if (saved) void goto(resolve('/artikel/[id]', { id: saved.id }));
+  async function handleSubmit(data: AssetSaveInput) {
+    const saved = await inventoryStore.saveAssetItem(data);
+    if (saved) void goto(resolve('/asset/[assetId]', { assetId: saved.id }));
   }
 </script>
 
-<svelte:head><title>{product ? `Bearbeiten: ${product.name}` : 'Artikel bearbeiten'}</title></svelte:head>
+<svelte:head><title>{asset ? `Bearbeiten: ${asset.id} · ${asset.name}` : 'Asset bearbeiten'}</title></svelte:head>
 
-{#if product}
-  {@const backHref = resolve('/artikel/[id]', { id: product.id })}
+{#if asset}
+  {@const backHref = resolve('/asset/[assetId]', { assetId: asset.id })}
   <div class="breadcrumb-bar">
     <nav class="breadcrumbs" aria-label="Brotkrumen">
       <a href={resolve('/')} class="btn"><ArrowLeft size={15} aria-hidden="true" /> Übersicht</a>
       <span aria-hidden="true">/</span>
-      <a href={backHref}>{product.name}</a>
+      <a href={backHref}>{asset.id} · {asset.name}</a>
       <span aria-hidden="true">/</span>
       <span>Bearbeiten</span>
     </nav>
   </div>
 
-  <section class="panel" aria-labelledby="edit-product-title">
+  <section class="panel" aria-labelledby="edit-asset-title">
     <header class="panel-titlebar">
-      <h2 id="edit-product-title">Artikel bearbeiten: {product.name}</h2>
+      <h2 id="edit-asset-title">Asset bearbeiten: {asset.id} · {asset.name}</h2>
     </header>
     <div class="panel-body">
-      <ProductForm
-        {product}
-        instances={inventoryStore.getProductInstances(product.id)}
+      <AssetForm
+        {asset}
         locations={inventoryStore.locations}
         labels={inventoryStore.labels}
         defaultAssetId={inventoryStore.suggestedAssetId}
@@ -50,7 +49,7 @@
   <div class="breadcrumb-bar">
     <a href={resolve('/')} class="btn"><ArrowLeft size={15} aria-hidden="true" /> Zurück zur Übersicht</a>
   </div>
-  <p class="notice error" role="alert">Der zu bearbeitende Artikel wurde nicht gefunden.</p>
+  <p class="notice error" role="alert">Das zu bearbeitende Asset wurde nicht gefunden.</p>
 {/if}
 
 <style>

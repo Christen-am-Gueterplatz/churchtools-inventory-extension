@@ -2,12 +2,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   ChurchToolsError,
+  parseAsset,
   parseChunk,
   parseFileMeta,
-  parseInstance,
   parseLabel,
-  parseLocation,
-  parseProduct
+  parseLocation
 } from '../src/lib/churchtools.ts';
 
 test('ChurchToolsError formats localized messages by status code', () => {
@@ -45,45 +44,41 @@ test('KV record parsers validate and normalize stored JSON payloads', () => {
   });
   assert.equal(lbl?.name, 'Tontechnik');
 
-  const prod = parseProduct({
+  const asset = parseAsset({
     id: 3,
     value: JSON.stringify({
-      id: 'p-1',
-      assetId: '000-034',
+      id: '000-034',
       name: ' Behringer UCA202 ',
       totalQuantity: 2,
       purchasePrice: 29.9,
       labelIds: ['lbl-1'],
-      links: [{ label: 'Info', url: 'https://example.com' }, { label: 'Leer', url: '' }]
+      links: [{ label: 'Info', url: 'https://example.com' }, { label: 'Leer', url: '' }],
+      placements: [{ locationId: 'loc-1', quantity: 2.4, status: 'unknown' }]
     })
   });
-  assert.equal(prod?.name, 'Behringer UCA202');
-  assert.equal(prod?.assetId, '000-034');
-  assert.equal(prod?.totalQuantity, 2);
-  assert.equal(prod?.purchasePrice, 29.9);
-  assert.equal(prod?.links.length, 1);
-
-  const inst = parseInstance({
-    id: 4,
-    value: JSON.stringify({ id: 'i-1', productId: 'p-1', assetId: '000-034', quantity: 2.4, status: 'unknown' })
-  });
-  assert.equal(inst?.quantity, 2);
-  assert.equal(inst?.status, 'active');
+  assert.equal(asset?.id, '000-034');
+  assert.equal(asset?.name, 'Behringer UCA202');
+  assert.equal(asset?.totalQuantity, 2);
+  assert.equal(asset?.purchasePrice, 29.9);
+  assert.equal(asset?.links.length, 1);
+  assert.equal(asset?.placements[0].quantity, 2);
+  assert.equal(asset?.placements[0].status, 'active');
 
   const file = parseFileMeta({
     id: 5,
-    value: JSON.stringify({ id: 'f-1', productId: 'p-1', kind: 'photo', name: 'Geraet.webp', chunkRecordIds: [11, 12] })
+    value: JSON.stringify({ id: 'f-1', assetId: '000-034', kind: 'photo', name: 'Geraet.webp', chunkRecordIds: [11, 12] })
   });
+  assert.equal(file?.assetId, '000-034');
   assert.deepEqual(file?.chunkRecordIds, [11, 12]);
   assert.equal(file?.kind, 'photo');
   assert.equal(
-    parseFileMeta({ id: 6, value: JSON.stringify({ id: 'f-2', productId: 'p-1', kind: 'document', name: 'Alt.pdf' }) }),
+    parseFileMeta({ id: 6, value: JSON.stringify({ id: 'f-2', assetId: '000-034', kind: 'document', name: 'Alt.pdf' }) }),
     undefined
   );
 
   const chunk = parseChunk({ id: 11, value: JSON.stringify({ fileId: 'f-1', index: 0, data: 'abc' }) });
   assert.equal(chunk?.data, 'abc');
 
-  assert.equal(parseProduct({ id: 99, value: 'not-json' }), undefined);
+  assert.equal(parseAsset({ id: 99, value: 'not-json' }), undefined);
   assert.equal(parseLocation({ id: 99, value: JSON.stringify({ id: 'x', name: '   ' }) }), undefined);
 });

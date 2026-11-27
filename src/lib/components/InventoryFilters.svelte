@@ -79,8 +79,8 @@
     </div>
 
     {#if canCreateProduct}
-      <a href={resolve('/artikel/neu')} class="btn primary">
-        <Plus size={16} aria-hidden="true" /> Neuer Artikel
+      <a href={resolve('/asset/neu')} class="btn primary">
+        <Plus size={16} aria-hidden="true" /> Neues Asset
       </a>
     {/if}
   </div>

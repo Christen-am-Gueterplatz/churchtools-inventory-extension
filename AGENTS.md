@@ -22,17 +22,17 @@ Guidelines and technical findings for working in `churchtools-inventory-extensio
 - `src/routes/+layout.ts`: `ssr = false`, `prerender = false`, `trailingSlash = 'always'` (SPA mode with `fallback: 'index.html'`, served by ChurchTools for all `/ccm/cagt-inventar/*` subpaths).
 - `src/routes/+layout.svelte`: Shared layout shell, design tokens, global control styles, and initialization of `inventoryStore`.
 - `src/lib/store.svelte.ts`: Shared Svelte 5 reactive state and CRUD mutations (`inventoryStore`).
-- `src/routes/`: Sub-pages (`+page.svelte`, `artikel/neu/`, `artikel/[id]/`, `artikel/[id]/bearbeiten/`, `artikel/[id]/standort/`, `artikel/[id]/standort/[instanceId]/`, `asset/[assetId]/`, `standorte/`, `labels/`).
+- `src/routes/`: Sub-pages (`+page.svelte`, `asset/neu/`, `asset/[assetId]/`, `asset/[assetId]/bearbeiten/`, `standorte/`, `labels/`).
 - `src/lib/components/`:
   - `LocationTree.svelte` & `LocationTreeNode.svelte` — recursive location hierarchy sidebar with aggregated counts
   - `InventoryFilters.svelte` — search, status filter, label chips, view toggle, and CSV/JSON export
-  - `ProductGrid.svelte` — card grid and table view of products linking to `/artikel/<id>/`
-  - `ProductDetailView.svelte` — full product details, links, downloadable documents, and location instances (with `/asset/<assetId>/` deep-link copy)
-  - `ProductForm.svelte` & `InstanceForm.svelte` — reusable product and stock-instance forms
-- `src/lib/inventory.ts`: Pure inventory domain types, recursive location tree builder, search/filter engine, asset ID generator, deep-link parser, chunking helpers, and CSV exporter.
+  - `AssetGrid.svelte` — card grid and table view of assets linking to `/asset/<id>/` with per-location quantity breakdown
+  - `AssetDetailView.svelte` — full asset details, links, purchase price, and location placements (with `/asset/<id>/` deep-link copy)
+  - `AssetForm.svelte` — unified asset and location-distribution form
+- `src/lib/inventory.ts`: Pure inventory domain types (`Asset`, `AssetPlacement`), recursive location tree builder, search/filter engine, asset ID generator, deep-link parser, chunking helpers, and CSV exporter.
 - `src/lib/permissions.ts`: ChurchTools custom module category permission helpers.
 - `src/lib/media.ts`: Browser-side image compression, FileReader helpers, and file downloads.
-- `src/lib/churchtools.ts`: ChurchTools API client, KV-store record parsers, and chunked photo persistence (`locations`, `labels`, `products`, `instances`, `files`, `photo-chunks`).
+- `src/lib/churchtools.ts`: ChurchTools API client, KV-store record parsers, and chunked photo persistence (`locations`, `labels`, `products` [assets], `files`, `photo-chunks`).
 
 ## ChurchTools Platform Findings
 
