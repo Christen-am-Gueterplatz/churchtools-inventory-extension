@@ -7,7 +7,7 @@ export const avery3657 = { width: 48.5, height: 25.4, columns: 4, rows: 10, left
 export const labelsPerSheet = avery3657.columns * avery3657.rows;
 
 type LabelAsset = Pick<Asset, 'id' | 'name'>;
-export type LabelEntry = { asset: LabelAsset; copies: number };
+export type LabelEntry = { asset: LabelAsset; copies: number; locationId?: string };
 export type LabelOptions = {
   firstSlot: number;
   offsetX: number;
@@ -54,10 +54,14 @@ export function labelPosition(slot: number, options: Pick<LabelOptions, 'offsetX
   };
 }
 
-function layoutLabel(pdf: jsPDF, create: typeof createQr, asset: LabelAsset, options: LabelOptions) {
+function layoutLabel(pdf: jsPDF, create: typeof createQr, entry: LabelEntry, options: LabelOptions) {
+  const { asset, locationId } = entry;
   const { width, height } = avery3657;
   const { qrSize, fontSize } = options;
-  const { modules: matrix } = create(assetUrl(asset.id), { errorCorrectionLevel: 'M' });
+  const url = locationId
+    ? new URL(resolve('/') + '#/location/' + encodeURIComponent(locationId), window.location.origin).href
+    : assetUrl(asset.id);
+  const { modules: matrix } = create(url, { errorCorrectionLevel: 'M' });
   const moduleSize = qrSize / (matrix.size + 8);
   const qrLeft = 2 + 4 * moduleSize;
   const qrTop = (height - qrSize) / 2 + 4 * moduleSize;
@@ -92,19 +96,20 @@ export async function createSheetPreview(entries: LabelEntry[], options: LabelOp
   const end = first + labelsPerSheet;
   const labels = [];
   let next = options.firstSlot - 1;
-  for (const { asset, copies } of entries) {
+  for (const entry of entries) {
+    const { copies } = entry;
     if (next >= end) break;
     const from = Math.max(next, first);
     next += copies;
     const to = Math.min(next, end);
     if (from >= to) continue;
 
-    const label = layoutLabel(pdf, create, asset, options);
+    const label = layoutLabel(pdf, create, entry, options);
     const qrPath = label.modules.map(({ x, y }) =>
       `M${x} ${y}h${label.moduleSize}v${label.moduleSize}h-${label.moduleSize}z`
     ).join('');
     for (let slot = from; slot < to; slot++) {
-      labels.push({ slot, ...labelPosition(slot, options), label, qrPath, asset });
+      labels.push({ slot, ...labelPosition(slot, options), label, qrPath, asset: entry.asset });
     }
   }
   return labels;
@@ -124,9 +129,10 @@ async function renderPdf(entries: LabelEntry[], options: LabelOptions, single: b
 
   let slot = options.firstSlot - 1;
   let sheet = 0;
-  for (const { asset, copies } of entries) {
+  for (const entry of entries) {
+    const { copies } = entry;
     if (!copies) continue;
-    const label = layoutLabel(pdf, create, asset, options);
+    const label = layoutLabel(pdf, create, entry, options);
     for (let copy = 0; copy < copies; copy++, slot++) {
       const nextSheet = Math.floor(slot / labelsPerSheet);
       if (nextSheet > sheet) {

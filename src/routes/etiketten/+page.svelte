@@ -5,10 +5,11 @@
   import ChevronLeft from '@lucide/svelte/icons/chevron-left';
   import ChevronRight from '@lucide/svelte/icons/chevron-right';
   import Download from '@lucide/svelte/icons/download';
+  import MapPin from '@lucide/svelte/icons/map-pin';
   import ListChecks from '@lucide/svelte/icons/list-checks';
   import Printer from '@lucide/svelte/icons/printer';
   import { avery3657, createLabelSheet, createSheetPreview, defaultLabelOptions, labelPosition, labelsPerSheet } from '../../lib/asset-labels';
-  import { resolveAssetTotalQuantity } from '../../lib/inventory';
+  import { formatLocationPath, resolveAssetTotalQuantity } from '../../lib/inventory';
   import { inventoryStore } from '../../lib/store.svelte';
   import { formatPageTitle } from '../../lib/title';
 
@@ -18,12 +19,14 @@
   let previewIndex = $state(0);
   let overrides = $state<Record<string, number | undefined>>({});
   let query = $state('');
+  let includeLocations = $state(false);
+  let locationCopies = $state<Record<string, number>>({});
   let busy = $state(false);
   let error = $state('');
   let scope = $derived(page.url.searchParams.get('artikel'));
   const byAssetId = new Intl.Collator('de', { numeric: true });
   let assets = $derived([...inventoryStore.assets].sort((a, b) => byAssetId.compare(a.id, b.id)));
-  let entries = $derived(assets.map(asset => {
+  let assetEntries = $derived(assets.map(asset => {
     const stock = resolveAssetTotalQuantity(asset).totalQuantity;
     const defaultCopies = quantityMode === 'none' || (quantityMode === 'article' && scope && scope !== asset.id)
       ? 0
@@ -31,12 +34,25 @@
     const copies = overrides[asset.id] ?? defaultCopies;
     return { asset, stock, copies };
   }));
+  let locationEntries = $derived(inventoryStore.locations
+    .filter(location => location.assetId.trim())
+    .map(location => ({
+      locationId: location.id,
+      asset: { id: location.assetId, name: location.name },
+      path: formatLocationPath(location.id, inventoryStore.locations),
+      copies: locationCopies[location.id] ?? 0
+    })));
+  let entries = $derived([...assetEntries, ...(includeLocations ? locationEntries : [])]
+    .sort((a, b) => byAssetId.compare(a.asset.id, b.asset.id)));
   let visibleEntries = $derived.by(() => {
     const search = query.trim().toLocaleLowerCase('de');
-    return entries
+    return assetEntries
       .filter(({ asset }) => `${asset.name} ${asset.id}`.toLocaleLowerCase('de').includes(search))
       .sort((a, b) => Number(b.asset.id === scope) - Number(a.asset.id === scope));
   });
+  let visibleLocations = $derived(locationEntries
+    .filter(({ asset, path }) => `${path} ${asset.id}`.toLocaleLowerCase('de').includes(query.trim().toLocaleLowerCase('de')))
+    .sort((a, b) => byAssetId.compare(a.asset.id, b.asset.id)));
   let count = $derived(entries.reduce((total, { copies }) => total + copies, 0));
   let sheets = $derived(count && Math.ceil((count + options.firstSlot - 1) / labelsPerSheet));
   let valid = $derived(
@@ -53,6 +69,7 @@
   function setAll(mode: 'stock' | 'one' | 'none') {
     quantityMode = mode;
     overrides = {};
+    if (mode === 'none') locationCopies = {};
   }
 
   async function exportSheet(preview: boolean) {
@@ -176,7 +193,13 @@
         <button type="button" class="btn" onclick={() => setAll('one')}>Je ein Etikett</button>
         <button type="button" class="btn" onclick={() => setAll('none')}>Alle abwählen</button>
       </div>
-      <label class="search">Artikel suchen <input type="search" bind:value={query} /></label>
+      <div class="action-row">
+        <button type="button" aria-pressed={includeLocations} class:primary={includeLocations}
+          onclick={() => (includeLocations = !includeLocations)}>
+          <MapPin size={16} aria-hidden="true" /> {includeLocations ? 'Standorte ausblenden' : 'Standorte einblenden'}
+        </button>
+      </div>
+      <label class="search">{includeLocations ? 'Artikel und Standorte suchen' : 'Artikel suchen'} <input type="search" bind:value={query} /></label>
       <div>
         {#each visibleEntries as { asset, stock, copies } (asset.id)}
           <label class="article">
@@ -193,6 +216,25 @@
           <p>Keine Artikel gefunden.</p>
         {/each}
       </div>
+      {#if includeLocations}
+        <section aria-labelledby="location-labels-heading">
+          <h3 class="section-heading" id="location-labels-heading">Standortetiketten</h3>
+          {#each visibleLocations as { asset, locationId, path, copies } (locationId)}
+            <label class="article">
+              <span><strong>{path}</strong><br /><small>{asset.id}</small></span>
+              <input
+                aria-label={`Druckmenge für Standort ${path} (${asset.id})`}
+                type="number" min="0" max="9999" step="1" value={copies}
+                oninput={(event) => {
+                  const input = event.currentTarget;
+                  locationCopies[locationId] = input.value ? input.valueAsNumber : 0;
+                }} />
+            </label>
+          {:else}
+            <p>Keine Standorte mit Asset-ID gefunden.</p>
+          {/each}
+        </section>
+      {/if}
     </div>
   </section>
 </div>
