@@ -11,7 +11,12 @@
 
 ## Überblick
 
-Eigene ChurchTools-Extension für die Verwaltung des Technikinventars bei Christen am Güterplatz. Aktuell ist die Repository-Infrastruktur inklusive CI/CD-Pipeline aufgesetzt; die fachliche Umsetzung folgt im nächsten Schritt.
+Eigene ChurchTools-Extension für die Verwaltung des Technikinventars bei Christen am Güterplatz:
+
+- **Artikelstamm & Standorte (2-Ebenen-Modell):** Produkte (mit Beschreibung, Fotos, Links, Handbüchern und farbigen Labels) lassen sich auf beliebig viele Standorte im hierarchischen Standort-Baum verteilen (inklusive Stückzahl, eigener Asset-ID `000-xxx`, Ausführungshinweis und Status).
+- **Suche, Filter & Export:** Volltextsuche über Namen, Asset-IDs, Standorte und Beschreibungen, Karten- oder Tabellenansicht sowie CSV- und JSON-Backup-Export.
+- **Direktlinks für künftige QR-Codes:** Stabile Hash-URLs (`#/asset/<assetId>`, `#/product/<id>`, `#/location/<id>`) öffnen direkt den passenden Artikel bzw. Standort.
+- **Datenhaltung in ChurchTools:** Alle Daten, komprimierte Produktfotos und angehängte Dokumente werden im ChurchTools Key-Value-Store (`locations`, `labels`, `products`, `instances`, `files`, `photo-chunks`, `file-chunks`) gespeichert.
 
 ## Technik
 

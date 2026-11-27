@@ -1,0 +1,139 @@
+<script lang="ts">
+  import ChevronDown from '@lucide/svelte/icons/chevron-down';
+  import ChevronRight from '@lucide/svelte/icons/chevron-right';
+  import MapPin from '@lucide/svelte/icons/map-pin';
+  import LocationTreeNode from './LocationTreeNode.svelte';
+  import type { LocationTreeNode as TreeNode } from '../inventory';
+
+  let {
+    node,
+    selectedLocationId,
+    collapsedIds,
+    depth = 0,
+    onSelect,
+    onToggleCollapse
+  }: {
+    node: TreeNode;
+    selectedLocationId: string | null;
+    collapsedIds: Set<string>;
+    depth?: number;
+    onSelect: (id: string | null) => void;
+    onToggleCollapse: (id: string) => void;
+  } = $props();
+
+  let hasChildren = $derived(node.children.length > 0);
+  let collapsed = $derived(collapsedIds.has(node.location.id));
+  let selected = $derived(selectedLocationId === node.location.id);
+</script>
+
+<li class="tree-item">
+  <div class="tree-row" class:selected style={`--depth:${depth}`}>
+    {#if hasChildren}
+      <button
+        type="button"
+        class="chevron"
+        aria-label={collapsed ? `${node.location.name} aufklappen` : `${node.location.name} einklappen`}
+        aria-expanded={!collapsed}
+        onclick={() => onToggleCollapse(node.location.id)}>
+        {#if collapsed}
+          <ChevronRight size={15} aria-hidden="true" />
+        {:else}
+          <ChevronDown size={15} aria-hidden="true" />
+        {/if}
+      </button>
+    {:else}
+      <span class="chevron-spacer" aria-hidden="true"></span>
+    {/if}
+
+    <button
+      type="button"
+      class="node-btn"
+      aria-current={selected ? 'true' : undefined}
+      onclick={() => onSelect(node.location.id)}>
+      <MapPin size={14} aria-hidden="true" />
+      <span class="node-name">{node.location.name}</span>
+      <span class="node-count" title="Gesamtstückzahl an diesem Standort inklusive Unterstandorte">
+        {node.totalQuantity}
+      </span>
+    </button>
+  </div>
+
+  {#if hasChildren && !collapsed}
+    <ul class="tree-children">
+      {#each node.children as child (child.location.id)}
+        <LocationTreeNode
+          node={child}
+          {selectedLocationId}
+          {collapsedIds}
+          depth={depth + 1}
+          {onSelect}
+          {onToggleCollapse} />
+      {/each}
+    </ul>
+  {/if}
+</li>
+
+<style>
+  .tree-item {
+    list-style: none;
+  }
+  .tree-row {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding-inline-start: calc(var(--depth, 0) * 0.9rem);
+    border-radius: var(--control-radius);
+  }
+  .tree-row.selected {
+    background: var(--inventory-tint-strong);
+  }
+  .chevron {
+    flex: none;
+    width: 1.5rem;
+    min-height: 1.75rem;
+    padding: 0;
+    border: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: transparent;
+  }
+  .chevron-spacer {
+    flex: none;
+    width: 1.5rem;
+  }
+  .node-btn {
+    flex: 1;
+    min-width: 0;
+    min-height: 1.85rem;
+    padding: 0.2rem 0.45rem;
+    border: 0;
+    background: transparent;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    text-align: start;
+    justify-content: flex-start;
+  }
+  .node-btn:hover {
+    background: var(--inventory-tint);
+  }
+  .node-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .node-count {
+    font-size: 0.8em;
+    opacity: 0.75;
+    padding: 0.05rem 0.4rem;
+    border-radius: 999px;
+    background: var(--inventory-tint);
+  }
+  .tree-children {
+    margin: 0;
+    padding: 0;
+  }
+</style>

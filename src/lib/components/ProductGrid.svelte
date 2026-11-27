@@ -1,0 +1,329 @@
+<script lang="ts">
+  import Boxes from '@lucide/svelte/icons/boxes';
+  import ExternalLink from '@lucide/svelte/icons/external-link';
+  import MapPin from '@lucide/svelte/icons/map-pin';
+  import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
+  import { formatLocationPath } from '../inventory';
+  import type { InventoryLabel, InventoryLocation, ProductSummary } from '../inventory';
+
+  let {
+    summaries,
+    locations,
+    labels,
+    photoUrls,
+    viewMode,
+    onOpenProduct
+  }: {
+    summaries: ProductSummary[];
+    locations: InventoryLocation[];
+    labels: InventoryLabel[];
+    photoUrls: Map<string, string>;
+    viewMode: 'cards' | 'table';
+    onOpenProduct: (productId: string) => void;
+  } = $props();
+
+  let labelMap = $derived(new Map(labels.map(l => [l.id, l])));
+
+  function locationSummary(summary: ProductSummary): string {
+    if (!summary.instances.length) return 'Kein Standort zugewiesen';
+    if (summary.instances.length === 1) {
+      return formatLocationPath(summary.instances[0].locationId, locations);
+    }
+    const locMap = new Map(locations.map(l => [l.id, l.name]));
+    return summary.instances
+      .map(inst => `${inst.locationId ? (locMap.get(inst.locationId) ?? 'Unbekannt') : 'Ohne Standort'} (${inst.quantity}×)`)
+      .join(', ');
+  }
+</script>
+
+{#if !summaries.length}
+  <div class="empty-state">
+    <Boxes size={28} aria-hidden="true" />
+    <p>Keine passenden Artikel gefunden.</p>
+  </div>
+{:else if viewMode === 'cards'}
+  <div class="card-grid">
+    {#each summaries as summary (summary.product.id)}
+      {@const thumb = summary.product.primaryPhotoId ? photoUrls.get(summary.product.primaryPhotoId) : undefined}
+      <article class="product-card">
+        <button type="button" class="card-trigger" onclick={() => onOpenProduct(summary.product.id)}>
+          <div class="thumb-wrap">
+            {#if thumb}
+              <img src={thumb} alt={summary.product.name} loading="lazy" />
+            {:else}
+              <div class="thumb-placeholder" aria-hidden="true">
+                <Boxes size={28} />
+              </div>
+            {/if}
+            <span class="qty-badge">{summary.totalQuantity}×</span>
+            {#if summary.hasDefect}
+              <span class="alert-badge" title="Defekt gemeldet"><TriangleAlert size={13} /> Defekt</span>
+            {/if}
+          </div>
+
+          <div class="card-body">
+            <h3>{summary.product.name}</h3>
+            {#if summary.product.manufacturer || summary.product.modelNumber}
+              <p class="subline">{[summary.product.manufacturer, summary.product.modelNumber].filter(Boolean).join(' · ')}</p>
+            {/if}
+            {#if summary.product.description}
+              <p class="description">{summary.product.description}</p>
+            {/if}
+            <p class="location-line">
+              <MapPin size={13} aria-hidden="true" />
+              <span>{locationSummary(summary)}</span>
+            </p>
+            <div class="meta-footer">
+              <div class="asset-chips">
+                {#each summary.instances.slice(0, 3) as inst (inst.id)}
+                  <span class="asset-chip">{inst.assetId || '—'}</span>
+                {/each}
+                {#if summary.instances.length > 3}
+                  <span class="asset-chip">+{summary.instances.length - 3}</span>
+                {/if}
+              </div>
+              <div class="label-dots">
+                {#each summary.product.labelIds as lid (lid)}
+                  {@const lbl = labelMap.get(lid)}
+                  {#if lbl}
+                    <span class="label-pill" style={`--lbl:${lbl.color}`}>{lbl.name}</span>
+                  {/if}
+                {/each}
+              </div>
+            </div>
+          </div>
+        </button>
+      </article>
+    {/each}
+  </div>
+{:else}
+  <div class="table-wrap">
+    <table class="inventory-table">
+      <thead>
+        <tr>
+          <th>Artikel</th>
+          <th>Asset-ID(s)</th>
+          <th>Menge</th>
+          <th>Standorte</th>
+          <th>Labels</th>
+          <th>Links</th>
+        </tr>
+      </thead>
+      <tbody>
+        {#each summaries as summary (summary.product.id)}
+          <tr class="clickable-row" onclick={() => onOpenProduct(summary.product.id)}>
+            <td>
+              <div class="table-title">
+                <strong>{summary.product.name}</strong>
+                {#if summary.product.description}
+                  <small>{summary.product.description}</small>
+                {/if}
+              </div>
+            </td>
+            <td>{summary.instances.map(i => i.assetId).filter(Boolean).join(', ') || '—'}</td>
+            <td><strong>{summary.totalQuantity}×</strong></td>
+            <td>{locationSummary(summary)}</td>
+            <td>
+              <div class="label-dots">
+                {#each summary.product.labelIds as lid (lid)}
+                  {@const lbl = labelMap.get(lid)}
+                  {#if lbl}
+                    <span class="label-pill" style={`--lbl:${lbl.color}`}>{lbl.name}</span>
+                  {/if}
+                {/each}
+              </div>
+            </td>
+            <td>
+              {#if summary.product.links.length}
+                <span class="link-count"><ExternalLink size={13} aria-hidden="true" /> {summary.product.links.length}</span>
+              {:else}
+                —
+              {/if}
+            </td>
+          </tr>
+        {/each}
+      </tbody>
+    </table>
+  </div>
+{/if}
+
+<style>
+  .empty-state {
+    border: 1px dashed var(--inventory-border);
+    border-radius: var(--control-radius);
+    padding: 3rem 1rem;
+    display: grid;
+    justify-items: center;
+    gap: var(--space-sm);
+    opacity: 0.75;
+  }
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 16.5rem), 1fr));
+    gap: var(--space-md);
+  }
+  .product-card {
+    border: 1px solid var(--inventory-divider);
+    border-radius: var(--control-radius);
+    overflow: hidden;
+    display: flex;
+  }
+  .card-trigger {
+    width: 100%;
+    border: 0;
+    padding: 0;
+    background: transparent;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    text-align: start;
+  }
+  .card-trigger:hover {
+    background: var(--inventory-tint);
+  }
+  .thumb-wrap {
+    position: relative;
+    height: 9.5rem;
+    background: color-mix(in srgb, currentColor 5%, transparent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border-bottom: 1px solid var(--inventory-divider);
+  }
+  .thumb-wrap img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    padding: 0.35rem;
+  }
+  .thumb-placeholder {
+    opacity: 0.3;
+  }
+  .qty-badge {
+    position: absolute;
+    top: 0.5rem;
+    inset-inline-end: 0.5rem;
+    background: var(--inventory-accent);
+    color: white;
+    font-size: 0.8em;
+    font-weight: 600;
+    padding: 0.15rem 0.45rem;
+    border-radius: 999px;
+  }
+  .alert-badge {
+    position: absolute;
+    top: 0.5rem;
+    inset-inline-start: 0.5rem;
+    background: #b91c1c;
+    color: white;
+    font-size: 0.75em;
+    font-weight: 600;
+    padding: 0.15rem 0.45rem;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+  }
+  .card-body {
+    padding: var(--space-md);
+    display: grid;
+    gap: 0.4rem;
+    align-content: start;
+    flex: 1;
+  }
+  h3 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .subline {
+    font-size: 0.82em;
+    opacity: 0.75;
+  }
+  .description {
+    font-size: 0.88em;
+    opacity: 0.85;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .location-line {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.3rem;
+    font-size: 0.83em;
+    opacity: 0.85;
+  }
+  .location-line :global(svg) {
+    flex: none;
+    margin-top: 0.15rem;
+  }
+  .meta-footer {
+    margin-top: auto;
+    padding-top: 0.35rem;
+    display: grid;
+    gap: 0.35rem;
+  }
+  .asset-chips,
+  .label-dots {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+  }
+  .asset-chip {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.75em;
+    padding: 0.05rem 0.35rem;
+    border: 1px solid var(--inventory-divider);
+    border-radius: 0.2rem;
+  }
+  .label-pill {
+    font-size: 0.75em;
+    padding: 0.08rem 0.45rem;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, var(--lbl) 55%, transparent);
+    background: color-mix(in srgb, var(--lbl) 18%, transparent);
+  }
+  .table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--inventory-divider);
+    border-radius: var(--control-radius);
+  }
+  .inventory-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .inventory-table th,
+  .inventory-table td {
+    text-align: start;
+    padding: var(--space-sm);
+    border-bottom: 1px solid var(--inventory-divider);
+    vertical-align: top;
+  }
+  .inventory-table thead {
+    background: var(--inventory-tint);
+  }
+  .clickable-row {
+    cursor: pointer;
+  }
+  .clickable-row:hover {
+    background: var(--inventory-tint);
+  }
+  .table-title {
+    display: grid;
+    gap: 0.15rem;
+  }
+  .table-title small {
+    opacity: 0.75;
+  }
+  .link-count {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+</style>

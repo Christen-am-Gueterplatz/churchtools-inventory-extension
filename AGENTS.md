@@ -20,8 +20,17 @@ Guidelines and technical findings for working in `churchtools-inventory-extensio
 ## Architecture
 
 - `src/routes/+layout.ts`: `ssr = false`, `prerender = true`, `trailingSlash = 'always'`.
-- `src/routes/+page.svelte`: Entry page rendered inside `#cagt-inventar-root`.
-- `src/lib/churchtools.ts`: ChurchTools API client and error handling.
+- `src/routes/+page.svelte`: Page coordinator that loads inventory categories, permissions, locations, labels, products, instances, and lazy-loaded media from ChurchTools and delegates rendering to `src/lib/components/`:
+  - `LocationTree.svelte` & `LocationTreeNode.svelte` — recursive location hierarchy sidebar with aggregated counts
+  - `InventoryFilters.svelte` — search, status filter, label chips, view toggle, and CSV/JSON export
+  - `ProductGrid.svelte` — card grid and table view of products with aggregated quantities and locations
+  - `ProductDetailModal.svelte` — product details, links, downloadable documents, and location instances (with `#/asset/<assetId>` deep-link copy)
+  - `ProductEditorModal.svelte`, `InstanceEditorModal.svelte`, `LocationManagerModal.svelte`, `LabelManagerModal.svelte` — CRUD modals
+  - `ModalDialog.svelte` — accessible shared modal container
+- `src/lib/inventory.ts`: Pure inventory domain types, recursive location tree builder, search/filter engine, asset ID generator, deep-link parser, chunking helpers, and CSV exporter.
+- `src/lib/permissions.ts`: ChurchTools custom module category permission helpers.
+- `src/lib/media.ts`: Browser-side image compression, FileReader helpers, and file downloads.
+- `src/lib/churchtools.ts`: ChurchTools API client, KV-store record parsers, and chunked photo/document persistence (`locations`, `labels`, `products`, `instances`, `files`, `photo-chunks`, `file-chunks`).
 
 ## ChurchTools Platform Findings
 
