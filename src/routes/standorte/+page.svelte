@@ -165,7 +165,7 @@
         <li>
           <div class="item-main">
             <span class="loc-icon-badge"><LocationIcon icon={loc.icon} size={16} /></span>
-            <a href={resolve('/standort/[locationId]', { locationId: loc.id })}>
+            <a href={resolve('/standort/[locationId]', { locationId: loc.assetId || loc.id })}>
               <strong>{formatLocationPath(loc.id, inventoryStore.locations)}</strong>
             </a>
             {#if loc.assetId}<code>{loc.assetId}</code>{/if}

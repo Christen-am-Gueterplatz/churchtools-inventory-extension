@@ -1,5 +1,4 @@
 <script lang="ts">
-  import FileText from '@lucide/svelte/icons/file-text';
   import Plus from '@lucide/svelte/icons/plus';
   import Save from '@lucide/svelte/icons/save';
   import Trash2 from '@lucide/svelte/icons/trash-2';
@@ -373,7 +372,7 @@
             <select bind:value={placement.locationId}>
               <option value={null}>Ohne Standort</option>
               {#each sortedLocations as loc (loc.id)}
-                <option value={loc.id}>{formatLocationPath(loc.id, locations)}</option>
+                <option value={loc.id}>{formatLocationPath(loc.id, locations)}{loc.assetId ? ` · ${loc.assetId}` : ''}</option>
               {/each}
             </select>
           </label>
@@ -391,25 +390,14 @@
             <Trash2 size={14} aria-hidden="true" />
           </button>
         </div>
-        <details class="alloc-details">
-          <summary>
-            <span><FileText size={14} aria-hidden="true" /> Seriennummer und Notizen</span>
-            {#if placement.variant || placement.serialNumber || placement.statusNote}
-              <small>Einträge vorhanden</small>
-            {/if}
-          </summary>
-          <div class="cols">
-            <label>Ausführung / Standort-Notiz
-              <textarea rows="2" bind:value={placement.variant} placeholder="z. B. Deckenmontage, im Koffer …"></textarea>
-            </label>
-            <label>Seriennummer
-              <input type="text" bind:value={placement.serialNumber} placeholder="optional" />
-            </label>
-            <label>Status-Hinweis
-              <textarea rows="2" bind:value={placement.statusNote} placeholder="z. B. Fehlerbeschreibung"></textarea>
-            </label>
-          </div>
-        </details>
+        <div class="cols alloc-notes">
+          <label>Ausführung / Standort-Notiz
+            <textarea rows="2" bind:value={placement.variant} placeholder="z. B. Deckenmontage, im Koffer …"></textarea>
+          </label>
+          <label>Status-Hinweis
+            <textarea rows="2" bind:value={placement.statusNote} placeholder="z. B. Fehlerbeschreibung"></textarea>
+          </label>
+        </div>
       </div>
     {/each}
   </fieldset>
@@ -492,28 +480,10 @@
     gap: var(--space-sm);
     align-items: end;
   }
-  .alloc-details {
-    border-top: 1px solid var(--inventory-divider);
-  }
-  .alloc-details summary {
-    padding: var(--space-sm) 0 var(--space-xs);
-    cursor: pointer;
-    color: var(--inventory-accent);
-  }
-  .alloc-details summary span {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-xs);
-  }
-  .alloc-details summary small {
-    margin-inline-start: var(--space-sm);
-    color: CanvasText;
-  }
-  .alloc-details[open] .cols {
-    padding-top: var(--space-sm);
+  .alloc-notes {
     align-items: start;
   }
-  .alloc-details textarea {
+  .alloc-notes textarea {
     resize: vertical;
   }
   .alloc-warning {

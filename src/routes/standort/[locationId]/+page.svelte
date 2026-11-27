@@ -55,7 +55,7 @@
     <a href={resolve('/')} class="btn"><ArrowLeft size={15} aria-hidden="true" /> Übersicht</a>
     {#if parent}
       <span aria-hidden="true">/</span>
-      <a href={resolve('/standort/[locationId]', { locationId: parent.id })}>{parent.name}</a>
+      <a href={resolve('/standort/[locationId]', { locationId: parent.assetId || parent.id })}>{parent.name}</a>
     {/if}
     {#if location}
       <span aria-hidden="true">/</span>

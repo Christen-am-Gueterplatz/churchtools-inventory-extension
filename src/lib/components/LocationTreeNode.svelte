@@ -58,7 +58,7 @@
         {node.totalQuantity}
       </span>
     </button>
-    <a class="btn detail-link" href={resolve('/standort/[locationId]', { locationId: node.location.id })}
+    <a class="btn detail-link" href={resolve('/standort/[locationId]', { locationId: node.location.assetId || node.location.id })}
       aria-label={`Standort ${node.location.name} öffnen`} title="Standort öffnen">
       <ArrowUpRight size={14} aria-hidden="true" />
     </a>

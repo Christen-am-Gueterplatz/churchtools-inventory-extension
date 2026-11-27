@@ -48,7 +48,7 @@
       <span class="summary-quantity">{child.totalQuantity} Stück</span>
     </summary>
     <div class="panel-body">
-      <a class="btn location-link" href={resolve('/standort/[locationId]', { locationId: child.location.id })}>
+      <a class="btn location-link" href={resolve('/standort/[locationId]', { locationId: child.location.assetId || child.location.id })}>
         Standort öffnen <ArrowUpRight size={14} aria-hidden="true" />
       </a>
       <LocationContents node={child} {filters} />
