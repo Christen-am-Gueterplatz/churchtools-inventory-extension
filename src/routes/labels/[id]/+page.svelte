@@ -100,7 +100,7 @@
     canCreateProduct={inventoryStore.canEditCore}
     canManageLabels={false}
     showPrintAction={false}
-    onExportCsv={() => inventoryStore.exportCsv()}
+    onExportCsv={() => inventoryStore.exportCsv(summaries.map(item => item.asset))}
     onExportJson={() => inventoryStore.exportJson()} />
 
   <section class="panel" aria-labelledby="label-contents-title">

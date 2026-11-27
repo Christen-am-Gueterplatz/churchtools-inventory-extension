@@ -16,7 +16,7 @@
   import LocationContents from '../../../lib/components/LocationContents.svelte';
   import LocationIcon from '../../../lib/components/LocationIcon.svelte';
   import { downloadAssetLabel } from '../../../lib/asset-labels';
-  import { buildLocationTree } from '../../../lib/inventory';
+  import { buildLocationTree, filterInventoryAssets } from '../../../lib/inventory';
   import { inventoryStore } from '../../../lib/store.svelte';
   import { formatPageTitle } from '../../../lib/title';
 
@@ -143,7 +143,15 @@
       canManageLabels={inventoryStore.canManageLabels}
       locationId={tree.location.id}
       showPrintAction={false}
-      onExportCsv={() => inventoryStore.exportCsv()}
+      onExportCsv={() => {
+        const filtered = filterInventoryAssets(
+          inventoryStore.assets,
+          inventoryStore.locations,
+          inventoryStore.labels,
+          { query, locationId: tree.location.id, includeSubLocations: true, labelId: selectedLabelId, status: selectedStatus }
+        );
+        inventoryStore.exportCsv(filtered.map(item => item.asset));
+      }}
       onExportJson={() => inventoryStore.exportJson()} />
 
     <section class="panel" aria-labelledby="contents-title">

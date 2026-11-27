@@ -421,8 +421,8 @@ class InventoryStore {
     return Boolean(result);
   }
 
-  exportCsv(): void {
-    const csv = exportInventoryCsv(this.assets, this.locations, this.labels);
+  exportCsv(assets: Asset[] = this.assets): void {
+    const csv = exportInventoryCsv(assets, this.locations, this.labels);
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
     triggerDownload(url, `technikinventar-${new Date().toISOString().slice(0, 10)}.csv`);
     setTimeout(() => URL.revokeObjectURL(url), 1000);
