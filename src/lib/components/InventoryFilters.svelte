@@ -91,6 +91,34 @@
   }
 </script>
 
+<div class="toolbar-actions" role="group" aria-label="Inventaraktionen">
+  <details class="export-group" bind:this={exportMenu}
+    onfocusout={(event) => {
+      if (!exportMenu.contains(event.relatedTarget as Node | null)) closeExports();
+    }}>
+    <summary bind:this={exportTrigger} onkeydown={handleExportKey}>
+      <Download size={16} aria-hidden="true" /> Exportieren <ChevronDown size={14} aria-hidden="true" />
+    </summary>
+    <div class="export-options">
+      <button type="button" onkeydown={handleExportKey} onclick={() => runExport(onExportCsv)}>
+        <FileSpreadsheet size={16} aria-hidden="true" /> CSV-Tabelle
+      </button>
+      <button type="button" onkeydown={handleExportKey} onclick={() => runExport(onExportJson)}>
+        <FileJson size={16} aria-hidden="true" /> JSON-Datei
+      </button>
+    </div>
+  </details>
+  {#if showPrintAction}
+    <a href={resolve('/etiketten')} class="btn"><Printer size={16} aria-hidden="true" /> Etiketten drucken</a>
+  {/if}
+
+  {#if canCreateProduct}
+    <a href={locationId ? resolve(`/asset/neu?standort=${encodeURIComponent(locationId)}`) : resolve('/asset/neu')} class="btn primary">
+      <Plus size={16} aria-hidden="true" /> Neues Asset
+    </a>
+  {/if}
+</div>
+
 <section class="toolbar" class:filtersExpanded aria-label="Suche und Filter">
   <div class="search-row">
     <label class="search-box">
@@ -169,36 +197,8 @@
       </button>
     </div>
 
-  </div>
-
-  <div class="toolbar-actions">
     {#if hasActiveFilters}
       <button type="button" onclick={resetFilters}><RotateCcw size={16} aria-hidden="true" /> Filter zurücksetzen</button>
-    {/if}
-    <details class="export-group" bind:this={exportMenu}
-      onfocusout={(event) => {
-        if (!exportMenu.contains(event.relatedTarget as Node | null)) closeExports();
-      }}>
-      <summary bind:this={exportTrigger} onkeydown={handleExportKey}>
-        <Download size={16} aria-hidden="true" /> Exportieren <ChevronDown size={14} aria-hidden="true" />
-      </summary>
-      <div class="export-options">
-        <button type="button" onkeydown={handleExportKey} onclick={() => runExport(onExportCsv)}>
-          <FileSpreadsheet size={16} aria-hidden="true" /> CSV-Tabelle
-        </button>
-        <button type="button" onkeydown={handleExportKey} onclick={() => runExport(onExportJson)}>
-          <FileJson size={16} aria-hidden="true" /> JSON-Datei
-        </button>
-      </div>
-    </details>
-    {#if showPrintAction}
-      <a href={resolve('/etiketten')} class="btn"><Printer size={16} aria-hidden="true" /> Etiketten drucken</a>
-    {/if}
-
-    {#if canCreateProduct}
-      <a href={locationId ? resolve(`/asset/neu?standort=${encodeURIComponent(locationId)}`) : resolve('/asset/neu')} class="btn primary">
-        <Plus size={16} aria-hidden="true" /> Neues Asset
-      </a>
     {/if}
   </div>
 
@@ -366,7 +366,7 @@
     position: absolute;
     z-index: 2;
     inset-block-start: calc(100% + var(--space-xs));
-    inset-inline-start: 0;
+    inset-inline-end: 0;
     display: grid;
     min-width: max-content;
     padding: var(--space-xs);
@@ -436,6 +436,10 @@
     }
     .toolbar-actions {
       justify-content: flex-start;
+    }
+    .export-options {
+      inset-inline-start: 0;
+      inset-inline-end: auto;
     }
     .chip {
       min-height: 2.5rem;
