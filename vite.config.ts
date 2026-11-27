@@ -6,7 +6,7 @@ import metadata from './package.json' with { type: 'json' };
 export default defineConfig({
   plugins: [
     sveltekit({
-      adapter: adapter({ pages: 'dist', assets: 'dist' }),
+      adapter: adapter({ pages: 'dist', assets: 'dist', fallback: 'index.html' }),
       paths: { base: `/ccm/${metadata.churchtools.shorty}`, relative: false }
     })
   ]

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { resolve } from '$app/paths';
   import Boxes from '@lucide/svelte/icons/boxes';
   import ExternalLink from '@lucide/svelte/icons/external-link';
   import MapPin from '@lucide/svelte/icons/map-pin';
@@ -11,15 +12,13 @@
     locations,
     labels,
     photoUrls,
-    viewMode,
-    onOpenProduct
+    viewMode
   }: {
     summaries: ProductSummary[];
     locations: InventoryLocation[];
     labels: InventoryLabel[];
     photoUrls: Map<string, string>;
     viewMode: 'cards' | 'table';
-    onOpenProduct: (productId: string) => void;
   } = $props();
 
   let labelMap = $derived(new Map(labels.map(l => [l.id, l])));
@@ -46,7 +45,7 @@
     {#each summaries as summary (summary.product.id)}
       {@const thumb = summary.product.primaryPhotoId ? photoUrls.get(summary.product.primaryPhotoId) : undefined}
       <article class="product-card">
-        <button type="button" class="card-trigger" onclick={() => onOpenProduct(summary.product.id)}>
+        <a href={resolve('/artikel/[id]', { id: summary.product.id })} class="card-link">
           <div class="thumb-wrap">
             {#if thumb}
               <img src={thumb} alt={summary.product.name} loading="lazy" />
@@ -92,7 +91,7 @@
               </div>
             </div>
           </div>
-        </button>
+        </a>
       </article>
     {/each}
   </div>
@@ -111,14 +110,14 @@
       </thead>
       <tbody>
         {#each summaries as summary (summary.product.id)}
-          <tr class="clickable-row" onclick={() => onOpenProduct(summary.product.id)}>
+          <tr>
             <td>
-              <div class="table-title">
+              <a href={resolve('/artikel/[id]', { id: summary.product.id })} class="row-link">
                 <strong>{summary.product.name}</strong>
                 {#if summary.product.description}
                   <small>{summary.product.description}</small>
                 {/if}
-              </div>
+              </a>
             </td>
             <td>{summary.instances.map(i => i.assetId).filter(Boolean).join(', ') || '—'}</td>
             <td><strong>{summary.totalQuantity}×</strong></td>
@@ -168,18 +167,15 @@
     overflow: hidden;
     display: flex;
   }
-  .card-trigger {
+  .card-link {
     width: 100%;
-    border: 0;
-    padding: 0;
-    background: transparent;
+    color: inherit;
+    text-decoration: none;
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    justify-content: flex-start;
-    text-align: start;
   }
-  .card-trigger:hover {
+  .card-link:hover {
     background: var(--inventory-tint);
   }
   .thumb-wrap {
@@ -216,7 +212,7 @@
     position: absolute;
     top: 0.5rem;
     inset-inline-start: 0.5rem;
-    background: #b91c1c;
+    background: var(--inventory-danger);
     color: white;
     font-size: 0.75em;
     font-weight: 600;
@@ -308,17 +304,19 @@
   .inventory-table thead {
     background: var(--inventory-tint);
   }
-  .clickable-row {
-    cursor: pointer;
-  }
-  .clickable-row:hover {
+  .inventory-table tbody tr:hover {
     background: var(--inventory-tint);
   }
-  .table-title {
+  .row-link {
     display: grid;
     gap: 0.15rem;
+    color: inherit;
+    text-decoration: none;
   }
-  .table-title small {
+  .row-link:hover strong {
+    color: var(--inventory-accent);
+  }
+  .row-link small {
     opacity: 0.75;
   }
   .link-count {

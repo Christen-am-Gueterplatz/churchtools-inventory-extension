@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { resolve } from '$app/paths';
   import Download from '@lucide/svelte/icons/download';
   import LayoutGrid from '@lucide/svelte/icons/layout-grid';
   import Plus from '@lucide/svelte/icons/plus';
@@ -16,8 +17,6 @@
     labels,
     canCreateProduct,
     canManageLabels,
-    onCreateProduct,
-    onManageLabels,
     onExportCsv,
     onExportJson
   }: {
@@ -28,8 +27,6 @@
     labels: InventoryLabel[];
     canCreateProduct: boolean;
     canManageLabels: boolean;
-    onCreateProduct: () => void;
-    onManageLabels: () => void;
     onExportCsv: () => void;
     onExportJson: () => void;
   } = $props();
@@ -82,9 +79,9 @@
     </div>
 
     {#if canCreateProduct}
-      <button type="button" class="primary" onclick={onCreateProduct}>
+      <a href={resolve('/artikel/neu')} class="btn primary">
         <Plus size={16} aria-hidden="true" /> Neuer Artikel
-      </button>
+      </a>
     {/if}
   </div>
 
@@ -108,7 +105,7 @@
       </button>
     {/each}
     {#if canManageLabels}
-      <button type="button" class="chip manage-btn" onclick={onManageLabels}>Labels verwalten</button>
+      <a href={resolve('/labels')} class="btn chip manage-btn">Labels verwalten</a>
     {/if}
   </div>
 </section>

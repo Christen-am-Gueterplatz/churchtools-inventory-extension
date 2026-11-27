@@ -1,0 +1,265 @@
+<script lang="ts">
+  import { onMount } from 'svelte';
+  import type { Snippet } from 'svelte';
+  import { goto } from '$app/navigation';
+  import { resolve } from '$app/paths';
+  import Boxes from '@lucide/svelte/icons/boxes';
+  import Check from '@lucide/svelte/icons/check';
+  import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
+  import { parseDeepLink } from '../lib/inventory';
+  import { inventoryStore } from '../lib/store.svelte';
+
+  let { children }: { children: Snippet } = $props();
+
+  function redirectLegacyDeepLink() {
+    const target = parseDeepLink(window.location.hash, window.location.search);
+    if (target.assetId) {
+      void goto(resolve('/asset/[assetId]', { assetId: target.assetId }), { replaceState: true });
+    } else if (target.productId) {
+      void goto(resolve('/artikel/[id]', { id: target.productId }), { replaceState: true });
+    } else if (target.locationId) {
+      inventoryStore.selectedLocationId = target.locationId;
+      void goto(resolve('/'), { replaceState: true });
+    }
+  }
+
+  onMount(() => {
+    void inventoryStore.init().then(() => {
+      redirectLegacyDeepLink();
+    });
+    const onHashChange = () => redirectLegacyDeepLink();
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  });
+</script>
+
+<svelte:head><title>Inventar</title></svelte:head>
+
+<section class="inventory-ui" aria-labelledby="inventory-title">
+  <header class="page-heading">
+    <div>
+      <h1 id="inventory-title">
+        <a href={resolve('/')} class="brand-link">
+          <Boxes size={23} aria-hidden="true" />
+          <span>Technikinventar</span>
+        </a>
+      </h1>
+      <p>Verwaltung von Geräten, Standorten, Stückzahlen und Dokumentationen bei Christen am Güterplatz.</p>
+    </div>
+    {#if inventoryStore.loaded && inventoryStore.canView}
+      <div class="stats-pill" aria-label="Bestandsübersicht">
+        <span><strong>{inventoryStore.products.length}</strong> Artikel</span>
+        <span>·</span>
+        <span><strong>{inventoryStore.totalQuantity}</strong> Stück gesamt</span>
+        <span>·</span>
+        <span><strong>{inventoryStore.locations.length}</strong> Standorte</span>
+      </div>
+    {/if}
+  </header>
+
+  {#if inventoryStore.error}
+    <p class="notice error" role="alert">
+      <TriangleAlert size={18} aria-hidden="true" />
+      <span>{inventoryStore.error}</span>
+    </p>
+  {/if}
+  {#if inventoryStore.message}
+    <p class="notice" role="status">
+      <Check size={18} aria-hidden="true" />
+      <span>{inventoryStore.message}</span>
+    </p>
+  {/if}
+
+  {#if inventoryStore.busy}
+    <p class="notice" role="status">Inventar wird aus ChurchTools geladen …</p>
+  {:else if !inventoryStore.canView}
+    <p class="notice error" role="alert">
+      <TriangleAlert size={18} aria-hidden="true" />
+      <span>Dir fehlen aktuell die Leserechte für das Modul „Inventar“.</span>
+    </p>
+  {:else}
+    {@render children()}
+  {/if}
+</section>
+
+<style>
+  .inventory-ui {
+    --inventory-accent: #0069a8;
+    --inventory-danger: #b91c1c;
+    --inventory-border: color-mix(in srgb, currentColor 24%, transparent);
+    --inventory-divider: color-mix(in srgb, currentColor 14%, transparent);
+    --inventory-tint: color-mix(in srgb, #55759b 9%, transparent);
+    --inventory-tint-strong: color-mix(in srgb, #0069a8 16%, transparent);
+    --space-xs: 0.25rem;
+    --space-sm: 0.5rem;
+    --space-md: 0.75rem;
+    --space-lg: 1rem;
+    --space-xl: 1.5rem;
+    --control-height: 2.25rem;
+    --control-radius: 0.35rem;
+    display: grid;
+    gap: var(--space-lg);
+    max-width: 82rem;
+    margin-inline: auto;
+    padding: var(--space-xl) clamp(var(--space-lg), 3vw, 2rem);
+  }
+  .page-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--space-sm) var(--space-lg);
+  }
+  h1 {
+    margin: 0 0 var(--space-xs);
+    font-size: 1.5rem;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .brand-link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-sm);
+    color: inherit;
+    text-decoration: none;
+  }
+  .brand-link:hover {
+    color: var(--inventory-accent);
+  }
+  p {
+    margin: 0;
+  }
+  .stats-pill {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+    padding: var(--space-xs) var(--space-md);
+    border: 1px solid var(--inventory-divider);
+    border-radius: 999px;
+    background: var(--inventory-tint);
+    font-size: 0.9em;
+  }
+  .notice {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    padding: var(--space-md) var(--space-lg);
+    border: 1px solid var(--inventory-divider);
+    border-radius: var(--control-radius);
+    background: var(--inventory-tint);
+  }
+  .notice.error {
+    border-color: color-mix(in srgb, var(--inventory-danger) 40%, transparent);
+    background: color-mix(in srgb, #c9434c 10%, transparent);
+  }
+  .inventory-ui :global(.panel) {
+    border: 1px solid var(--inventory-divider);
+    border-radius: var(--control-radius);
+    background: transparent;
+    overflow: hidden;
+  }
+  .inventory-ui :global(.panel-titlebar) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-sm);
+    padding: var(--space-md) var(--space-lg);
+    border-bottom: 1px solid var(--inventory-divider);
+    background: var(--inventory-tint);
+  }
+  .inventory-ui :global(.panel-body) {
+    padding: var(--space-lg);
+    display: grid;
+    gap: var(--space-lg);
+  }
+  .inventory-ui :global(.breadcrumb-bar) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-sm);
+  }
+  .inventory-ui :global(.breadcrumbs) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 0.92em;
+  }
+  .inventory-ui :global(.breadcrumbs a) {
+    color: var(--inventory-accent);
+    text-decoration: none;
+  }
+  .inventory-ui :global(.breadcrumbs a:hover) {
+    text-decoration: underline;
+  }
+  .inventory-ui :global(select),
+  .inventory-ui :global(button),
+  .inventory-ui :global(a.btn) {
+    box-sizing: border-box;
+    max-width: 100%;
+    min-height: var(--control-height);
+    padding: var(--space-xs) 0.7rem;
+    font: inherit;
+    font-weight: 400;
+    color: inherit;
+    background: transparent;
+    border: 1px solid var(--inventory-border);
+    border-radius: var(--control-radius);
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-xs);
+    cursor: pointer;
+  }
+  .inventory-ui :global(button:hover:enabled),
+  .inventory-ui :global(a.btn:hover) {
+    background: var(--inventory-tint);
+  }
+  .inventory-ui :global(button:disabled) {
+    cursor: default;
+    opacity: 0.5;
+  }
+  .inventory-ui :global(button.primary),
+  .inventory-ui :global(a.btn.primary) {
+    background: var(--inventory-accent);
+    color: white;
+    border-color: var(--inventory-accent);
+  }
+  .inventory-ui :global(button.primary:hover:enabled),
+  .inventory-ui :global(a.btn.primary:hover) {
+    background: #005588;
+  }
+  .inventory-ui :global(button.danger) {
+    background: var(--inventory-danger);
+    color: white;
+    border-color: var(--inventory-danger);
+  }
+  .inventory-ui :global(button.danger:hover:enabled) {
+    background: #991b1b;
+  }
+  .inventory-ui :global(input[type='text']),
+  .inventory-ui :global(input[type='url']),
+  .inventory-ui :global(input[type='number']),
+  .inventory-ui :global(textarea) {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 0.45rem 0.6rem;
+    font: inherit;
+    font-weight: 400;
+    color: inherit;
+    background: transparent;
+    border: 1px solid var(--inventory-border);
+    border-radius: var(--control-radius);
+  }
+  .inventory-ui :global(option) {
+    color: CanvasText;
+    background: Canvas;
+  }
+  .inventory-ui :global(:is(select, input, textarea, button, a):focus-visible) {
+    outline: 2px solid var(--inventory-accent);
+    outline-offset: 2px;
+  }
+</style>

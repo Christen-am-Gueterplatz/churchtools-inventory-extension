@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { resolve } from '$app/paths';
   import { SvelteSet } from 'svelte/reactivity';
   import FolderTree from '@lucide/svelte/icons/folder-tree';
   import Layers from '@lucide/svelte/icons/layers';
@@ -11,15 +12,13 @@
     totalQuantity,
     selectedLocationId,
     canManageLocations,
-    onSelect,
-    onManageLocations
+    onSelect
   }: {
     tree: TreeNode[];
     totalQuantity: number;
     selectedLocationId: string | null;
     canManageLocations: boolean;
     onSelect: (id: string | null) => void;
-    onManageLocations: () => void;
   } = $props();
 
   const collapsedIds = new SvelteSet<string>();
@@ -34,10 +33,10 @@
   <div class="panel-header">
     <h2 id="locations-heading"><FolderTree size={17} aria-hidden="true" /> Standorte</h2>
     {#if canManageLocations}
-      <button type="button" class="icon-btn" title="Standorte verwalten" onclick={onManageLocations}>
+      <a href={resolve('/standorte')} class="btn icon-btn" title="Standorte verwalten">
         <Settings2 size={15} aria-hidden="true" />
         <span>Verwalten</span>
-      </button>
+      </a>
     {/if}
   </div>
 
