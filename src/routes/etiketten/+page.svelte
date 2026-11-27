@@ -1,4 +1,5 @@
 <script lang="ts">
+  import LocationIcon from '../../lib/components/LocationIcon.svelte';
   import LocationPath from '../../lib/components/LocationPath.svelte';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
@@ -9,14 +10,12 @@
   import Download from '@lucide/svelte/icons/download';
   import Eraser from '@lucide/svelte/icons/eraser';
   import Layers from '@lucide/svelte/icons/layers';
-  import MapPinOff from '@lucide/svelte/icons/map-pin-off';
   import Package from '@lucide/svelte/icons/package';
   import MapPin from '@lucide/svelte/icons/map-pin';
   import ListChecks from '@lucide/svelte/icons/list-checks';
   import Printer from '@lucide/svelte/icons/printer';
   import EyeOff from '@lucide/svelte/icons/eye-off';
   import Filter from '@lucide/svelte/icons/filter';
-  import Info from '@lucide/svelte/icons/info';
   import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
   import Search from '@lucide/svelte/icons/search';
   import Settings2 from '@lucide/svelte/icons/settings-2';
@@ -53,11 +52,12 @@
   let locationCopies = $state<Record<string, number>>({});
   let busy = $state(false);
   let error = $state('');
+  let sheetHeading: HTMLHeadingElement;
   let scope = $derived(page.url.searchParams.get('artikel'));
   let locationId = $state(page.url.searchParams.get('standort') ?? '');
   let labelId = $state(page.url.searchParams.get('label') ?? '');
   let status = $state(readStatus(page.url.searchParams.get('status')));
-  let entryType = $state<'all' | 'assets' | 'locations'>('all');
+  let entryType = $state<'all' | 'assets' | 'locations'>(page.url.searchParams.has('label') ? 'assets' : 'all');
   let selectedOnly = $state(false);
   let clearedDefaults = $state(false);
   let hasListFilters = $derived(Boolean(query.trim() || locationId || labelId || status !== 'all' || entryType !== 'all' || selectedOnly));
@@ -79,6 +79,12 @@
     asset,
     copies: overrides[asset.id] ?? (clearedDefaults || (scope && scope !== asset.id) ? 0 : initialQuantities.get(asset.id) ?? 0)
   })));
+  let initialLocationIds = $derived.by(() => {
+    const initialLocationId = page.url.searchParams.get('standort');
+    return initialLocationId ? collectLocationSubtreeIds(initialLocationId, inventoryStore.locations) : null;
+  });
+  let includeLocationsByDefault = $derived(!scope && !page.url.searchParams.get('label')
+    && !page.url.searchParams.get('suche')?.trim() && readStatus(page.url.searchParams.get('status')) === 'all');
   let locationOptions = $derived(inventoryStore.locations
     .map(location => ({ location, path: formatLocationPath(location.id, inventoryStore.locations) }))
     .sort((a, b) => a.path.localeCompare(b.path, 'de')));
@@ -86,9 +92,12 @@
     .filter(({ location }) => location.assetId.trim())
     .map(({ location, path }) => ({
       locationId: location.id,
+      icon: location.icon,
       asset: { id: location.assetId, name: location.name },
       path,
-      copies: locationCopies[location.id] ?? 0
+      copies: locationCopies[location.id] ?? Number(
+        !clearedDefaults && includeLocationsByDefault && (!initialLocationIds || initialLocationIds.has(location.id))
+      )
     })));
   let entries = $derived([...assetEntries, ...locationEntries]
     .sort((a, b) => byAssetId.compare(a.asset.id, b.asset.id)));
@@ -101,7 +110,7 @@
     .filter(({ asset, copies }) => matchingQuantities.has(asset.id) && (!selectedOnly || copies > 0))
     .sort((a, b) => Number(b.asset.id === scope) - Number(a.asset.id === scope) || byAssetId.compare(a.asset.id, b.asset.id)));
   let visibleLocations = $derived.by(() => {
-    if (entryType === 'assets' || (entryType === 'all' && (labelId || status !== 'all'))) return [];
+    if (entryType === 'assets') return [];
     const search = query.trim().toLowerCase();
     const allowedLocations = locationId ? collectLocationSubtreeIds(locationId, inventoryStore.locations) : null;
     return locationEntries.filter(entry =>
@@ -111,12 +120,9 @@
         entry.path.replaceAll(' → ', ' › ').toLowerCase().includes(search))
     );
   });
-  let allVisibleLocationsSelected = $derived(visibleLocations.length > 0 && visibleLocations.every(({ copies }) => copies > 0));
   let visibleCount = $derived(visibleEntries.length + visibleLocations.length);
-  let hiddenSelectedCount = $derived(
-    entries.filter(({ copies }) => copies > 0).length -
-    [...visibleEntries, ...visibleLocations].filter(({ copies }) => copies > 0).length
-  );
+  let visibleSelectedCount = $derived([...visibleEntries, ...visibleLocations].filter(({ copies }) => copies > 0).length);
+  let hiddenSelectedCount = $derived(entries.filter(({ copies }) => copies > 0).length - visibleSelectedCount);
   let count = $derived(entries.reduce((total, { copies }) => total + copies, 0));
   let sheets = $derived(count && Math.ceil((count + options.firstSlot - 1) / perSheet));
   let valid = $derived(
@@ -138,23 +144,26 @@
   let previewPage = $derived(Math.max(0, Math.min(previewIndex, sheets - 1)));
   let preview = $derived(valid && count ? createSheetPreview(entries, { ...options }, previewPage) : null);
 
-  function setVisibleAssets(mode: 'stock' | 'one' | 'none') {
+  function setVisibleCopies(mode: 'stock' | 'one' | 'none') {
+    const copies = Number(mode !== 'none');
     for (const { asset } of visibleEntries) {
-      overrides[asset.id] = mode === 'stock' ? matchingQuantities.get(asset.id) ?? 0 : Number(mode === 'one');
+      overrides[asset.id] = mode === 'stock' ? matchingQuantities.get(asset.id) ?? 0 : copies;
     }
-  }
-
-  function toggleVisibleLocations() {
-    const copies = Number(!allVisibleLocationsSelected);
     for (const { locationId } of visibleLocations) locationCopies[locationId] = copies;
   }
 
-  function selectOnlyVisible() {
-    const nextAssets = Object.fromEntries(visibleEntries.map(({ asset }) => [asset.id, 1]));
-    const nextLocations = Object.fromEntries(visibleLocations.map(({ locationId }) => [locationId, 1]));
+  function keepVisibleSelection() {
+    const nextAssets = Object.fromEntries(visibleEntries.map(({ asset, copies }) => [asset.id, copies]));
+    const nextLocations = Object.fromEntries(visibleLocations.map(({ locationId, copies }) => [locationId, copies]));
     clearedDefaults = true;
     overrides = nextAssets;
     locationCopies = nextLocations;
+  }
+
+  function clearSelection() {
+    clearedDefaults = true;
+    overrides = {};
+    locationCopies = {};
   }
 
   async function exportSheet() {
@@ -206,7 +215,7 @@
             </select>
           </label>
           <label>
-            <span class="field-label"><MapPin size={15} aria-hidden="true" /> Standort</span>
+            <span class="field-label"><MapPin size={15} aria-hidden="true" /> Standort inkl. Unterstandorte</span>
             <select bind:value={locationId}>
               <option value="">Alle Standorte</option>
               {#each locationOptions as { location, path } (location.id)}
@@ -234,7 +243,7 @@
           </label>
         </div>
         <div class="action-row">
-          <label class="guides selected-only"><input type="checkbox" bind:checked={selectedOnly} /> Nur meine Druckauswahl anzeigen</label>
+          <label class="guides selected-only"><input type="checkbox" bind:checked={selectedOnly} /> Nur zum Druck ausgewählte anzeigen</label>
           {#if hasListFilters}
             <button type="button" onclick={() => {
               query = '';
@@ -250,76 +259,78 @@
       <div class="selection-controls">
         <div class="selection-summary" aria-live="polite">
           <h3 class="section-heading"><ListChecks size={16} aria-hidden="true" /> Druckauswahl</h3>
-          <span class="results-count">{visibleCount} Treffer</span>
+          <span class="results-count">{visibleCount} Treffer · {count} Etiketten</span>
+          <button type="button" class="preview-jump" onclick={() => sheetHeading.focus()}>
+            <FileText size={16} aria-hidden="true" /> Zur Bogenvorschau
+          </button>
+        </div>
+        <div class="action-row" role="group" aria-label="Druckmenge der sichtbaren Treffer">
+          <button type="button" onclick={() => setVisibleCopies('stock')} disabled={!visibleEntries.length}
+            title="Je Gerät nach gefiltertem Bestand, je Standort ein Etikett">
+            <Layers size={16} aria-hidden="true" /> Nach Bestand
+          </button>
+          <button type="button" onclick={() => setVisibleCopies('one')} disabled={!visibleCount}>
+            <ListChecks size={16} aria-hidden="true" /> Je Treffer eins
+          </button>
+          <button type="button" onclick={() => setVisibleCopies('none')} disabled={!visibleSelectedCount}>
+            <Eraser size={16} aria-hidden="true" /> Treffer abwählen
+          </button>
           {#if hiddenSelectedCount}
-            <p class="selection-hint"><EyeOff size={15} aria-hidden="true" /> {hiddenSelectedCount} ausgeblendete {hiddenSelectedCount === 1 ? 'Eintrag bleibt' : 'Einträge bleiben'} zum Druck ausgewählt.</p>
+            <button type="button" onclick={clearSelection}>
+              <Eraser size={16} aria-hidden="true" /> Gesamte Auswahl leeren
+            </button>
           {/if}
         </div>
-        <div class="action-row">
-          <button type="button" onclick={selectOnlyVisible} disabled={!visibleCount} aria-describedby="replace-selection-hint">
-            <ListChecks size={16} aria-hidden="true" /> Nur Treffer übernehmen
-          </button>
-          <button type="button" disabled={!count} onclick={() => {
-            clearedDefaults = true;
-            overrides = {};
-            locationCopies = {};
-          }}>
-            <Eraser size={16} aria-hidden="true" /> Auswahl leeren
-          </button>
-        </div>
-        <p class="selection-hint" id="replace-selection-hint"><Info size={15} aria-hidden="true" /> Ein Etikett pro sichtbarem Treffer. Die bisherige Auswahl wird ersetzt.</p>
+        {#if hiddenSelectedCount}
+          <div class="hidden-selection">
+            <p class="selection-hint" aria-live="polite"><EyeOff size={15} aria-hidden="true" /> {hiddenSelectedCount} ausgeblendete {hiddenSelectedCount === 1 ? 'Eintrag ist' : 'Einträge sind'} zum Druck ausgewählt.</p>
+            <button type="button" onclick={keepVisibleSelection}>
+              <Eraser size={15} aria-hidden="true" /> Ausgeblendete abwählen
+            </button>
+          </div>
+        {/if}
       </div>
-      <div class="selection-list" role="region" aria-label="Druckmengen für Artikel und Standorte">
+      <div class="selection-list">
         {#if visibleEntries.length}
           <section aria-labelledby="device-labels-heading">
-            <div class="list-heading">
-              <h4 class="section-heading" id="device-labels-heading"><Package size={16} aria-hidden="true" /> Sichtbare Geräte</h4>
-              <span>Etiketten</span>
+            <h4 class="section-heading" id="device-labels-heading"><Package size={16} aria-hidden="true" /> Geräte ({visibleEntries.length})</h4>
+            <div class="label-grid">
+              {#each visibleEntries as { asset, copies } (asset.id)}
+                {@const thumb = asset.primaryPhotoId ? inventoryStore.photoUrls.get(asset.primaryPhotoId) : undefined}
+                {@const stock = matchingQuantities.get(asset.id) ?? 0}
+                <article class="label-card">
+                  <div class="label-card-main">
+                    <span class="label-thumb">
+                      {#if thumb}<img src={thumb} alt="" loading="lazy" />{:else}<Package size={21} aria-hidden="true" />{/if}
+                    </span>
+                    <div>
+                      <strong>{asset.name}</strong>
+                      <small>{asset.id} · {stock} im gefilterten Bestand</small>
+                    </div>
+                  </div>
+                  {@render quantityControls(`${asset.name} (${asset.id})`, copies, stock || 1, (value) => (overrides[asset.id] = value))}
+                </article>
+              {/each}
             </div>
-            <div class="action-row">
-              <button type="button" onclick={() => setVisibleAssets('stock')}><Layers size={16} aria-hidden="true" /> Je Stück eins</button>
-              <button type="button" onclick={() => setVisibleAssets('one')}><Package size={16} aria-hidden="true" /> Je Gerät eins</button>
-              <button type="button" onclick={() => setVisibleAssets('none')}><Eraser size={16} aria-hidden="true" /> Geräte abwählen</button>
-            </div>
-            {#each visibleEntries as { asset, copies } (asset.id)}
-              <label class="article">
-                <span><strong>{asset.name}</strong><br /><small>{asset.id} · {matchingQuantities.get(asset.id)} passende Stück</small></span>
-                <input
-                  aria-label={`Druckmenge für ${asset.name} (${asset.id})`}
-                  type="number" min="0" max="9999" step="1" value={copies}
-                  oninput={(event) => {
-                    const input = event.currentTarget;
-                    overrides[asset.id] = input.value ? input.valueAsNumber : 0;
-                  }} />
-              </label>
-            {/each}
           </section>
         {/if}
         {#if visibleLocations.length}
           <section aria-labelledby="location-labels-heading">
-            <div class="list-heading">
-              <h4 class="section-heading" id="location-labels-heading"><MapPin size={16} aria-hidden="true" /> Sichtbare Standorte</h4>
-              <span>Etiketten</span>
+            <h4 class="section-heading" id="location-labels-heading"><MapPin size={16} aria-hidden="true" /> Standorte ({visibleLocations.length})</h4>
+            <div class="label-grid">
+              {#each visibleLocations as { asset, locationId, icon, path, copies } (locationId)}
+                <article class="label-card">
+                  <div class="label-card-main">
+                    <span class="label-thumb"><LocationIcon {icon} size={21} /></span>
+                    <div>
+                      <strong><LocationPath {locationId} locations={inventoryStore.locations} /></strong>
+                      <small>{asset.id}</small>
+                    </div>
+                  </div>
+                  {@render quantityControls(`Standort ${path} (${asset.id})`, copies, 1, (value) => (locationCopies[locationId] = value))}
+                </article>
+              {/each}
             </div>
-            <button type="button" onclick={toggleVisibleLocations}>
-              {#if allVisibleLocationsSelected}
-                <MapPinOff size={16} aria-hidden="true" /> Standorte abwählen
-              {:else}
-                <MapPin size={16} aria-hidden="true" /> Je Standort eins
-              {/if}
-            </button>
-            {#each visibleLocations as { asset, locationId, path, copies } (locationId)}
-              <label class="article">
-                <span><strong><LocationPath {locationId} locations={inventoryStore.locations} /></strong><br /><small>{asset.id}</small></span>
-                <input
-                  aria-label={`Druckmenge für Standort ${path} (${asset.id})`}
-                  type="number" min="0" max="9999" step="1" value={copies}
-                  oninput={(event) => {
-                    const input = event.currentTarget;
-                    locationCopies[locationId] = input.value ? input.valueAsNumber : 0;
-                  }} />
-              </label>
-            {/each}
           </section>
         {/if}
         {#if !visibleCount}<p class="selection-hint"><Search size={16} aria-hidden="true" /> Keine passenden Einträge. Prüfe die Filter.</p>{/if}
@@ -328,7 +339,7 @@
   </section>
   <section class="panel" aria-labelledby="sheet-heading">
     <header class="panel-titlebar">
-      <h2 class="section-heading" id="sheet-heading"><Printer size={16} aria-hidden="true" /> {activeFormat.name}</h2>
+      <h2 class="section-heading" id="sheet-heading" tabindex="-1" bind:this={sheetHeading}><Printer size={16} aria-hidden="true" /> {activeFormat.name}</h2>
       <select
         aria-label="Etikettenformat auswählen"
         value={activeFormat.id}
@@ -411,6 +422,21 @@
   </section>
 </div>
 
+{#snippet quantityControls(name: string, copies: number, defaultCopies: number, update: (value: number) => void)}
+  <div class="quantity-controls">
+    <label class="print-switch">
+      <input type="checkbox" checked={copies > 0} aria-label={`${name} drucken`}
+        onchange={(event) => update(event.currentTarget.checked ? defaultCopies : 0)} />
+      Drucken
+    </label>
+    <label class="quantity-field">
+      Anzahl
+      <input aria-label={`Druckmenge für ${name}`} type="number" min="0" max="9999" step="1" value={copies}
+        oninput={(event) => update(event.currentTarget.value ? event.currentTarget.valueAsNumber : 0)} />
+    </label>
+  </div>
+{/snippet}
+
 <style>
   .label-filters {
     display: grid;
@@ -426,21 +452,19 @@
   .selection-hint :global(svg) { flex: none; margin-top: .15em; }
   .selection-hint { margin: 0; font-size: .88em; }
   .selection-summary { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-sm); }
-  .selection-summary .selection-hint { flex-basis: 100%; }
+  .hidden-selection {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-sm);
+    padding-top: var(--space-sm);
+    border-top: 1px solid var(--inventory-divider);
+  }
   .results-count { padding: .2rem .55rem; border-radius: 999px; background: var(--inventory-tint-strong); font-size: .85em; }
   .filter-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-sm); }
   .filter-fields label { display: grid; gap: var(--space-xs); min-width: 0; }
   .filter-fields select { width: 100%; min-width: 0; }
   .selected-only { margin: 0; }
-  .list-heading {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: var(--space-sm);
-    margin-bottom: var(--space-sm);
-  }
-  .list-heading h4 { margin: 0; }
-  .list-heading span { font-size: .85em; }
   .print-layout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "sheet selection"; gap: var(--space-md); align-items: start; }
   section[aria-labelledby="sheet-heading"] { grid-area: sheet; }
   section[aria-labelledby="sheet-heading"] .panel-body { gap: var(--space-sm); }
@@ -468,23 +492,49 @@
   .sheet-preview { display: block; width: 100%; max-width: 38rem; background: white; border: 1px solid var(--inventory-divider); border-radius: var(--control-radius); fill: black; font-family: Helvetica, Arial, sans-serif; }
   .cell-outline { fill: none; stroke: #d6dce3; stroke-width: .2; }
   .cut-guide { fill: none; stroke: #aaa; stroke-width: .15; }
-  .selection-list {
-    max-height: min(55vh, 28rem);
-    overflow-y: auto;
-    padding: var(--space-sm);
+  .selection-list { display: grid; gap: var(--space-lg); }
+  .selection-list h4 { margin: 0 0 var(--space-sm); }
+  .label-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: var(--space-sm);
+  }
+  .label-card {
+    display: grid;
+    grid-template-rows: 1fr auto;
+    gap: var(--space-sm);
+    min-width: 0;
     border: 1px solid var(--inventory-divider);
     border-radius: var(--control-radius);
+    padding: var(--space-sm);
   }
-  .selection-list section + section {
-    margin-top: var(--space-md);
+  .label-card-main { display: flex; align-items: flex-start; gap: var(--space-sm); overflow-wrap: anywhere; }
+  .label-card-main small { display: block; margin-top: var(--space-xs); }
+  .label-thumb {
+    flex: 0 0 3rem;
+    height: 3rem;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border-radius: var(--control-radius);
+    background: var(--inventory-tint);
   }
-  .selection-list:focus-visible {
-    outline: 2px solid var(--inventory-accent);
-    outline-offset: 2px;
+  .label-thumb img { width: 100%; height: 100%; object-fit: contain; }
+  .quantity-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--space-xs);
+    padding-top: var(--space-xs);
+    border-top: 1px solid var(--inventory-divider);
   }
-  .article { display: grid; grid-template-columns: minmax(0, 1fr) 5rem; gap: var(--space-lg); align-items: center; padding: var(--space-sm) 0; border-bottom: 1px solid var(--inventory-divider); }
-  .article > span { overflow-wrap: anywhere; }
-  .article:last-child { border-bottom: 0; }
+  .print-switch, .quantity-field { display: inline-flex; align-items: center; gap: var(--space-xs); }
+  .quantity-field input { width: 4rem; }
+  .preview-jump { display: none; }
   @media (max-width: 420px) { .filter-fields { grid-template-columns: minmax(0, 1fr); } }
-  @media (max-width: 760px) { .print-layout { grid-template-columns: 1fr; grid-template-areas: "selection" "sheet"; } }
+  @media (max-width: 760px) {
+    .print-layout { grid-template-columns: 1fr; grid-template-areas: "selection" "sheet"; }
+    .preview-jump { display: inline-flex; }
+  }
 </style>
