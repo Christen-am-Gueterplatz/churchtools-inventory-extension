@@ -101,7 +101,9 @@
       localError = `„${loc.name}“ wird noch von ${usedCount} Assets verwendet.`;
       return;
     }
-    await inventoryStore.removeLocationItem(loc);
+    if (window.confirm(`Standort „${loc.name}“ endgültig löschen?`)) {
+      await inventoryStore.removeLocationItem(loc);
+    }
   }
 </script>
 
@@ -176,8 +178,8 @@
             <button type="button" disabled={inventoryStore.mutating} title="Bearbeiten" onclick={() => startEdit(loc)}>
               <Pencil size={14} aria-hidden="true" /> Bearbeiten
             </button>
-            <button type="button" disabled={inventoryStore.mutating} class="list-action-danger" title="Löschen" aria-label="Löschen" onclick={() => tryDelete(loc)}>
-              <Trash2 size={14} aria-hidden="true" />
+            <button type="button" disabled={inventoryStore.mutating} class="list-action-danger" aria-label={`Standort ${loc.name} löschen`} onclick={() => tryDelete(loc)}>
+              <Trash2 size={14} aria-hidden="true" /> Löschen
             </button>
           </div>
         </li>

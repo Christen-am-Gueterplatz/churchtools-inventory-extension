@@ -256,12 +256,12 @@
           <span>Asset inklusive aller Standortzuordnungen und Fotos endgültig löschen?</span>
           <div class="row-actions">
             <button type="button" class="danger" disabled={inventoryStore.mutating} onclick={deleteAsset}>
-              Endgültig löschen
+              <Trash2 size={15} aria-hidden="true" /> Endgültig löschen
             </button>
             <button type="button" onclick={() => (confirmingDelete = false)}>Abbrechen</button>
           </div>
         {:else}
-          <button type="button" disabled={inventoryStore.mutating} onclick={() => (confirmingDelete = true)}>
+          <button type="button" class="list-action-danger" disabled={inventoryStore.mutating} onclick={() => (confirmingDelete = true)}>
             <Trash2 size={15} aria-hidden="true" /> Asset löschen
           </button>
         {/if}

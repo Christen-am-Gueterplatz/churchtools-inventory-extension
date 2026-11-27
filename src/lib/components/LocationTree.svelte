@@ -1,6 +1,7 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
   import { SvelteSet } from 'svelte/reactivity';
+  import ChevronDown from '@lucide/svelte/icons/chevron-down';
   import FolderTree from '@lucide/svelte/icons/folder-tree';
   import Layers from '@lucide/svelte/icons/layers';
   import Settings2 from '@lucide/svelte/icons/settings-2';
@@ -11,17 +12,26 @@
     tree,
     totalQuantity,
     selectedLocationId,
+    selectedLocationName,
     canManageLocations,
     onSelect
   }: {
     tree: TreeNode[];
     totalQuantity: number;
     selectedLocationId: string | null;
+    selectedLocationName?: string;
     canManageLocations: boolean;
     onSelect: (id: string | null) => void;
   } = $props();
 
+  const treeId = $props.id();
+  let expanded = $state(false);
   const collapsedIds = new SvelteSet<string>();
+
+  function selectLocation(id: string | null) {
+    onSelect(id);
+    expanded = false;
+  }
 
   function toggleCollapse(id: string) {
     if (collapsedIds.has(id)) collapsedIds.delete(id);
@@ -29,25 +39,31 @@
   }
 </script>
 
-<aside class="panel" aria-labelledby="locations-heading">
+<aside class="panel location-panel" class:expanded aria-label="Standorte">
   <div class="panel-titlebar">
     <h2 class="section-heading" id="locations-heading"><FolderTree size={17} aria-hidden="true" /> Standorte</h2>
+    <button type="button" class="mobile-location-toggle" aria-expanded={expanded} aria-controls={treeId}
+      onclick={() => (expanded = !expanded)}>
+      <FolderTree size={16} aria-hidden="true" />
+      <span>{selectedLocationName ?? 'Alle Standorte'}</span>
+      <ChevronDown size={16} aria-hidden="true" />
+    </button>
     {#if canManageLocations}
-      <a href={resolve('/standorte')} class="btn icon-btn" title="Standorte verwalten">
+      <a href={resolve('/standorte')} class="btn icon-btn location-manage" title="Standorte verwalten">
         <Settings2 size={15} aria-hidden="true" />
         <span>Verwalten</span>
       </a>
     {/if}
   </div>
 
-  <nav class="panel-body tree-body" aria-label="Standorthierarchie">
+  <nav id={treeId} class="panel-body tree-body" aria-label="Standorthierarchie">
     <ul class="tree-root">
       <li class="tree-item">
         <button
           type="button"
           class="all-btn"
           class:selected={selectedLocationId === null}
-          onclick={() => onSelect(null)}>
+          onclick={() => selectLocation(null)}>
           <Layers size={15} aria-hidden="true" />
           <span class="all-name">Alle Standorte</span>
           <span class="all-count">{totalQuantity}</span>
@@ -58,7 +74,7 @@
           {node}
           {selectedLocationId}
           {collapsedIds}
-          onSelect={onSelect}
+          onSelect={selectLocation}
           onToggleCollapse={toggleCollapse} />
       {/each}
     </ul>
@@ -66,6 +82,36 @@
 </aside>
 
 <style>
+  .mobile-location-toggle {
+    display: none;
+  }
+  @media (max-width: 860px) {
+    h2 {
+      display: none;
+    }
+    .mobile-location-toggle {
+      display: flex;
+      flex: 1 1 100%;
+      justify-content: space-between;
+      min-height: 2.75rem;
+    }
+    .mobile-location-toggle span {
+      margin-inline-end: auto;
+    }
+    .mobile-location-toggle[aria-expanded="true"] :global(svg:last-child) {
+      transform: rotate(180deg);
+    }
+    .location-panel:not(.expanded) .tree-body,
+    .location-panel:not(.expanded) .location-manage {
+      display: none;
+    }
+    .location-panel:not(.expanded) :global(.panel-titlebar) {
+      border-bottom: 0;
+    }
+    .location-panel .all-btn {
+      min-height: 2.75rem;
+    }
+  }
   .icon-btn {
     min-height: 1.85rem;
     font-size: 0.85em;

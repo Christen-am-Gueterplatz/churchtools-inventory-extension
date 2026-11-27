@@ -158,4 +158,16 @@
     margin: 0;
     padding: 0;
   }
+  @media (max-width: 860px) {
+    .node-btn,
+    .chevron,
+    .detail-link {
+      min-height: 2.75rem;
+    }
+    .chevron,
+    .chevron-spacer,
+    .detail-link {
+      width: 2rem;
+    }
+  }
 </style>

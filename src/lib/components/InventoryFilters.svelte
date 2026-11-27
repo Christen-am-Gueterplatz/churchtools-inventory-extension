@@ -38,6 +38,8 @@
     onExportJson: () => void;
   } = $props();
 
+  let filtersExpanded = $state(false);
+  let activeFilterCount = $derived(Number(selectedStatus !== 'all') + Number(selectedLabelId !== null));
   let exportMenu: HTMLDetailsElement;
   let exportTrigger: HTMLElement;
 
@@ -59,7 +61,7 @@
   }
 </script>
 
-<section class="toolbar" aria-label="Suche und Filter">
+<section class="toolbar" class:filtersExpanded aria-label="Suche und Filter">
   <div class="search-row">
     <label class="search-box">
       <Search size={16} aria-hidden="true" />
@@ -69,6 +71,12 @@
         placeholder="Name, Asset-ID oder Standort suchen …"
         aria-label="Inventar durchsuchen" />
     </label>
+
+    <button type="button" class="mobile-filter-toggle" aria-expanded={filtersExpanded}
+      onclick={() => (filtersExpanded = !filtersExpanded)}>
+      <Settings2 size={16} aria-hidden="true" /> Filter und Aktionen{#if activeFilterCount} ({activeFilterCount}){/if}
+      <ChevronDown size={14} aria-hidden="true" />
+    </button>
 
     <select bind:value={selectedStatus} aria-label="Nach Status filtern" class="status-select">
       <option value="all">Alle Status</option>
@@ -290,5 +298,28 @@
     height: 0.6rem;
     border-radius: 999px;
     flex: none;
+  }
+  .mobile-filter-toggle {
+    display: none;
+  }
+  @media (max-width: 860px) {
+    .search-box {
+      flex-basis: 100%;
+    }
+    .mobile-filter-toggle {
+      display: inline-flex;
+    }
+    .toolbar:not(.filtersExpanded) .status-select,
+    .toolbar:not(.filtersExpanded) .view-toggle,
+    .toolbar:not(.filtersExpanded) .toolbar-actions,
+    .toolbar:not(.filtersExpanded) .label-filters {
+      display: none;
+    }
+    .toolbar-actions {
+      justify-content: flex-start;
+    }
+    .chip {
+      min-height: 2.5rem;
+    }
   }
 </style>

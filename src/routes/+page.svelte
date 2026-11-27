@@ -10,6 +10,7 @@
     tree={inventoryStore.locationTree}
     totalQuantity={inventoryStore.totalQuantity}
     selectedLocationId={inventoryStore.selectedLocationId}
+    selectedLocationName={inventoryStore.locations.find(location => location.id === inventoryStore.selectedLocationId)?.name}
     canManageLocations={inventoryStore.canManageLocations}
     onSelect={(id) => (inventoryStore.selectedLocationId = id)} />
 

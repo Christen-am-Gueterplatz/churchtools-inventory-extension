@@ -206,6 +206,7 @@
   }
   .inventory-ui :global(.list-action-danger) {
     color: var(--inventory-danger);
+    border-color: color-mix(in srgb, var(--inventory-danger) 55%, transparent);
   }
   .inventory-ui :global(.list-action-danger:hover:enabled) {
     background: color-mix(in srgb, var(--inventory-danger) 10%, transparent);

@@ -288,9 +288,9 @@
     <small class="field-hint">PDFs und Handbücher am besten auf Nextcloud ablegen und hier verlinken.</small>
     {#each links as link, idx (idx)}
       <div class="link-row">
-        <input type="text" bind:value={link.label} placeholder="Bezeichnung (z. B. Handbuch / Nextcloud-PDF)" />
-        <input type="url" bind:value={link.url} placeholder="https://…" />
-        <button type="button" title="Link entfernen" onclick={() => removeLinkRow(idx)}>
+        <input type="text" bind:value={link.label} aria-label="Linkbezeichnung" placeholder="Bezeichnung (z. B. Handbuch / Nextcloud-PDF)" />
+        <input type="url" bind:value={link.url} aria-label="Link-Adresse" placeholder="https://…" />
+        <button type="button" class="list-action-danger" title="Link entfernen" aria-label="Link entfernen" onclick={() => removeLinkRow(idx)}>
           <Trash2 size={14} aria-hidden="true" />
         </button>
       </div>
@@ -385,7 +385,7 @@
               {/each}
             </select>
           </label>
-          <button type="button" class="remove-alloc" title="Standortzuordnung entfernen" aria-label="Standortzuordnung entfernen" onclick={() => removePlacementRow(idx)}>
+          <button type="button" class="remove-alloc list-action-danger" title="Standortzuordnung entfernen" aria-label="Standortzuordnung entfernen" onclick={() => removePlacementRow(idx)}>
             <Trash2 size={14} aria-hidden="true" />
           </button>
         </div>

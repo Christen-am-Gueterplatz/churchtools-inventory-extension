@@ -96,8 +96,10 @@
             <button type="button" disabled={inventoryStore.mutating} title="Bearbeiten" onclick={() => startEdit(lbl)}>
               <Pencil size={14} aria-hidden="true" /> Bearbeiten
             </button>
-            <button type="button" disabled={inventoryStore.mutating} class="list-action-danger" title="Löschen" aria-label="Löschen" onclick={() => inventoryStore.removeLabelItem(lbl)}>
-              <Trash2 size={14} aria-hidden="true" />
+            <button type="button" disabled={inventoryStore.mutating} class="list-action-danger" aria-label={`Label ${lbl.name} löschen`} onclick={() => {
+              if (window.confirm(`Label „${lbl.name}“ endgültig löschen?`)) void inventoryStore.removeLabelItem(lbl);
+            }}>
+              <Trash2 size={14} aria-hidden="true" /> Löschen
             </button>
           </span>
         </li>
