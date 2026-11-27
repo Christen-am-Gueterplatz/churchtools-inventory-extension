@@ -203,7 +203,7 @@
   .thumb-wrap {
     position: relative;
     height: 9.5rem;
-    background: transparent;
+    background: color-mix(in srgb, currentColor 5%, transparent);
     display: flex;
     align-items: center;
     justify-content: center;
