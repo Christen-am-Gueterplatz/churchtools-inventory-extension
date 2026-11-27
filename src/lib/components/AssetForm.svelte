@@ -68,7 +68,11 @@
     labelIds = [...(asset?.labelIds ?? [])];
     links = asset?.links.map(l => ({ ...l })) ?? [];
     placements = asset
-      ? asset.placements.map(p => ({ ...p }))
+      ? asset.placements.map(placement => ({
+          ...placement,
+          variant: [placement.variant, placement.statusNote].filter(Boolean).join('\n\n'),
+          statusNote: ''
+        }))
       : [
           {
             locationId: defaultLocationId,
@@ -390,12 +394,9 @@
             <Trash2 size={14} aria-hidden="true" />
           </button>
         </div>
-        <div class="cols alloc-notes">
-          <label>Ausführung / Standort-Notiz
+        <div class="alloc-notes">
+          <label>Notizen
             <textarea rows="2" bind:value={placement.variant} placeholder="z. B. Deckenmontage, im Koffer …"></textarea>
-          </label>
-          <label>Status-Hinweis
-            <textarea rows="2" bind:value={placement.statusNote} placeholder="z. B. Fehlerbeschreibung"></textarea>
           </label>
         </div>
       </div>
@@ -479,9 +480,6 @@
     grid-template-columns: minmax(0, 1.8fr) 6.5rem minmax(0, 1fr) auto;
     gap: var(--space-sm);
     align-items: end;
-  }
-  .alloc-notes {
-    align-items: start;
   }
   .alloc-notes textarea {
     resize: vertical;

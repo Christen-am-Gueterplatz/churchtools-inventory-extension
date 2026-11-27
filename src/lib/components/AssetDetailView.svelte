@@ -222,7 +222,7 @@
             <tr>
               <th>Standort</th>
               <th>Menge</th>
-              <th>Ausführung / Hinweis</th>
+              <th>Notizen</th>
               <th>Status</th>
             </tr>
           </thead>
@@ -237,7 +237,7 @@
                 </td>
                 <td><strong>{placement.quantity}×</strong></td>
                 <td>
-                  {placement.variant || '—'}
+                  <div class="placement-notes">{placement.variant || '—'}</div>
                   {#if placement.serialNumber}
                     <div class="submeta">SN: {placement.serialNumber}</div>
                   {/if}
@@ -400,6 +400,10 @@
   }
   thead {
     background: var(--inventory-tint);
+  }
+  .placement-notes {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
   }
   .submeta {
     font-size: 0.8em;
