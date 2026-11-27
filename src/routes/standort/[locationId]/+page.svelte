@@ -7,6 +7,7 @@
   import Boxes from '@lucide/svelte/icons/boxes';
   import Download from '@lucide/svelte/icons/download';
   import Pencil from '@lucide/svelte/icons/pencil';
+  import AssetIdBadge from '../../../lib/components/AssetIdBadge.svelte';
   import InventoryFilters from '../../../lib/components/InventoryFilters.svelte';
   import type { Asset, InstanceStatus } from '../../../lib/inventory';
   import LocationContents from '../../../lib/components/LocationContents.svelte';
@@ -99,10 +100,15 @@
   {/if}
   <section class="panel" aria-labelledby="location-title">
     <header class="panel-titlebar">
-      <h2 class="section-heading" id="location-title">
-        <LocationIcon icon={location.icon} size={17} />
-        <span>{location.name}{#if location.assetId} · <code>{location.assetId}</code>{/if}</span>
-      </h2>
+      <div class="action-row">
+        <h2 class="section-heading" id="location-title">
+          <LocationIcon icon={location.icon} size={17} />
+          {location.name}
+        </h2>
+        {#if location.assetId}
+          <AssetIdBadge id={location.assetId} href={resolve('/standort/[locationId]', { locationId: location.assetId })} />
+        {/if}
+      </div>
     </header>
     <div class="panel-body">
       <p><LocationPath locationId={location.id} locations={inventoryStore.locations} /></p>

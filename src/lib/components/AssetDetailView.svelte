@@ -6,12 +6,11 @@
   import MapPin from '@lucide/svelte/icons/map-pin';
   import { resolve } from '$app/paths';
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
-  import Check from '@lucide/svelte/icons/check';
-  import Copy from '@lucide/svelte/icons/copy';
   import ExternalLink from '@lucide/svelte/icons/external-link';
   import Pencil from '@lucide/svelte/icons/pencil';
   import Trash2 from '@lucide/svelte/icons/trash-2';
-  import { assetUrl, downloadAssetLabel } from '../asset-labels';
+  import AssetIdBadge from './AssetIdBadge.svelte';
+  import { downloadAssetLabel } from '../asset-labels';
   import LocationIcon from './LocationIcon.svelte';
   import {
     formatLocationPath,
@@ -28,7 +27,6 @@
   let labelError = $state(false);
   let exportingLabel = $state(false);
   let confirmingDelete = $state(false);
-  let copiedAssetId = $state(false);
 
   let photos = $derived(inventoryStore.getAssetPhotos(asset.id));
   let primaryPhoto = $derived(photos.find(p => p.id === asset.primaryPhotoId) ?? photos[0] ?? null);
@@ -48,15 +46,6 @@
   let stockTotals = $derived(resolveAssetTotalQuantity(asset));
   let formattedPrice = $derived(formatPurchasePrice(asset.purchasePrice));
   let formattedPurchaseDate = $derived(formatPurchaseDate(asset.purchaseDate));
-
-  async function copyDeepLink() {
-    const url = assetUrl(asset.id);
-    await navigator.clipboard?.writeText(url).catch(() => undefined);
-    copiedAssetId = true;
-    setTimeout(() => {
-      copiedAssetId = false;
-    }, 2000);
-  }
 
   async function exportLabel() {
     exportingLabel = true;
@@ -99,22 +88,9 @@
 <article class="panel">
   <header class="panel-titlebar">
     <div>
-      <div class="title-with-asset">
-        <h2>{asset.name}</h2>
-        <span class="asset-cell">
-          <code>{asset.id}</code>
-          <button
-            type="button"
-            class="mini-btn"
-            title="Direktlink für QR-Code kopieren"
-            onclick={copyDeepLink}>
-            {#if copiedAssetId}
-              <Check size={13} aria-hidden="true" />
-            {:else}
-              <Copy size={13} aria-hidden="true" />
-            {/if}
-          </button>
-        </span>
+      <div class="action-row">
+        <h2 class="section-heading">{asset.name}</h2>
+        <AssetIdBadge id={asset.id} href={resolve('/asset/[assetId]', { assetId: asset.id })} />
       </div>
       {#if asset.manufacturer || asset.modelNumber}
         <p class="subtitle">{[asset.manufacturer, asset.modelNumber].filter(Boolean).join(' · ')}</p>
@@ -272,19 +248,8 @@
 </section>
 
 <style>
-  h2,
   h3 {
     margin: 0;
-  }
-  h2 {
-    font-size: 1.2rem;
-    font-weight: 600;
-  }
-  .title-with-asset {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-sm);
   }
   .subtitle {
     margin-top: 0.2rem;
@@ -370,7 +335,6 @@
     word-break: break-all;
   }
   .row-actions,
-  .asset-cell,
   .location-cell {
     display: inline-flex;
     align-items: center;
@@ -416,10 +380,6 @@
   .status-loaned {
     border-color: var(--inventory-warning);
     color: var(--inventory-warning);
-  }
-  .mini-btn {
-    min-height: 1.85rem;
-    padding: 0.2rem 0.45rem;
   }
   .danger-zone {
     display: flex;
