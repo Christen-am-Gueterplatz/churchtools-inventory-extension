@@ -22,9 +22,9 @@
   <code>{id}</code>
   <button type="button" aria-label="Direktlink kopieren" title={feedback || 'Direktlink kopieren'} onclick={copyLink}>
     {#if copied}
-      <Check size={15} aria-hidden="true" />
+      <Check size={13} aria-hidden="true" />
     {:else}
-      <Copy size={15} aria-hidden="true" />
+      <Copy size={13} aria-hidden="true" />
     {/if}
   </button>
   <span class="copy-feedback" role="status">{feedback}</span>
@@ -34,7 +34,8 @@
   .id-actions {
     display: inline-flex;
     align-items: center;
-    gap: var(--space-xs);
+    gap: 0.4rem;
+    margin-inline-start: 0.3rem;
   }
   code {
     display: inline-flex;
@@ -44,8 +45,9 @@
     opacity: 0.78;
   }
   button {
-    min-width: var(--control-height);
-    padding-inline: var(--space-xs);
+    min-height: 1.65rem;
+    min-width: 1.65rem;
+    padding: 0.2rem;
   }
   .copy-feedback {
     position: absolute;
