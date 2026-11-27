@@ -1,4 +1,6 @@
 <script lang="ts">
+  import ArrowDown from '@lucide/svelte/icons/arrow-down';
+  import ArrowUp from '@lucide/svelte/icons/arrow-up';
   import Printer from '@lucide/svelte/icons/printer';
   import Settings2 from '@lucide/svelte/icons/settings-2';
   import { resolve } from '$app/paths';
@@ -12,7 +14,7 @@
   import Table2 from '@lucide/svelte/icons/table-2';
   import Tag from '@lucide/svelte/icons/tag';
   import { STATUS_LABELS } from '../inventory';
-  import type { AssetSortOrder, InstanceStatus, InventoryLabel } from '../inventory';
+  import type { AssetSortField, AssetSortOrder, InstanceStatus, InventoryLabel } from '../inventory';
 
   let {
     query = $bindable(),
@@ -44,6 +46,11 @@
 
   let filtersExpanded = $state(false);
   let activeFilterCount = $derived(Number(selectedStatus !== 'all') + Number(selectedLabelId !== null));
+  let sortField = $derived(sortOrder.split('-')[0] as AssetSortField);
+  let descending = $derived(sortOrder.endsWith('-desc'));
+  let sortDirectionHint = $derived(descending
+    ? 'Absteigend sortiert. Aufsteigend sortieren.'
+    : 'Aufsteigend sortiert. Absteigend sortieren.');
   let exportMenu: HTMLDetailsElement;
   let exportTrigger: HTMLElement;
 
@@ -89,19 +96,28 @@
       {/each}
     </select>
 
-    <label class="sort-control">
-      Sortieren nach
-      <select bind:value={sortOrder}>
-        <option value="name-asc">Name A–Z</option>
-        <option value="name-desc">Name Z–A</option>
-        <option value="id-asc">Asset-ID aufsteigend</option>
-        <option value="id-desc">Asset-ID absteigend</option>
-        <option value="quantity-desc">Meiste Stück zuerst</option>
-        <option value="quantity-asc">Wenigste Stück zuerst</option>
-        <option value="date-desc">Im Bestand seit · Neueste zuerst</option>
-        <option value="date-asc">Im Bestand seit · Älteste zuerst</option>
-      </select>
-    </label>
+    <div class="sort-control">
+      <label>
+        Sortieren nach
+        <select bind:value={() => sortField, (field: AssetSortField) => (sortOrder = `${field}-${descending ? 'desc' : 'asc'}`)}>
+          <option value="name">Name</option>
+          <option value="id">Asset-ID</option>
+          <option value="quantity">Stückzahl</option>
+          <option value="date">Im Bestand seit</option>
+        </select>
+      </label>
+      <button
+        type="button"
+        title={sortDirectionHint}
+        aria-label={sortDirectionHint}
+        onclick={() => (sortOrder = `${sortField}-${descending ? 'asc' : 'desc'}`)}>
+        {#if descending}
+          <ArrowDown size={16} aria-hidden="true" />
+        {:else}
+          <ArrowUp size={16} aria-hidden="true" />
+        {/if}
+      </button>
+    </div>
 
     <div class="view-toggle" role="group" aria-label="Ansicht wechseln">
       <button
@@ -219,11 +235,14 @@
     width: auto;
     min-width: 9rem;
   }
-  .sort-control {
+  .sort-control,
+  .sort-control label {
     display: inline-flex;
-    flex-wrap: wrap;
     align-items: center;
     gap: var(--space-xs);
+  }
+  .sort-control label {
+    flex-wrap: wrap;
     font-size: .9em;
   }
   .view-toggle {

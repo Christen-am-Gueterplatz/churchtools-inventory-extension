@@ -346,8 +346,8 @@ export function filterInventoryAssets(
   return summaries.sort((a, b) => a.asset.name.localeCompare(b.asset.name, 'de'));
 }
 
-export type AssetSortOrder = 'name-asc' | 'name-desc' | 'id-asc' | 'id-desc'
-  | 'quantity-asc' | 'quantity-desc' | 'date-asc' | 'date-desc';
+export type AssetSortField = 'name' | 'id' | 'quantity' | 'date';
+export type AssetSortOrder = `${AssetSortField}-${'asc' | 'desc'}`;
 
 const assetIdCollator = new Intl.Collator('de', { numeric: true });
 
