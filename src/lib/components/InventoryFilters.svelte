@@ -2,6 +2,9 @@
   import Printer from '@lucide/svelte/icons/printer';
   import Settings2 from '@lucide/svelte/icons/settings-2';
   import { resolve } from '$app/paths';
+  import ChevronDown from '@lucide/svelte/icons/chevron-down';
+  import FileJson from '@lucide/svelte/icons/file-json';
+  import FileSpreadsheet from '@lucide/svelte/icons/file-spreadsheet';
   import Download from '@lucide/svelte/icons/download';
   import LayoutGrid from '@lucide/svelte/icons/layout-grid';
   import Plus from '@lucide/svelte/icons/plus';
@@ -34,6 +37,19 @@
     onExportCsv: () => void;
     onExportJson: () => void;
   } = $props();
+
+  let exportMenu: HTMLDetailsElement;
+  let exportTrigger: HTMLElement;
+
+  function closeExports(restoreFocus = false) {
+    if (restoreFocus) exportTrigger.focus();
+    exportMenu.open = false;
+  }
+
+  function runExport(action: () => void) {
+    closeExports(true);
+    action();
+  }
 </script>
 
 <section class="toolbar" aria-label="Suche und Filter">
@@ -43,7 +59,7 @@
       <input
         type="search"
         bind:value={query}
-        placeholder="Suchen nach Name, Asset-ID (z. B. 000-034), Beschreibung, Standort …"
+        placeholder="Name, Asset-ID oder Standort suchen …"
         aria-label="Inventar durchsuchen" />
     </label>
 
@@ -73,15 +89,31 @@
       </button>
     </div>
 
-    <div class="export-group">
-      <button type="button" onclick={onExportCsv} title="Inventar als CSV-Tabelle exportieren">
-        <Download size={15} aria-hidden="true" /> CSV
-      </button>
-      <button type="button" onclick={onExportJson} title="Vollständiges Backup als JSON exportieren">
-        <Download size={15} aria-hidden="true" /> JSON
-      </button>
-    </div>
+  </div>
 
+  <div class="toolbar-actions">
+    <details class="export-group" bind:this={exportMenu}
+      onfocusout={(event) => {
+        if (!exportMenu.contains(event.relatedTarget as Node | null)) closeExports();
+      }}
+      onkeydown={(event) => {
+        if (event.key === 'Escape' && exportMenu.open) {
+          event.preventDefault();
+          closeExports(true);
+        }
+      }}>
+      <summary bind:this={exportTrigger}>
+        <Download size={16} aria-hidden="true" /> Exportieren <ChevronDown size={14} aria-hidden="true" />
+      </summary>
+      <div class="export-options">
+        <button type="button" onclick={() => runExport(onExportCsv)}>
+          <FileSpreadsheet size={16} aria-hidden="true" /> CSV-Tabelle
+        </button>
+        <button type="button" onclick={() => runExport(onExportJson)}>
+          <FileJson size={16} aria-hidden="true" /> JSON-Backup
+        </button>
+      </div>
+    </details>
     <a href={locationId ? resolve(`/etiketten?standort=${encodeURIComponent(locationId)}`) : resolve('/etiketten')} class="btn"><Printer size={16} aria-hidden="true" /> Etiketten drucken</a>
 
     {#if canCreateProduct}
@@ -91,37 +123,41 @@
     {/if}
   </div>
 
-  <div class="label-row">
-    <span class="label-heading"><Tag size={14} aria-hidden="true" /> Labels:</span>
-    <button
-      type="button"
-      class="chip"
-      class:active={selectedLabelId === null}
-      aria-pressed={selectedLabelId === null}
-      onclick={() => (selectedLabelId = null)}>
-      Alle
-    </button>
-    {#each labels as label (label.id)}
+  <div class="label-filters">
+    <div class="label-header">
+      <span class="label-heading"><Tag size={15} aria-hidden="true" /> Labels</span>
+      {#if canManageLabels}
+        <a href={resolve('/labels')} class="manage-link"><Settings2 size={14} aria-hidden="true" /> Labels verwalten</a>
+      {/if}
+    </div>
+    <div class="label-row" role="group" aria-label="Nach Label filtern">
       <button
         type="button"
         class="chip"
-        class:active={selectedLabelId === label.id}
-        aria-pressed={selectedLabelId === label.id}
-        onclick={() => (selectedLabelId = selectedLabelId === label.id ? null : label.id)}>
-        <span class="dot" style={`background:${label.color}`} aria-hidden="true"></span>
-        {label.name}
+        class:active={selectedLabelId === null}
+        aria-pressed={selectedLabelId === null}
+        onclick={() => (selectedLabelId = null)}>
+        Alle
       </button>
-    {/each}
-    {#if canManageLabels}
-      <a href={resolve('/labels')} class="btn chip manage-btn"><Settings2 size={14} aria-hidden="true" /> Labels verwalten</a>
-    {/if}
+      {#each labels as label (label.id)}
+        <button
+          type="button"
+          class="chip"
+          class:active={selectedLabelId === label.id}
+          aria-pressed={selectedLabelId === label.id}
+          onclick={() => (selectedLabelId = selectedLabelId === label.id ? null : label.id)}>
+          <span class="dot" style={`background:${label.color}`} aria-hidden="true"></span>
+          {label.name}
+        </button>
+      {/each}
+    </div>
   </div>
 </section>
 
 <style>
   .toolbar {
     display: grid;
-    gap: var(--space-sm);
+    gap: var(--space-md);
     padding: var(--space-md);
     border: 1px solid var(--inventory-divider);
     border-radius: var(--control-radius);
@@ -154,8 +190,7 @@
     width: auto;
     min-width: 9rem;
   }
-  .view-toggle,
-  .export-group {
+  .view-toggle {
     display: inline-flex;
     gap: var(--space-xs);
   }
@@ -169,13 +204,81 @@
     align-items: center;
     gap: var(--space-xs);
   }
-  .label-heading {
+  .toolbar-actions,
+  .label-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-sm);
+  }
+  .toolbar-actions {
+    justify-content: flex-end;
+  }
+  .export-group {
+    position: relative;
+  }
+  .export-group summary {
+    box-sizing: border-box;
+    min-height: var(--control-height);
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+    padding: var(--space-xs) 0.7rem;
+    border: 1px solid var(--inventory-border);
+    border-radius: var(--control-radius);
+    cursor: pointer;
+    list-style: none;
+  }
+  .export-group summary::-webkit-details-marker {
+    display: none;
+  }
+  .export-group summary:hover,
+  .export-group[open] summary {
+    background: var(--inventory-tint);
+  }
+  .export-group summary:focus-visible {
+    outline: 2px solid var(--inventory-accent);
+    outline-offset: 2px;
+  }
+  .export-options {
+    position: absolute;
+    z-index: 2;
+    inset-block-start: calc(100% + var(--space-xs));
+    inset-inline-start: 0;
+    display: grid;
+    min-width: max-content;
+    padding: var(--space-xs);
+    background: Canvas;
+    color: CanvasText;
+    border: 1px solid var(--inventory-border);
+    border-radius: var(--control-radius);
+    box-shadow: 0 4px 12px var(--inventory-divider);
+  }
+  .export-options button {
+    justify-content: flex-start;
+    border-color: transparent;
+  }
+  .label-filters {
+    display: grid;
+    gap: var(--space-sm);
+    padding-top: var(--space-md);
+    border-top: 1px solid var(--inventory-divider);
+  }
+  .label-header {
+    justify-content: space-between;
+  }
+  .label-heading,
+  .manage-link {
     display: inline-flex;
     align-items: center;
-    gap: 0.25rem;
+    gap: var(--space-xs);
     font-size: 0.85em;
-    opacity: 0.8;
-    margin-inline-end: 0.25rem;
+  }
+  .label-heading {
+    font-weight: 600;
+  }
+  .manage-link {
+    color: var(--inventory-accent);
   }
   .chip {
     min-height: 1.75rem;
@@ -193,8 +296,5 @@
     height: 0.6rem;
     border-radius: 999px;
     flex: none;
-  }
-  .manage-btn {
-    border-style: dashed;
   }
 </style>
