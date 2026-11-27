@@ -263,6 +263,12 @@ export function nextAssetId(
   return `000-${String(next).padStart(3, '0')}`;
 }
 
+/** Normalizes names and displayed location paths for case-insensitive search. */
+export function normalizeInventorySearch(value: string): string {
+  return value.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
+    .replaceAll('ß', 'ss').replace(/\s*[→›]\s*/gu, ' › ').replace(/\s+/gu, ' ').trim();
+}
+
 /** Filters assets by search query, location subtree, label, and status. */
 export function filterInventoryAssets(
   assets: Asset[],
@@ -276,14 +282,14 @@ export function filterInventoryAssets(
     status?: InstanceStatus | 'all';
   }
 ): AssetSummary[] {
-  const query = (options.query ?? '').trim().toLowerCase();
+  const query = normalizeInventorySearch(options.query ?? '');
   const allowedLocations = options.locationId
     ? options.includeSubLocations === false
       ? new Set([options.locationId])
       : collectLocationSubtreeIds(options.locationId, locations)
     : null;
-  const locationNameMap = new Map(locations.map(l => [l.id, formatLocationPath(l.id, locations).toLowerCase()]));
-  const labelNameMap = new Map(labels.map(l => [l.id, l.name.toLowerCase()]));
+  const locationNameMap = new Map(locations.map(l => [l.id, formatLocationPath(l.id, locations)]));
+  const labelNameMap = new Map(labels.map(l => [l.id, l.name]));
 
   const summaries: AssetSummary[] = [];
 
@@ -313,16 +319,16 @@ export function filterInventoryAssets(
         asset.notes,
         ...asset.labelIds.map(id => labelNameMap.get(id) ?? ''),
         ...asset.links.map(l => `${l.label} ${l.url}`)
-      ].join(' ').toLowerCase();
+      ].join(' ');
 
       const placementHaystack = matchingPlacements.map(placement => [
         placement.variant,
         placement.serialNumber,
         placement.statusNote,
         placement.locationId ? (locationNameMap.get(placement.locationId) ?? '') : ''
-      ].join(' ')).join(' ').toLowerCase();
+      ].join(' ')).join(' ');
 
-      if (!assetHaystack.includes(query) && !placementHaystack.includes(query)) continue;
+      if (!normalizeInventorySearch(assetHaystack).includes(query) && !normalizeInventorySearch(placementHaystack).includes(query)) continue;
     }
 
     const assignedQuantity = matchingPlacements.reduce((sum, p) => sum + Math.max(0, p.quantity || 0), 0);

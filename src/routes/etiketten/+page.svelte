@@ -1,4 +1,5 @@
 <script lang="ts">
+  import FilterPicker from '../../lib/components/FilterPicker.svelte';
   import LocationIcon from '../../lib/components/LocationIcon.svelte';
   import LocationPath from '../../lib/components/LocationPath.svelte';
   import { resolve } from '$app/paths';
@@ -35,6 +36,7 @@
     collectLocationSubtreeIds,
     filterInventoryAssets,
     formatLocationPath,
+    normalizeInventorySearch,
     STATUS_LABELS
   } from '../../lib/inventory';
   import type { InstanceStatus } from '../../lib/inventory';
@@ -88,6 +90,11 @@
   let locationOptions = $derived(inventoryStore.locations
     .map(location => ({ location, path: formatLocationPath(location.id, inventoryStore.locations) }))
     .sort((a, b) => a.path.localeCompare(b.path, 'de')));
+  let locationFilterOptions = $derived(locationOptions.map(({ location, path }) => ({
+    ...location, path: path.replaceAll(' → ', ' › ')
+  })));
+  let unknownLocation = $derived(Boolean(locationId && !inventoryStore.locations.some(item => item.id === locationId)));
+  let unknownLabel = $derived(Boolean(labelId && !inventoryStore.labels.some(item => item.id === labelId)));
   let locationEntries = $derived(locationOptions
     .filter(({ location }) => location.assetId.trim())
     .map(({ location, path }) => ({
@@ -111,26 +118,30 @@
     .sort((a, b) => Number(b.asset.id === scope) - Number(a.asset.id === scope) || byAssetId.compare(a.asset.id, b.asset.id)));
   let visibleLocations = $derived.by(() => {
     if (entryType === 'assets') return [];
-    const search = query.trim().toLowerCase();
+    const search = normalizeInventorySearch(query);
     const allowedLocations = locationId ? collectLocationSubtreeIds(locationId, inventoryStore.locations) : null;
     return locationEntries.filter(entry =>
       (!allowedLocations || allowedLocations.has(entry.locationId)) &&
-      (`${entry.path} ${entry.asset.id}`.toLowerCase().includes(search) ||
-        entry.path.replaceAll(' → ', ' › ').toLowerCase().includes(search))
+      normalizeInventorySearch(`${entry.path} ${entry.asset.id}`).includes(search)
     );
   });
   let allVisibleLocationsSelected = $derived(visibleLocations.every(({ copies }) => copies > 0));
   let visibleCount = $derived(visibleEntries.length + visibleLocations.length);
-  let visibleSelectedCount = $derived([...visibleEntries, ...visibleLocations].filter(({ copies }) => copies > 0).length);
-  let hiddenSelectedCount = $derived(entries.filter(({ copies }) => copies > 0).length - visibleSelectedCount);
-  let count = $derived(entries.reduce((total, { copies }) => total + copies, 0));
+  const isValidQuantity = (copies: number) => Number.isSafeInteger(copies) && copies >= 0 && copies <= 9999;
+  let visibleItems = $derived([...visibleEntries, ...visibleLocations]);
+  let visibleSelectedCount = $derived(visibleItems.filter(({ copies }) => copies !== 0).length);
+  let hiddenSelectedCount = $derived(entries.filter(({ copies }) => copies > 0 && isValidQuantity(copies)).length
+    - visibleItems.filter(({ copies }) => copies > 0 && isValidQuantity(copies)).length);
+  let invalidCount = $derived(entries.filter(({ copies }) => !isValidQuantity(copies)).length);
+  let hiddenInvalidCount = $derived(invalidCount - visibleItems.filter(({ copies }) => !isValidQuantity(copies)).length);
+  let count = $derived(entries.reduce((total, { copies }) => total + (isValidQuantity(copies) ? copies : 0), 0));
   let sheets = $derived(count && Math.ceil((count + options.firstSlot - 1) / perSheet));
   let valid = $derived(
     Number.isInteger(options.firstSlot) && options.firstSlot >= 1 && options.firstSlot <= perSheet &&
     Number.isFinite(options.offsetX) && Math.abs(options.offsetX) <= 5 &&
     Number.isFinite(options.offsetY) && Math.abs(options.offsetY) <= 5 &&
     options.qrSize >= 12 && options.qrSize <= maxQrSize && options.fontSize >= 6 && options.fontSize <= 9 &&
-    entries.every(({ copies }) => Number.isSafeInteger(copies) && copies >= 0 && copies <= 9999)
+    invalidCount === 0
   );
 
   function selectFormat(formatId: string) {
@@ -221,24 +232,16 @@
               <option value="locations">Nur Standorte</option>
             </select>
           </label>
-          <label>
+          <div class="picker-field">
             <span class="field-label"><MapPin size={15} aria-hidden="true" /> Standort inkl. Unterstandorte</span>
-            <select bind:value={locationId}>
-              <option value="">Alle Standorte</option>
-              {#each locationOptions as { location, path } (location.id)}
-                <option value={location.id}>{path.replaceAll(' → ', ' › ')}</option>
-              {/each}
-            </select>
-          </label>
-          <label>
+            <FilterPicker options={locationFilterOptions} bind:value={locationId} kind="location"
+              label="Standort inkl. Unterstandorte" emptyLabel="Alle Standorte" unknownLabel="Unbekannter Standort" />
+          </div>
+          <div class="picker-field">
             <span class="field-label"><Tag size={15} aria-hidden="true" /> Geräte-Label</span>
-            <select bind:value={labelId} disabled={entryType === 'locations'}>
-              <option value="">Alle Labels</option>
-              {#each inventoryStore.labels as label (label.id)}
-                <option value={label.id}>{label.name}</option>
-              {/each}
-            </select>
-          </label>
+            <FilterPicker options={inventoryStore.labels} bind:value={labelId} kind="label"
+              label="Geräte-Label" emptyLabel="Alle Labels" unknownLabel="Unbekanntes Label" disabled={entryType === 'locations'} />
+          </div>
           <label>
             <span class="field-label"><Activity size={15} aria-hidden="true" /> Geräte-Status</span>
             <select bind:value={status} disabled={entryType === 'locations'}>
@@ -249,6 +252,12 @@
             </select>
           </label>
         </div>
+        {#if unknownLocation}
+          <p class="selection-hint" role="status">Der Standort aus dem Link wurde nicht gefunden. Wähle einen anderen Standort oder setze die Filter zurück.</p>
+        {/if}
+        {#if unknownLabel && entryType !== 'locations'}
+          <p class="selection-hint" role="status">Das Label aus dem Link wurde nicht gefunden. Wähle ein anderes Label oder setze die Filter zurück.</p>
+        {/if}
         <div class="action-row">
           {#if hasListFilters}
             <button type="button" onclick={() => {
@@ -280,15 +289,22 @@
           <button type="button" onclick={() => setVisibleCopies('none')} disabled={!visibleSelectedCount}>
             <Eraser size={16} aria-hidden="true" /> Treffer abwählen
           </button>
-          {#if hiddenSelectedCount}
+          {#if hiddenSelectedCount || hiddenInvalidCount}
             <button type="button" onclick={clearSelection}>
               <Eraser size={16} aria-hidden="true" /> Gesamte Auswahl leeren
             </button>
           {/if}
         </div>
-        {#if hiddenSelectedCount}
+        {#if hiddenSelectedCount || hiddenInvalidCount}
           <div class="hidden-selection">
-            <p class="selection-hint" aria-live="polite"><EyeOff size={15} aria-hidden="true" /> {hiddenSelectedCount} ausgeblendete {hiddenSelectedCount === 1 ? 'Eintrag ist' : 'Einträge sind'} zum Druck ausgewählt.</p>
+            <div aria-live="polite">
+              {#if hiddenSelectedCount}
+                <p class="selection-hint"><EyeOff size={15} aria-hidden="true" /> {hiddenSelectedCount} ausgeblendete {hiddenSelectedCount === 1 ? 'Eintrag ist' : 'Einträge sind'} zum Druck ausgewählt.</p>
+              {/if}
+              {#if hiddenInvalidCount}
+                <p class="selection-hint"><EyeOff size={15} aria-hidden="true" /> Ungültige Druckmenge bei {hiddenInvalidCount} ausgeblendeten {hiddenInvalidCount === 1 ? 'Eintrag' : 'Einträgen'}. Diese Mengen lassen sich hier zurücksetzen.</p>
+              {/if}
+            </div>
             <button type="button" onclick={keepVisibleSelection}>
               <Eraser size={15} aria-hidden="true" /> Ausgeblendete abwählen
             </button>
@@ -445,7 +461,7 @@
     </label>
     <label class="quantity-field">
       Anzahl
-      <input aria-label={`Druckmenge für ${name}`} type="number" min="0" max="9999" step="1" value={copies}
+      <input aria-label={`Druckmenge für ${name}`} type="number" min="0" max="9999" step="1" value={copies} aria-invalid={!isValidQuantity(copies)}
         oninput={(event) => update(event.currentTarget.value ? event.currentTarget.valueAsNumber : 0)} />
     </label>
   </div>
@@ -476,7 +492,7 @@
   }
   .results-count { padding: .2rem .55rem; border-radius: 999px; background: var(--inventory-tint-strong); font-size: .85em; }
   .filter-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-sm); }
-  .filter-fields label { display: grid; gap: var(--space-xs); min-width: 0; }
+  .filter-fields label, .picker-field { display: grid; gap: var(--space-xs); min-width: 0; }
   .filter-fields select { width: 100%; min-width: 0; }
   .print-layout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "sheet selection"; gap: var(--space-md); align-items: start; }
   section[aria-labelledby="sheet-heading"] { grid-area: sheet; }
@@ -553,6 +569,7 @@
   }
   .print-switch, .quantity-field { display: inline-flex; align-items: center; gap: var(--space-xs); }
   .quantity-field input { width: 4rem; }
+  .quantity-field input[aria-invalid="true"] { border-color: var(--inventory-danger); }
   .preview-jump { display: none; }
   @media (max-width: 420px) { .filter-fields { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 760px) {

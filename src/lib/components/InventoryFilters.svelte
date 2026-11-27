@@ -15,6 +15,7 @@
   import Tag from '@lucide/svelte/icons/tag';
   import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
   import X from '@lucide/svelte/icons/x';
+  import FilterPicker from './FilterPicker.svelte';
   import LocationIcon from './LocationIcon.svelte';
   import { formatLocationPath, STATUS_LABELS } from '../inventory';
   import type { AssetSortField, AssetSortOrder, InstanceStatus, InventoryLabel, InventoryLocation } from '../inventory';
@@ -60,7 +61,7 @@
   let filtersExpanded = $state(false);
   let locationOptions = $derived(locationFilters
     .filter(location => !locationIsPageScope || location.id !== locationId)
-    .map(location => ({ id: location.id, path: formatLocationPath(location.id, locationFilters, ' › ') }))
+    .map(location => ({ ...location, path: formatLocationPath(location.id, locationFilters, ' › ') }))
     .sort((a, b) => a.path.localeCompare(b.path, 'de')));
   let activeFilterCount = $derived(Number(selectedStatus !== 'all') + Number(selectedLabelId !== null)
     + Number(Boolean(selectedFilterLocationId)));
@@ -171,12 +172,10 @@
     </select>
 
     {#if locationOptions.length}
-      <select class="location-select" bind:value={selectedFilterLocationId} aria-label="Nach Standort filtern">
-        <option value="">{locationIsPageScope ? 'Gesamter Standort' : 'Alle Standorte'}</option>
-        {#each locationOptions as { id, path } (id)}
-          <option value={id}>{path}</option>
-        {/each}
-      </select>
+      <div class="location-select">
+        <FilterPicker options={locationOptions} bind:value={selectedFilterLocationId} kind="location"
+          label="Nach Standort filtern" emptyLabel={locationIsPageScope ? 'Gesamter Standort' : 'Alle Standorte'} />
+      </div>
     {/if}
 
     <div class="sort-control">
@@ -316,7 +315,7 @@
   .search-clear:hover:enabled {
     opacity: 1;
   }
-  .location-select { width: auto; max-width: 100%; min-width: 0; }
+  .location-select { min-width: min(100%, 12rem); max-width: 100%; }
   .status-select,
   .filter-select {
     width: auto;

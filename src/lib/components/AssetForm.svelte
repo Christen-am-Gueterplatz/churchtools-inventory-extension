@@ -1,5 +1,8 @@
 <script lang="ts">
   import AssetIdField from './AssetIdField.svelte';
+  import FilterPicker from './FilterPicker.svelte';
+  import ArrowRightLeft from '@lucide/svelte/icons/arrow-right-left';
+  import GripVertical from '@lucide/svelte/icons/grip-vertical';
   import LocationIcon from './LocationIcon.svelte';
   import Plus from '@lucide/svelte/icons/plus';
   import Save from '@lucide/svelte/icons/save';
@@ -50,6 +53,13 @@
   let labelIds = $state<string[]>([]);
   let links = $state<ProductLink[]>([]);
   let placements = $state<AssetPlacement[]>([]);
+  let moveIndex = $state<number | null>(null);
+  let moveDestination = $state('');
+  let moveQuantity = $state<number | undefined>(1);
+  let dragging = $state(false);
+  let moveMessage = $state('');
+  let canMove = $derived(moveIndex !== null && moveDestinations.some(item => item.id === moveDestination)
+    && validMoveQuantity(placements[moveIndex]));
 
   $effect(() => {
     assetId = asset?.id ?? defaultAssetId;
@@ -116,9 +126,13 @@
         : ''
   );
 
-  let sortedLocations = $derived(
-    [...locations].sort((a, b) => formatLocationPath(a.id, locations).localeCompare(formatLocationPath(b.id, locations), 'de'))
-  );
+  let locationOptions = $derived(locations.map(loc => ({
+    ...loc,
+    path: formatLocationPath(loc.id, locations, ' › ') + (loc.assetId ? ` · ${loc.assetId}` : '')
+  })).sort((a, b) => a.path.localeCompare(b.path, 'de')));
+  let moveDestinations = $derived(locationOptions.filter(loc => moveIndex !== null && loc.id !== placements[moveIndex]?.locationId));
+  let locatedSum = $derived(placements.reduce((sum, row) =>
+    sum + (row.locationId ? Math.max(0, Math.round(row.quantity || 0)) : 0), 0));
   let assignedSum = $derived(
     placements.reduce((sum, row) => sum + Math.max(0, Math.round(row.quantity || 0)), 0)
   );
@@ -153,7 +167,45 @@
   }
 
   function removePlacementRow(index: number) {
+    moveIndex = null;
     placements = placements.filter((_, idx) => idx !== index);
+  }
+
+  function openMove(index: number) {
+    if (moveIndex === index) return;
+    moveIndex = index;
+    moveDestination = '';
+    moveQuantity = 1;
+    moveMessage = '';
+  }
+
+  function validMoveQuantity(source?: AssetPlacement) {
+    return Boolean(source && moveQuantity && Number.isInteger(moveQuantity) && moveQuantity >= 1
+      && moveQuantity <= source.quantity && (moveQuantity === source.quantity || !source.serialNumber));
+  }
+
+  function movePlacement(destination: string) {
+    if (moveIndex === null || !moveQuantity || !moveDestinations.some(item => item.id === destination)) return;
+    const source = placements[moveIndex];
+    if (!validMoveQuantity(source)) return;
+    if (moveQuantity === source.quantity) {
+      source.locationId = destination;
+    } else {
+      const moved = { ...source, locationId: destination, quantity: moveQuantity };
+      source.quantity -= moveQuantity;
+      placements = [...placements, moved];
+    }
+    moveMessage = `${moveQuantity} Stück nach „${locationOptions.find(item => item.id === destination)?.name}“ verschoben. Speichern übernimmt die Änderung.`;
+    moveIndex = null;
+    dragging = false;
+  }
+
+  function startMoveDrag(event: DragEvent, index: number) {
+    if (!event.dataTransfer) return;
+    openMove(index);
+    dragging = true;
+    event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer.setData('text/plain', 'Standortzuordnung');
   }
 
   async function handlePhotoPick(event: Event) {
@@ -351,34 +403,41 @@
   </div>
 
   <fieldset class="init-box">
-    <legend>Standortverteilung ({assignedSum} von {parsedTotal} Stück verteilt)</legend>
+    <legend>Standortverteilung ({locatedSum} von {parsedTotal} Stück zugeordnet)</legend>
     <div class="alloc-bar">
-      {#if remainingUnassigned > 0}
-        <small class="field-hint">Noch <strong>{remainingUnassigned}×</strong> keinem Standort zugewiesen.</small>
-      {:else if remainingUnassigned < 0}
+      {#if remainingUnassigned < 0}
         <div class="alloc-warning">
           <small>Verteilte Summe ({assignedSum}) übersteigt Gesamtanzahl ({parsedTotal}).</small>
           <button type="button" class="mini-btn" onclick={() => (totalQuantity = assignedSum)}>
             Gesamtanzahl auf {assignedSum} setzen
           </button>
         </div>
+      {:else if locatedSum < parsedTotal}
+        <small class="field-hint">Noch <strong>{parsedTotal - locatedSum}×</strong> keinem Standort zugewiesen.</small>
       {:else}
         <small class="field-hint">Alle {parsedTotal} Stück sind Standorten zugeordnet.</small>
       {/if}
       <button type="button" onclick={addPlacementRow}><Plus size={14} aria-hidden="true" /> Standort hinzufügen</button>
     </div>
 
+    {#if moveMessage}<p class="field-hint move-note" role="status">{moveMessage}</p>{/if}
     {#each placements as placement, idx (placement)}
       <div class="alloc-card">
+        <div class="alloc-card-actions">
+          <button type="button" class="move-trigger" disabled={!locations.some(loc => loc.id !== placement.locationId)}
+            aria-expanded={moveIndex === idx}
+            draggable="true" onclick={() => moveIndex === idx ? moveIndex = null : openMove(idx)}
+            ondragstart={(event) => startMoveDrag(event, idx)} ondragend={() => (dragging = false)}>
+            <GripVertical size={15} aria-hidden="true" /> Verschieben
+          </button>
+        </div>
         <div class="alloc-main">
-          <label>Standort
-            <select bind:value={placement.locationId}>
-              <option value={null}>Ohne Standort</option>
-              {#each sortedLocations as loc (loc.id)}
-                <option value={loc.id}>{formatLocationPath(loc.id, locations, ' › ')}{loc.assetId ? ` · ${loc.assetId}` : ''}</option>
-              {/each}
-            </select>
-          </label>
+          <div class="alloc-location">
+            <span>Standort</span>
+            <FilterPicker options={locationOptions} kind="location" label="Standort" emptyLabel="Ohne Standort"
+              unknownLabel="Unbekannter Standort"
+              bind:value={() => placement.locationId ?? '', (value) => (placement.locationId = value || null)} />
+          </div>
           <label>Anzahl
             <input type="number" min="1" bind:value={placement.quantity} />
           </label>
@@ -393,6 +452,38 @@
             <Trash2 size={14} aria-hidden="true" />
           </button>
         </div>
+        {#if moveIndex === idx}
+          <div class="move-panel">
+            <div class="move-fields">
+              <label>Stück verschieben
+                <input type="number" min="1" max={placement.quantity} bind:value={moveQuantity} />
+              </label>
+              <div class="alloc-location">
+                <span>Zielstandort</span>
+                <FilterPicker options={moveDestinations} kind="location" label="Zielstandort"
+                  emptyLabel="Ziel auswählen" bind:value={moveDestination} />
+              </div>
+              <button type="button" disabled={!canMove} onclick={() => movePlacement(moveDestination)}>
+                <ArrowRightLeft size={16} aria-hidden="true" /> Jetzt verschieben
+              </button>
+            </div>
+            {#if placement.serialNumber && moveQuantity !== placement.quantity}
+              <p class="field-hint move-note">Diese Zuordnung enthält eine Seriennummer. Verschiebe alle Stück gemeinsam.</p>
+            {/if}
+            {#if dragging}
+              <p class="field-hint move-note">Auf einem Zielstandort ablegen</p>
+              <div class="move-targets">
+                {#each moveDestinations as loc (loc.id)}
+                  <button type="button" ondragover={(event) => event.preventDefault()}
+                    ondrop={(event) => { event.preventDefault(); movePlacement(loc.id); }}
+                    onclick={() => movePlacement(loc.id)}>
+                    <LocationIcon icon={loc.icon} size={16} /> {loc.path}
+                  </button>
+                {/each}
+              </div>
+            {/if}
+          </div>
+        {/if}
         <div class="alloc-notes">
           <label>Notizen
             <textarea rows="2" bind:value={placement.variant} placeholder="z. B. Deckenmontage, im Koffer …"></textarea>
@@ -481,6 +572,22 @@
     gap: var(--space-sm);
     align-items: end;
   }
+  .alloc-location { display: grid; gap: var(--space-xs); min-width: 0; }
+  .alloc-card-actions { display: flex; justify-content: flex-end; }
+  .move-trigger { cursor: grab; }
+  .move-panel {
+    display: grid;
+    gap: var(--space-sm);
+    padding: var(--space-sm);
+    border: 1px solid var(--inventory-divider);
+    border-radius: var(--control-radius);
+  }
+  .move-fields { display: flex; align-items: end; flex-wrap: wrap; gap: var(--space-sm); }
+  .move-fields label { width: 8rem; }
+  .move-fields .alloc-location { flex: 1 1 12rem; }
+  .move-targets { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
+  .move-targets button { text-align: start; }
+  .move-note { margin: 0; }
   .alloc-notes textarea {
     resize: vertical;
   }
@@ -504,7 +611,7 @@
     .alloc-main {
       grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto;
     }
-    .alloc-main label:first-child {
+    .alloc-main .alloc-location {
       grid-column: 1 / -1;
     }
   }

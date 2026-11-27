@@ -141,6 +141,10 @@ test('filterInventoryAssets filters by subtree, label, status, and search query'
   assert.equal(byAssetQuery.length, 1);
   assert.equal(byAssetQuery[0].asset.name, 'SQ-5');
 
+  for (const query of ['Großer Saal → Technikecke', 'GROSSER SAAL › Technikecke']) {
+    assert.deepEqual(filterInventoryAssets(assets, locations, labels, { query }).map(({ asset }) => asset.id), ['000-001']);
+  }
+
   const fullU7 = filterInventoryAssets(assets, locations, labels, {}).find(s => s.asset.id === '000-004')!;
   assert.equal(fullU7.totalQuantity, 4);
   assert.equal(fullU7.assignedQuantity, 3);
