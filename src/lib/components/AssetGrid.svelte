@@ -345,6 +345,15 @@
   .inventory-table tbody tr:hover {
     background: var(--inventory-tint);
   }
+  .inventory-table td code {
+    display: inline-block;
+    padding: 0.15rem 0.5rem;
+    border: 1px solid var(--inventory-divider);
+    border-radius: var(--control-radius);
+    background: var(--inventory-tint);
+    font-size: 0.85em;
+    white-space: nowrap;
+  }
   .row-link {
     display: grid;
     gap: 0.15rem;

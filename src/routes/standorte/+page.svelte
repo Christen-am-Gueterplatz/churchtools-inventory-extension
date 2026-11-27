@@ -65,7 +65,7 @@
         <li>
           <div class="item-main">
             <span class="loc-icon-badge"><LocationIcon icon={loc.icon} size={16} /></span>
-            <a href={resolve('/standort/[locationId]', { locationId: loc.assetId || loc.id })}>
+            <a class="loc-link" href={resolve('/standort/[locationId]', { locationId: loc.assetId || loc.id })}>
               <strong><LocationPath locationId={loc.id} locations={inventoryStore.locations} /></strong>
             </a>
             {#if loc.assetId}<code>{loc.assetId}</code>{/if}
@@ -120,9 +120,25 @@
     border-radius: var(--control-radius);
     background: var(--inventory-tint);
   }
+  .loc-link {
+    display: inline-flex;
+    align-items: center;
+    color: inherit;
+    text-decoration: none;
+  }
+  .loc-link:hover {
+    color: var(--inventory-accent);
+    text-decoration: underline;
+  }
   .item-main code {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.15rem 0.5rem;
+    border: 1px solid var(--inventory-divider);
+    border-radius: var(--control-radius);
+    background: var(--inventory-tint);
     font-size: 0.85em;
-    opacity: 0.8;
+    line-height: 1.3;
   }
   .item-main small {
     opacity: 0.75;
