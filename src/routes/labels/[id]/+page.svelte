@@ -20,15 +20,24 @@
   let label = $derived(inventoryStore.labels.find(item => item.id === labelId));
 
   let query = $state('');
+  let selectedFilterLocationId = $state('');
+  let selectedLabelId = $state<string | null>(null);
   let selectedStatus = $state<InstanceStatus | 'all'>('all');
   let viewMode = $state<'cards' | 'table'>('cards');
   let sortOrder = $state<AssetSortOrder>('name-asc');
+
+  $effect(() => {
+    void labelId;
+    selectedLabelId = null;
+  });
 
   let labelAssets = $derived(labelId ? inventoryStore.assets.filter(asset => asset.labelIds.includes(labelId)) : []);
   let summaries = $derived(
     label
       ? filterInventoryAssets(labelAssets, inventoryStore.locations, inventoryStore.labels, {
           query,
+          locationId: selectedFilterLocationId,
+          labelId: selectedLabelId,
           status: selectedStatus
         })
       : []
@@ -93,11 +102,13 @@
 
   <InventoryFilters
     bind:query
-    selectedLabelId={null}
+    bind:selectedLabelId
+    bind:selectedFilterLocationId
     bind:selectedStatus
     bind:viewMode
     bind:sortOrder
-    labels={[]}
+    labels={inventoryStore.labels.filter(item => item.id !== label.id)}
+    locationFilters={inventoryStore.locations}
     canCreateProduct={inventoryStore.canEditCore}
     createAssetLabelId={label.id}
     canManageLabels={false}

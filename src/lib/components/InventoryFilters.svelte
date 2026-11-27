@@ -16,8 +16,8 @@
   import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
   import X from '@lucide/svelte/icons/x';
   import LocationIcon from './LocationIcon.svelte';
-  import { STATUS_LABELS } from '../inventory';
-  import type { AssetSortField, AssetSortOrder, InstanceStatus, InventoryLabel } from '../inventory';
+  import { formatLocationPath, STATUS_LABELS } from '../inventory';
+  import type { AssetSortField, AssetSortOrder, InstanceStatus, InventoryLabel, InventoryLocation } from '../inventory';
 
   let {
     query = $bindable(),
@@ -29,6 +29,8 @@
     canCreateProduct,
     canManageLabels,
     locationId,
+    locationFilters = [],
+    selectedFilterLocationId = $bindable(''),
     createAssetLabelId,
     locationIsPageScope = false,
     onResetLocation,
@@ -45,6 +47,8 @@
     canCreateProduct: boolean;
     canManageLabels: boolean;
     locationId?: string;
+    locationFilters?: InventoryLocation[];
+    selectedFilterLocationId?: string;
     createAssetLabelId?: string;
     locationIsPageScope?: boolean;
     onResetLocation?: () => void;
@@ -54,7 +58,12 @@
   } = $props();
 
   let filtersExpanded = $state(false);
-  let activeFilterCount = $derived(Number(selectedStatus !== 'all') + Number(selectedLabelId !== null));
+  let locationOptions = $derived(locationFilters
+    .filter(location => !locationIsPageScope || location.id !== locationId)
+    .map(location => ({ id: location.id, path: formatLocationPath(location.id, locationFilters, ' › ') }))
+    .sort((a, b) => a.path.localeCompare(b.path, 'de')));
+  let activeFilterCount = $derived(Number(selectedStatus !== 'all') + Number(selectedLabelId !== null)
+    + Number(Boolean(selectedFilterLocationId)));
   let hasActiveFilters = $derived(Boolean(
     activeFilterCount || query.trim() || (locationId && !locationIsPageScope)
   ));
@@ -75,6 +84,7 @@
     query = '';
     if (selectedLabelId !== null) selectedLabelId = null;
     selectedStatus = 'all';
+    if (selectedFilterLocationId) selectedFilterLocationId = '';
     onResetLocation?.();
     searchInput.focus();
   }
@@ -159,6 +169,15 @@
         <option {value}>{label}</option>
       {/each}
     </select>
+
+    {#if locationOptions.length}
+      <select class="location-select" bind:value={selectedFilterLocationId} aria-label="Nach Standort filtern">
+        <option value="">{locationIsPageScope ? 'Gesamter Standort' : 'Alle Standorte'}</option>
+        {#each locationOptions as { id, path } (id)}
+          <option value={id}>{path}</option>
+        {/each}
+      </select>
+    {/if}
 
     <div class="sort-control">
       <label class="sort-field">
@@ -297,6 +316,7 @@
   .search-clear:hover:enabled {
     opacity: 1;
   }
+  .location-select { width: auto; max-width: 100%; min-width: 0; }
   .status-select,
   .filter-select {
     width: auto;
@@ -435,6 +455,7 @@
       display: inline-flex;
     }
     .toolbar:not(.filtersExpanded) .status-select,
+    .toolbar:not(.filtersExpanded) .location-select,
     .toolbar:not(.filtersExpanded) .view-toggle,
     .toolbar:not(.filtersExpanded) .sort-control,
     .toolbar:not(.filtersExpanded) .label-filters {

@@ -16,7 +16,7 @@
   import LocationContents from '../../../lib/components/LocationContents.svelte';
   import LocationIcon from '../../../lib/components/LocationIcon.svelte';
   import { downloadAssetLabel } from '../../../lib/asset-labels';
-  import { buildLocationTree, filterInventoryAssets } from '../../../lib/inventory';
+  import { buildLocationTree, collectLocationSubtreeIds, filterInventoryAssets } from '../../../lib/inventory';
   import { labelSheetPath } from '../../../lib/label-sheet-path';
   import { inventoryStore } from '../../../lib/store.svelte';
   import { formatPageTitle } from '../../../lib/title';
@@ -32,12 +32,20 @@
       }).map(({ asset }) => asset)
     : []);
   let parent = $derived(inventoryStore.locations.find(item => item.id === location?.parentId));
-  let tree = $derived(location
+  let selectedFilterLocationId = $state('');
+  let locationFilterIds = $derived(location ? collectLocationSubtreeIds(location.id, inventoryStore.locations) : null);
+  let locationFilters = $derived(inventoryStore.locations.filter(item => locationFilterIds?.has(item.id)));
+  let contentsLocationId = $derived(locationFilterIds?.has(selectedFilterLocationId) ? selectedFilterLocationId : location?.id);
+  let tree = $derived(contentsLocationId
     ? buildLocationTree(
-        inventoryStore.locations.map(item => item.id === location?.id ? { ...item, parentId: null } : item),
+        inventoryStore.locations.map(item => item.id === contentsLocationId ? { ...item, parentId: null } : item),
         inventoryStore.assets
-      ).find(node => node.location.id === location?.id)
+      ).find(node => node.location.id === contentsLocationId)
     : undefined);
+  $effect(() => {
+    void reference;
+    selectedFilterLocationId = '';
+  });
   let assetsByLocation = $derived.by(() => {
     const index = new SvelteMap<string, Asset[]>();
     for (const asset of inventoryStore.assets) {
@@ -141,13 +149,15 @@
     <InventoryFilters
       bind:query
       bind:selectedLabelId
+      bind:selectedFilterLocationId
       bind:selectedStatus
       bind:viewMode
       bind:sortOrder
       labels={inventoryStore.labels}
       canCreateProduct={inventoryStore.canEditCore}
       canManageLabels={inventoryStore.canManageLabels}
-      locationId={tree.location.id}
+      locationId={location.id}
+      {locationFilters}
       locationIsPageScope
       showPrintAction={false}
       onExportCsv={() => inventoryStore.exportCsv(locationAssets)}
@@ -161,9 +171,11 @@
       <div class="panel-body">
         {#key tree.location.id}
           <LocationContents node={tree} {filters} {assetsByLocation} />
+        {/key}
+        {#key location.id}
           {#if inventoryStore.canDeleteLocations && location.recordId}
             <DeleteAction
-              label="Standort löschen"
+              label={tree.location.id === location.id ? 'Standort löschen' : `„${location.name}“ löschen`}
               prompt={`Standort „${location.name}“ endgültig löschen?`}
               blockedReason={inventoryStore.getLocationDeleteError(location)}
               onDelete={deleteLocation} />
