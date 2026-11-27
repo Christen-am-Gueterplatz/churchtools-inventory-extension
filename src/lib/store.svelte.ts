@@ -67,6 +67,7 @@ class InventoryStore {
   mutating = $state(false);
   error = $state('');
   message = $state('');
+  private messageTimer: ReturnType<typeof setTimeout> | undefined;
 
   moduleId = $state(0);
   categories = $state<Partial<Record<CategoryShorty, number>>>({});
@@ -171,7 +172,21 @@ class InventoryStore {
 
   clearNotices(): void {
     this.error = '';
-    this.message = '';
+    this.setMessage('');
+  }
+
+  private setMessage(text: string): void {
+    if (this.messageTimer) {
+      clearTimeout(this.messageTimer);
+      this.messageTimer = undefined;
+    }
+    this.message = text;
+    if (text) {
+      this.messageTimer = setTimeout(() => {
+        this.message = '';
+        this.messageTimer = undefined;
+      }, 4500);
+    }
   }
 
   private async runMutation<T>(task: () => Promise<T>): Promise<T | undefined> {
@@ -276,10 +291,10 @@ class InventoryStore {
 
       if (existing) {
         this.assets = this.assets.map(a => (a.id === existing.id ? saved : a));
-        this.message = `Asset „${saved.name}“ (${saved.id}) gespeichert.`;
+        this.setMessage(`Asset „${saved.name}“ (${saved.id}) gespeichert.`);
       } else {
         this.assets = [...this.assets, saved];
-        this.message = `Asset „${saved.name}“ (${saved.id}) angelegt.`;
+        this.setMessage(`Asset „${saved.name}“ (${saved.id}) angelegt.`);
       }
       if (uploaded && input.newPhoto) {
         this.files = [...this.files, uploaded];
@@ -329,7 +344,7 @@ class InventoryStore {
       this.files = this.files.filter(file => file.assetId !== asset.id && !linkedIds.has(file.id));
       if (cleanupFailed) this.error = 'Das Asset wurde gelöscht. Seine Dateidaten konnten nicht vollständig entfernt werden.';
       this.assets = this.assets.filter(a => a.id !== asset.id);
-      this.message = `Asset „${asset.name}“ gelöscht.`;
+      this.setMessage(`Asset „${asset.name}“ gelöscht.`);
       return true;
     });
     return Boolean(result);
@@ -350,7 +365,7 @@ class InventoryStore {
       this.locations = input.id
         ? this.locations.map(l => (l.id === result.id ? result : l))
         : [...this.locations, result];
-      this.message = `Standort „${result.name}“ gespeichert.`;
+      this.setMessage(`Standort „${result.name}“ gespeichert.`);
       return result;
     });
     return Boolean(saved);
@@ -374,7 +389,7 @@ class InventoryStore {
       await deleteLocation(this.moduleId, this.categories.locations!, loc.recordId!);
       this.locations = this.locations.filter(l => l.id !== loc.id);
       if (this.selectedLocationId === loc.id) this.selectedLocationId = null;
-      this.message = `Standort „${loc.name}“ gelöscht.`;
+      this.setMessage(`Standort „${loc.name}“ gelöscht.`);
       return true;
     });
     return Boolean(result);
@@ -388,7 +403,7 @@ class InventoryStore {
         id: input.id ?? createId()
       });
       this.labels = input.id ? this.labels.map(l => (l.id === result.id ? result : l)) : [...this.labels, result];
-      this.message = `Label „${result.name}“ gespeichert.`;
+      this.setMessage(`Label „${result.name}“ gespeichert.`);
       return result;
     });
     return Boolean(saved);
@@ -400,7 +415,7 @@ class InventoryStore {
       await deleteLabel(this.moduleId, this.categories.labels!, lbl.recordId!);
       this.labels = this.labels.filter(l => l.id !== lbl.id);
       if (this.selectedLabelId === lbl.id) this.selectedLabelId = null;
-      this.message = `Label „${lbl.name}“ gelöscht.`;
+      this.setMessage(`Label „${lbl.name}“ gelöscht.`);
       return true;
     });
     return Boolean(result);
