@@ -12,13 +12,14 @@
   import Table2 from '@lucide/svelte/icons/table-2';
   import Tag from '@lucide/svelte/icons/tag';
   import { STATUS_LABELS } from '../inventory';
-  import type { InstanceStatus, InventoryLabel } from '../inventory';
+  import type { AssetSortOrder, InstanceStatus, InventoryLabel } from '../inventory';
 
   let {
     query = $bindable(),
     selectedLabelId = $bindable(),
     selectedStatus = $bindable(),
     viewMode = $bindable(),
+    sortOrder = $bindable(),
     labels,
     canCreateProduct,
     canManageLabels,
@@ -31,6 +32,7 @@
     selectedLabelId: string | null;
     selectedStatus: InstanceStatus | 'all';
     viewMode: 'cards' | 'table';
+    sortOrder: AssetSortOrder;
     labels: InventoryLabel[];
     canCreateProduct: boolean;
     canManageLabels: boolean;
@@ -86,6 +88,20 @@
         <option {value}>{label}</option>
       {/each}
     </select>
+
+    <label class="sort-control">
+      Sortieren nach
+      <select bind:value={sortOrder}>
+        <option value="name-asc">Name A–Z</option>
+        <option value="name-desc">Name Z–A</option>
+        <option value="id-asc">Asset-ID aufsteigend</option>
+        <option value="id-desc">Asset-ID absteigend</option>
+        <option value="quantity-desc">Meiste Stück zuerst</option>
+        <option value="quantity-asc">Wenigste Stück zuerst</option>
+        <option value="date-desc">Im Bestand seit · Neueste zuerst</option>
+        <option value="date-asc">Im Bestand seit · Älteste zuerst</option>
+      </select>
+    </label>
 
     <div class="view-toggle" role="group" aria-label="Ansicht wechseln">
       <button
@@ -203,6 +219,13 @@
     width: auto;
     min-width: 9rem;
   }
+  .sort-control {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-xs);
+    font-size: .9em;
+  }
   .view-toggle {
     display: inline-flex;
     gap: var(--space-xs);
@@ -315,6 +338,7 @@
     }
     .toolbar:not(.filtersExpanded) .status-select,
     .toolbar:not(.filtersExpanded) .view-toggle,
+    .toolbar:not(.filtersExpanded) .sort-control,
     .toolbar:not(.filtersExpanded) .toolbar-actions,
     .toolbar:not(.filtersExpanded) .label-filters {
       display: none;

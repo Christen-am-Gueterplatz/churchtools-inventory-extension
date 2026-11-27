@@ -5,22 +5,26 @@
   import ExternalLink from '@lucide/svelte/icons/external-link';
   import MapPin from '@lucide/svelte/icons/map-pin';
   import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
-  import type { AssetSummary, InventoryLabel, InventoryLocation } from '../inventory';
+  import { sortAssetSummaries } from '../inventory';
+  import type { AssetSortOrder, AssetSummary, InventoryLabel, InventoryLocation } from '../inventory';
 
   let {
     summaries,
     locations,
     labels,
     photoUrls,
-    viewMode
+    viewMode,
+    sortOrder = 'name-asc'
   }: {
     summaries: AssetSummary[];
     locations: InventoryLocation[];
     labels: InventoryLabel[];
     photoUrls: Map<string, string>;
     viewMode: 'cards' | 'table';
+    sortOrder?: AssetSortOrder;
   } = $props();
 
+  let sortedSummaries = $derived(sortAssetSummaries(summaries, sortOrder));
   let labelMap = $derived(new Map(labels.map(l => [l.id, l])));
 </script>
 
@@ -31,7 +35,7 @@
   </div>
 {:else if viewMode === 'cards'}
   <div class="card-grid">
-    {#each summaries as summary (summary.asset.id)}
+    {#each sortedSummaries as summary (summary.asset.id)}
       {@const thumb = summary.asset.primaryPhotoId ? photoUrls.get(summary.asset.primaryPhotoId) : undefined}
       <article class="asset-card">
         <a href={resolve('/asset/[assetId]', { assetId: summary.asset.id })} class="card-link">
@@ -115,7 +119,7 @@
         </tr>
       </thead>
       <tbody>
-        {#each summaries as summary (summary.asset.id)}
+        {#each sortedSummaries as summary (summary.asset.id)}
           <tr>
             <td>
               <a href={resolve('/asset/[assetId]', { assetId: summary.asset.id })} class="row-link">

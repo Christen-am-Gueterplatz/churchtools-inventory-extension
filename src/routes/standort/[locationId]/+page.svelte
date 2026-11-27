@@ -10,7 +10,7 @@
   import Pencil from '@lucide/svelte/icons/pencil';
   import AssetIdBadge from '../../../lib/components/AssetIdBadge.svelte';
   import InventoryFilters from '../../../lib/components/InventoryFilters.svelte';
-  import type { Asset, InstanceStatus } from '../../../lib/inventory';
+  import type { Asset, AssetSortOrder, InstanceStatus } from '../../../lib/inventory';
   import LocationContents from '../../../lib/components/LocationContents.svelte';
   import LocationIcon from '../../../lib/components/LocationIcon.svelte';
   import { downloadAssetLabel } from '../../../lib/asset-labels';
@@ -47,7 +47,8 @@
   let selectedLabelId = $state<string | null>(null);
   let selectedStatus = $state<InstanceStatus | 'all'>('all');
   let viewMode = $state<'cards' | 'table'>('cards');
-  let filters = $derived({ query, selectedLabelId, selectedStatus, viewMode });
+  let sortOrder = $state<AssetSortOrder>('name-asc');
+  let filters = $derived({ query, selectedLabelId, selectedStatus, viewMode, sortOrder });
   let exporting = $state(false);
   let exportError = $state(false);
 
@@ -125,6 +126,7 @@
       bind:selectedLabelId
       bind:selectedStatus
       bind:viewMode
+      bind:sortOrder
       labels={inventoryStore.labels}
       canCreateProduct={inventoryStore.canEditCore}
       canManageLabels={inventoryStore.canManageLabels}

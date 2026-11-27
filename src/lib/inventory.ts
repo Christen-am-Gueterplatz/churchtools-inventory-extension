@@ -346,6 +346,37 @@ export function filterInventoryAssets(
   return summaries.sort((a, b) => a.asset.name.localeCompare(b.asset.name, 'de'));
 }
 
+export type AssetSortOrder = 'name-asc' | 'name-desc' | 'id-asc' | 'id-desc'
+  | 'quantity-asc' | 'quantity-desc' | 'date-asc' | 'date-desc';
+
+const assetIdCollator = new Intl.Collator('de', { numeric: true });
+
+export function sortAssetSummaries(summaries: AssetSummary[], order: AssetSortOrder): AssetSummary[] {
+  const [field, direction] = order.split('-');
+  const multiplier = direction === 'desc' ? -1 : 1;
+  return summaries.toSorted((a, b) => {
+    let comparison: number;
+    switch (field) {
+      case 'id':
+        comparison = assetIdCollator.compare(a.asset.id, b.asset.id);
+        break;
+      case 'quantity':
+        comparison = a.totalQuantity - b.totalQuantity;
+        break;
+      case 'date': {
+        const dateA = a.asset.purchaseDate;
+        const dateB = b.asset.purchaseDate;
+        if (Boolean(dateA) !== Boolean(dateB)) return dateA ? -1 : 1;
+        comparison = (dateA ?? '').localeCompare(dateB ?? '');
+        break;
+      }
+      default:
+        comparison = a.asset.name.localeCompare(b.asset.name, 'de');
+    }
+    return comparison * multiplier || assetIdCollator.compare(a.asset.id, b.asset.id);
+  });
+}
+
 /** Splits a string into fixed-size chunks safe for ChurchTools KV value limits. */
 export function splitIntoChunks(payload: string, chunkSize = CHUNK_CHAR_LIMIT): string[] {
   if (!payload.length) return [''];

@@ -5,7 +5,7 @@
   import LocationContents from './LocationContents.svelte';
   import LocationIcon from './LocationIcon.svelte';
   import { filterInventoryAssets } from '../inventory';
-  import type { Asset, InstanceStatus, LocationTreeNode } from '../inventory';
+  import type { Asset, AssetSortOrder, InstanceStatus, LocationTreeNode } from '../inventory';
   import { inventoryStore } from '../store.svelte';
 
   let { node, filters, assetsByLocation }: {
@@ -16,6 +16,7 @@
       selectedLabelId: string | null;
       selectedStatus: InstanceStatus | 'all';
       viewMode: 'cards' | 'table';
+      sortOrder: AssetSortOrder;
     };
   } = $props();
   let articles = $derived(filterInventoryAssets(
@@ -34,7 +35,7 @@
 
 {#if articles.length}
   <AssetGrid summaries={articles} locations={inventoryStore.locations} labels={inventoryStore.labels}
-    photoUrls={inventoryStore.photoUrls} viewMode={filters.viewMode} />
+    photoUrls={inventoryStore.photoUrls} viewMode={filters.viewMode} sortOrder={filters.sortOrder} />
 {:else if !node.children.length}
   <p>{node.directAssets ? 'Keine Artikel für die gewählten Filter gefunden.' : 'Diesem Standort sind noch keine Artikel zugeordnet.'}</p>
 {/if}

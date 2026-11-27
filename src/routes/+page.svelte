@@ -2,7 +2,10 @@
   import AssetGrid from '../lib/components/AssetGrid.svelte';
   import InventoryFilters from '../lib/components/InventoryFilters.svelte';
   import LocationTree from '../lib/components/LocationTree.svelte';
+  import type { AssetSortOrder } from '../lib/inventory';
   import { inventoryStore } from '../lib/store.svelte';
+
+  let sortOrder = $state<AssetSortOrder>('name-asc');
 </script>
 
 <div class="workspace-grid">
@@ -20,6 +23,7 @@
       bind:selectedLabelId={inventoryStore.selectedLabelId}
       bind:selectedStatus={inventoryStore.selectedStatus}
       bind:viewMode={inventoryStore.viewMode}
+      bind:sortOrder
       labels={inventoryStore.labels}
       canCreateProduct={inventoryStore.canEditCore}
       canManageLabels={inventoryStore.canManageLabels}
@@ -31,7 +35,8 @@
       locations={inventoryStore.locations}
       labels={inventoryStore.labels}
       photoUrls={inventoryStore.photoUrls}
-      viewMode={inventoryStore.viewMode} />
+      viewMode={inventoryStore.viewMode}
+      {sortOrder} />
   </div>
 </div>
 
