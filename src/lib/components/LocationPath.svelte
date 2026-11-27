@@ -63,11 +63,12 @@
   .segment-link {
     position: relative;
     z-index: 1;
-    color: inherit;
+    color: var(--inventory-accent);
     text-decoration: none;
   }
   .segment-link:hover,
   .segment-link:focus-visible {
-    color: var(--inventory-accent);
+    text-decoration: underline;
+    text-underline-offset: 2px;
   }
 </style>

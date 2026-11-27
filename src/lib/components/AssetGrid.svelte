@@ -220,6 +220,14 @@
     inset: 0;
     z-index: 0;
   }
+  .asset-card :global(.segment-link) {
+    color: inherit;
+  }
+  .asset-card :global(.segment-link:hover),
+  .asset-card :global(.segment-link:focus-visible) {
+    color: var(--inventory-accent);
+    text-decoration: none;
+  }
   .thumb-wrap {
     position: relative;
     height: 9.5rem;
