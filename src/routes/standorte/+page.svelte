@@ -10,6 +10,7 @@
   import { collectLocationSubtreeIds, formatLocationPath } from '../../lib/inventory';
   import type { InventoryLocation } from '../../lib/inventory';
   import { DEFAULT_LOCATION_ICON } from '../../lib/location-icons';
+  import { formatPageTitle } from '../../lib/title';
   import { inventoryStore } from '../../lib/store.svelte';
 
   let editing = $state<InventoryLocation | null>(null);
@@ -93,7 +94,7 @@
   }
 </script>
 
-<svelte:head><title>Standorte verwalten · Inventar</title></svelte:head>
+<svelte:head><title>{formatPageTitle('Standorte verwalten · Inventar')}</title></svelte:head>
 
 <div class="breadcrumb-bar">
   <nav class="breadcrumbs" aria-label="Brotkrumen">

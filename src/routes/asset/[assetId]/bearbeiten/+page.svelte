@@ -6,6 +6,7 @@
   import AssetForm from '../../../../lib/components/AssetForm.svelte';
   import { inventoryStore } from '../../../../lib/store.svelte';
   import type { AssetSaveInput } from '../../../../lib/store.svelte';
+  import { formatPageTitle } from '../../../../lib/title';
 
   let asset = $derived(page.params.assetId ? inventoryStore.getAsset(page.params.assetId) : undefined);
 
@@ -15,7 +16,7 @@
   }
 </script>
 
-<svelte:head><title>{asset ? `Bearbeiten: ${asset.id} · ${asset.name}` : 'Asset bearbeiten'}</title></svelte:head>
+<svelte:head><title>{formatPageTitle(asset ? `Bearbeiten: ${asset.id} · ${asset.name} · Inventar` : 'Asset bearbeiten · Inventar')}</title></svelte:head>
 
 {#if asset}
   {@const backHref = resolve('/asset/[assetId]', { assetId: asset.id })}

@@ -5,6 +5,7 @@
   import AssetForm from '../../../lib/components/AssetForm.svelte';
   import { inventoryStore } from '../../../lib/store.svelte';
   import type { AssetSaveInput } from '../../../lib/store.svelte';
+  import { formatPageTitle } from '../../../lib/title';
 
   async function handleSubmit(data: AssetSaveInput) {
     const saved = await inventoryStore.saveAssetItem(data);
@@ -12,7 +13,7 @@
   }
 </script>
 
-<svelte:head><title>Neues Asset · Inventar</title></svelte:head>
+<svelte:head><title>{formatPageTitle('Neues Asset · Inventar')}</title></svelte:head>
 
 <div class="breadcrumb-bar">
   <nav class="breadcrumbs" aria-label="Brotkrumen">

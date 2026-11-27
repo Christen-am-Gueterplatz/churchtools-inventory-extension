@@ -4,12 +4,13 @@
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
   import AssetDetailView from '../../../lib/components/AssetDetailView.svelte';
   import { inventoryStore } from '../../../lib/store.svelte';
+  import { formatPageTitle } from '../../../lib/title';
 
   let assetId = $derived(page.params.assetId ?? '');
   let asset = $derived(assetId ? inventoryStore.getAsset(assetId) : undefined);
 </script>
 
-<svelte:head><title>{asset ? `${asset.id} · ${asset.name} · Inventar` : `Asset ${assetId} · Inventar`}</title></svelte:head>
+<svelte:head><title>{formatPageTitle(asset ? `${asset.id} · ${asset.name} · Inventar` : `Asset ${assetId} · Inventar`)}</title></svelte:head>
 
 {#if asset}
   <AssetDetailView {asset} />

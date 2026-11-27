@@ -8,6 +8,7 @@
   import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
   import { parseDeepLink } from '../lib/inventory';
   import { inventoryStore } from '../lib/store.svelte';
+  import { formatPageTitle } from '../lib/title';
 
   let { children }: { children: Snippet } = $props();
 
@@ -45,7 +46,7 @@
   });
 </script>
 
-<svelte:head><title>Inventar</title></svelte:head>
+<svelte:head><title>{formatPageTitle('Inventar')}</title></svelte:head>
 
 <section class="inventory-ui" aria-labelledby="inventory-title">
   <header class="page-heading">

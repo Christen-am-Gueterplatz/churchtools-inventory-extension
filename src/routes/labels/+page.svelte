@@ -7,6 +7,7 @@
   import Trash2 from '@lucide/svelte/icons/trash-2';
   import type { InventoryLabel } from '../../lib/inventory';
   import { inventoryStore } from '../../lib/store.svelte';
+  import { formatPageTitle } from '../../lib/title';
 
   let editing = $state<InventoryLabel | null>(null);
   let name = $state('');
@@ -45,7 +46,7 @@
   }
 </script>
 
-<svelte:head><title>Labels verwalten · Inventar</title></svelte:head>
+<svelte:head><title>{formatPageTitle('Labels verwalten · Inventar')}</title></svelte:head>
 
 <div class="breadcrumb-bar">
   <nav class="breadcrumbs" aria-label="Brotkrumen">
