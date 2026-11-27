@@ -125,12 +125,20 @@
     align-items: center;
     color: inherit;
     text-decoration: none;
+    line-height: 1.3;
+  }
+  .loc-link strong {
+    display: inline-flex;
+    align-items: center;
   }
   .loc-link:hover {
     color: var(--inventory-accent);
     text-decoration: underline;
   }
   .item-main code {
+    display: inline-flex;
+    align-items: center;
+    line-height: 1;
     font-size: 0.85em;
     opacity: 0.75;
   }

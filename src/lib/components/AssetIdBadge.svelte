@@ -37,6 +37,9 @@
     gap: var(--space-xs);
   }
   code {
+    display: inline-flex;
+    align-items: center;
+    line-height: 1;
     font-size: 0.9em;
     opacity: 0.78;
   }
