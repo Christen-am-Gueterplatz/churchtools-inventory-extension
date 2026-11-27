@@ -29,7 +29,7 @@
   let options = $state({ ...defaultLabelOptions });
   let activeFormat = $derived(getLabelFormat(options.formatId));
   let perSheet = $derived(activeFormat.columns * activeFormat.rows);
-  let maxQrSize = $derived(Math.min(22, Math.floor(activeFormat.height - 4)));
+  let maxQrSize = $derived(Math.floor(activeFormat.height - 4));
   let quantityMode = $state<'stock' | 'one' | 'none' | 'article'>('article');
   let cells = $derived(Array.from({ length: perSheet }, (_, index) => labelPosition(index, defaultLabelOptions, activeFormat)));
   let previewIndex = $state(0);
@@ -96,9 +96,8 @@
     options.formatId = formatId;
     const nextFormat = getLabelFormat(formatId);
     const nextPerSheet = nextFormat.columns * nextFormat.rows;
-    const nextMaxQr = Math.min(22, Math.floor(nextFormat.height - 4));
     if (options.firstSlot > nextPerSheet) options.firstSlot = nextPerSheet;
-    if (options.qrSize > nextMaxQr) options.qrSize = nextMaxQr;
+    options.qrSize = nextFormat.defaultQrSize;
   }
 
   let previewPage = $derived(Math.max(0, Math.min(previewIndex, sheets - 1)));
