@@ -70,14 +70,14 @@
                 {#each summary.placements as placement, idx (idx)}
                   <li>
                     <MapPin size={13} aria-hidden="true" />
-                    <span class="location-quantity"><LocationPath locationId={placement.locationId} {locations} /> <strong>({placement.quantity}×)</strong></span>
+                    <span class="location-quantity"><strong>{placement.quantity}×</strong><LocationPath locationId={placement.locationId} {locations} /></span>
                   </li>
                 {/each}
               {/if}
               {#if summary.unassignedQuantity > 0}
                 <li>
                   <MapPin size={13} aria-hidden="true" />
-                  <span class="location-quantity"><span>Ohne Standort</span> <strong>({summary.unassignedQuantity}×)</strong></span>
+                  <span class="location-quantity"><strong>{summary.unassignedQuantity}×</strong><span>Ohne Standort</span></span>
                 </li>
               {/if}
               {#if !summary.placements.length && summary.unassignedQuantity === 0}
@@ -280,20 +280,24 @@
     padding: 0;
     list-style: none;
     display: grid;
-    gap: 0.2rem;
+    gap: 0.25rem;
     font-size: 0.83em;
+    line-height: 1.25;
     opacity: 0.88;
   }
   .location-breakdown li,
   .location-quantity {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 0.3rem;
   }
   .location-quantity {
     min-width: 0;
   }
-  .location-breakdown li > :global(svg),
+  .location-breakdown li > :global(svg) {
+    flex: none;
+    margin-top: 0.12rem;
+  }
   .location-quantity > strong {
     flex: none;
   }

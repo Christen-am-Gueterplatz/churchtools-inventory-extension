@@ -27,7 +27,9 @@
     display: inline-flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-xs);
+    column-gap: var(--space-xs);
+    row-gap: 0.05rem;
+    line-height: 1.25;
     vertical-align: middle;
     overflow-wrap: anywhere;
   }
