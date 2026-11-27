@@ -1,4 +1,6 @@
 <script lang="ts">
+  import MapPin from '@lucide/svelte/icons/map-pin';
+  import FolderTree from '@lucide/svelte/icons/folder-tree';
   import { resolve } from '$app/paths';
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
   import Pencil from '@lucide/svelte/icons/pencil';
@@ -100,7 +102,7 @@
   <nav class="breadcrumbs" aria-label="Brotkrumen">
     <a href={resolve('/')} class="btn"><ArrowLeft size={15} aria-hidden="true" /> Übersicht</a>
     <span aria-hidden="true">/</span>
-    <span>Standorte verwalten</span>
+    <span aria-current="page">Standorte verwalten</span>
   </nav>
 </div>
 
@@ -110,7 +112,7 @@
 
 <section class="panel" aria-labelledby="loc-form-title">
   <header class="panel-titlebar">
-    <h2 id="loc-form-title">{editing ? `Standort bearbeiten: ${editing.name}` : 'Neuen Standort anlegen'}</h2>
+    <h2 class="section-heading" id="loc-form-title"><MapPin size={16} aria-hidden="true" /> {editing ? `Standort bearbeiten: ${editing.name}` : 'Neuen Standort anlegen'}</h2>
   </header>
   <form class="panel-body" onsubmit={submitForm}>
     <div class="cols">
@@ -147,7 +149,7 @@
 
 <section class="panel" aria-labelledby="loc-list-title">
   <header class="panel-titlebar">
-    <h2 id="loc-list-title">Vorhandene Standorte ({sortedLocations.length})</h2>
+    <h2 class="section-heading" id="loc-list-title"><FolderTree size={16} aria-hidden="true" /> Vorhandene Standorte ({sortedLocations.length})</h2>
   </header>
   <div class="panel-body">
     <ul class="item-list">
@@ -159,11 +161,11 @@
             {#if loc.assetId}<code>{loc.assetId}</code>{/if}
             {#if loc.description}<small>{loc.description}</small>{/if}
           </div>
-          <div class="item-actions">
+          <div class="action-row">
             <button type="button" disabled={inventoryStore.mutating} title="Bearbeiten" onclick={() => startEdit(loc)}>
               <Pencil size={14} aria-hidden="true" /> Bearbeiten
             </button>
-            <button type="button" disabled={inventoryStore.mutating} title="Löschen" onclick={() => tryDelete(loc)}>
+            <button type="button" disabled={inventoryStore.mutating} class="list-action-danger" title="Löschen" aria-label="Löschen" onclick={() => tryDelete(loc)}>
               <Trash2 size={14} aria-hidden="true" />
             </button>
           </div>
@@ -174,11 +176,6 @@
 </section>
 
 <style>
-  h2 {
-    margin: 0;
-    font-size: 1.1rem;
-    font-weight: 600;
-  }
   .cols {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
@@ -195,11 +192,6 @@
   }
   .picker-label {
     font-weight: 500;
-  }
-  .form-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: var(--space-sm);
   }
   .item-list {
     margin: 0;
@@ -218,8 +210,7 @@
     border: 1px solid var(--inventory-divider);
     border-radius: var(--control-radius);
   }
-  .item-main,
-  .item-actions {
+  .item-main {
     display: flex;
     flex-wrap: wrap;
     align-items: center;

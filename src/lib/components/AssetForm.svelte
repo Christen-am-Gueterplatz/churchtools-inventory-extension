@@ -562,9 +562,6 @@
     margin: 0;
   }
   .form-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: var(--space-sm);
     padding-top: var(--space-md);
     border-top: 1px solid var(--inventory-divider);
   }

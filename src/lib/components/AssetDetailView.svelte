@@ -1,5 +1,8 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
+  import Download from '@lucide/svelte/icons/download';
+  import Printer from '@lucide/svelte/icons/printer';
+  import MapPin from '@lucide/svelte/icons/map-pin';
   import { resolve } from '$app/paths';
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
   import Check from '@lucide/svelte/icons/check';
@@ -79,9 +82,9 @@
     <span>{asset.id} · {asset.name}</span>
   </nav>
 
-  <div class="header-actions">
-    <button type="button" class="btn" disabled={exportingLabel} onclick={exportLabel}>Etikett herunterladen</button>
-    <a class="btn" href={resolve(`/etiketten?artikel=${encodeURIComponent(asset.id)}`)}>Etikettenbogen</a>
+  <div class="action-row">
+    <button type="button" class="btn" disabled={exportingLabel} onclick={exportLabel}><Download size={16} aria-hidden="true" /> Etikett herunterladen</button>
+    <a class="btn" href={resolve(`/etiketten?artikel=${encodeURIComponent(asset.id)}`)}><Printer size={16} aria-hidden="true" /> Etikettenbogen</a>
     {#if inventoryStore.canEditCore}
       <a href={resolve('/asset/[assetId]/bearbeiten', { assetId: asset.id })} class="btn primary">
         <Pencil size={15} aria-hidden="true" /> Bearbeiten
@@ -199,7 +202,7 @@
 <section class="panel" aria-labelledby="placements-heading">
   <header class="panel-titlebar">
     <div>
-      <h3 id="placements-heading">Standortverteilung ({stockTotals.assignedQuantity} von {stockTotals.totalQuantity} Stück)</h3>
+      <h3 class="section-heading" id="placements-heading"><MapPin size={16} aria-hidden="true" /> Standortverteilung ({stockTotals.assignedQuantity} von {stockTotals.totalQuantity} Stück)</h3>
       {#if stockTotals.unassignedQuantity > 0}
         <p class="subtitle">{stockTotals.unassignedQuantity}× noch keinem Standort zugewiesen</p>
       {/if}
@@ -374,7 +377,6 @@
   }
   .row-actions,
   .asset-cell,
-  .header-actions,
   .location-cell {
     display: inline-flex;
     align-items: center;
@@ -414,8 +416,8 @@
     color: var(--inventory-danger);
   }
   .status-loaned {
-    border-color: #b45309;
-    color: #b45309;
+    border-color: var(--inventory-warning);
+    color: var(--inventory-warning);
   }
   .mini-btn {
     min-height: 1.85rem;

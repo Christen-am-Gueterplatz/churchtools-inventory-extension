@@ -1,5 +1,6 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
+  import Plus from '@lucide/svelte/icons/plus';
   import { resolve } from '$app/paths';
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
   import AssetForm from '../../../lib/components/AssetForm.svelte';
@@ -25,7 +26,7 @@
 
 <section class="panel" aria-labelledby="new-asset-title">
   <header class="panel-titlebar">
-    <h2 id="new-asset-title">Neues Asset anlegen</h2>
+    <h2 class="section-heading" id="new-asset-title"><Plus size={16} aria-hidden="true" /> Neues Asset anlegen</h2>
   </header>
   <div class="panel-body">
     <AssetForm
@@ -38,11 +39,3 @@
       onSubmit={handleSubmit} />
   </div>
 </section>
-
-<style>
-  h2 {
-    margin: 0;
-    font-size: 1.15rem;
-    font-weight: 600;
-  }
-</style>

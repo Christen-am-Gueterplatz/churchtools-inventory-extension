@@ -98,11 +98,13 @@
 <style>
   .inventory-ui {
     --inventory-accent: #0069a8;
+    --inventory-accent-hover: #005588;
+    --inventory-warning: #b45309;
     --inventory-danger: #b91c1c;
     --inventory-border: color-mix(in srgb, currentColor 24%, transparent);
     --inventory-divider: color-mix(in srgb, currentColor 14%, transparent);
     --inventory-tint: color-mix(in srgb, #55759b 9%, transparent);
-    --inventory-tint-strong: color-mix(in srgb, #0069a8 16%, transparent);
+    --inventory-tint-strong: color-mix(in srgb, var(--inventory-accent) 16%, transparent);
     --space-xs: 0.25rem;
     --space-sm: 0.5rem;
     --space-md: 0.75rem;
@@ -152,7 +154,7 @@
     background: var(--inventory-tint);
     font-size: 0.9em;
   }
-  .notice {
+  .inventory-ui :global(.notice) {
     display: flex;
     align-items: center;
     gap: var(--space-sm);
@@ -161,9 +163,9 @@
     border-radius: var(--control-radius);
     background: var(--inventory-tint);
   }
-  .notice.error {
+  .inventory-ui :global(.notice.error) {
     border-color: color-mix(in srgb, var(--inventory-danger) 40%, transparent);
-    background: color-mix(in srgb, #c9434c 10%, transparent);
+    background: color-mix(in srgb, var(--inventory-danger) 10%, transparent);
   }
   .inventory-ui :global(.panel) {
     border: 1px solid var(--inventory-divider);
@@ -180,6 +182,34 @@
     padding: var(--space-md) var(--space-lg);
     border-bottom: 1px solid var(--inventory-divider);
     background: var(--inventory-tint);
+  }
+  .inventory-ui :global(.section-heading) {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    margin: 0;
+    font-size: 1.1rem;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  .inventory-ui :global(.section-heading > svg) {
+    flex: none;
+  }
+  .inventory-ui :global(.action-row),
+  .inventory-ui :global(.form-actions) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-sm);
+  }
+  .inventory-ui :global(.form-actions) {
+    justify-content: flex-end;
+  }
+  .inventory-ui :global(.list-action-danger) {
+    color: var(--inventory-danger);
+  }
+  .inventory-ui :global(.list-action-danger:hover:enabled) {
+    background: color-mix(in srgb, var(--inventory-danger) 10%, transparent);
   }
   .inventory-ui :global(.panel-body) {
     padding: var(--space-lg);
@@ -250,7 +280,7 @@
   }
   .inventory-ui :global(button.primary:hover:enabled),
   .inventory-ui :global(a.btn.primary:hover) {
-    background: #005588;
+    background: var(--inventory-accent-hover);
   }
   .inventory-ui :global(button.danger) {
     background: var(--inventory-danger);
@@ -260,6 +290,7 @@
   .inventory-ui :global(button.danger:hover:enabled) {
     background: #991b1b;
   }
+  :global(:where(.inventory-ui input[type='search'])),
   :global(:where(.inventory-ui input[type='text'])),
   :global(:where(.inventory-ui input[type='url'])),
   :global(:where(.inventory-ui input[type='number'])),
@@ -267,6 +298,7 @@
   :global(:where(.inventory-ui textarea)) {
     box-sizing: border-box;
     width: 100%;
+    min-height: var(--control-height);
     padding: 0.45rem 0.6rem;
     font: inherit;
     font-weight: 400;

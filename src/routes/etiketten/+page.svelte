@@ -1,6 +1,12 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
+  import ArrowLeft from '@lucide/svelte/icons/arrow-left';
+  import ChevronLeft from '@lucide/svelte/icons/chevron-left';
+  import ChevronRight from '@lucide/svelte/icons/chevron-right';
+  import Download from '@lucide/svelte/icons/download';
+  import ListChecks from '@lucide/svelte/icons/list-checks';
+  import Printer from '@lucide/svelte/icons/printer';
   import { avery3657, createLabelSheet, createSheetPreview, defaultLabelOptions, labelPosition, labelsPerSheet } from '../../lib/asset-labels';
   import { resolveAssetTotalQuantity } from '../../lib/inventory';
   import { inventoryStore } from '../../lib/store.svelte';
@@ -82,115 +88,126 @@
 
 <svelte:head><title>{formatPageTitle('Etiketten drucken · Inventar')}</title></svelte:head>
 
-<a class="btn" href={resolve('/')}>Zurück zur Übersicht</a>
-<h2>Etiketten drucken</h2>
+<div class="breadcrumb-bar">
+  <nav class="breadcrumbs" aria-label="Brotkrumen">
+    <a class="btn" href={resolve('/')}><ArrowLeft size={15} aria-hidden="true" /> Übersicht</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">Etiketten drucken</span>
+  </nav>
+</div>
 <div class="print-layout">
   <section class="panel" aria-labelledby="sheet-heading">
-    <h3 id="sheet-heading">Avery Zweckform 3657</h3>
-    <p>A4 · 40 Etiketten · 48,5 × 25,4 mm</p>
-    <div class="settings">
-      <label>Erste Position <input type="number" min="1" max="40" bind:value={options.firstSlot} /></label>
-      <label>QR-Größe (mm) <input type="number" min="16" max="22" bind:value={options.qrSize} /></label>
-      <label>Horizontaler Versatz (mm) <input type="number" min="-5" max="5" step="0.1" bind:value={options.offsetX} /></label>
-      <label>Vertikaler Versatz (mm) <input type="number" min="-5" max="5" step="0.1" bind:value={options.offsetY} /></label>
-      <label>Schriftgröße (pt) <input type="number" min="6" max="9" bind:value={options.fontSize} /></label>
-    </div>
-    <label class="guides"><input type="checkbox" bind:checked={options.cutGuides} /> Schnittlinien für den Probedruck</label>
-    <div class="preview-heading">
-      <h4>Bogenvorschau</h4>
-      {#if valid && sheets > 1}
-        <div class="actions">
-          <button type="button" class="btn" disabled={previewPage === 0}
-            onclick={() => (previewIndex = previewPage - 1)}>Zurück</button>
-          <span aria-live="polite">Bogen {previewPage + 1} von {sheets}</span>
-          <button type="button" class="btn" disabled={previewPage >= sheets - 1}
-            onclick={() => (previewIndex = previewPage + 1)}>Weiter</button>
-        </div>
+    <header class="panel-titlebar">
+      <h2 class="section-heading" id="sheet-heading"><Printer size={16} aria-hidden="true" /> Avery Zweckform 3657</h2>
+    </header>
+    <div class="panel-body">
+      <p>A4 · 40 Etiketten · 48,5 × 25,4 mm</p>
+      <div class="settings">
+        <label>Erste Position <input type="number" min="1" max="40" bind:value={options.firstSlot} /></label>
+        <label>QR-Größe (mm) <input type="number" min="16" max="22" bind:value={options.qrSize} /></label>
+        <label>Horizontaler Versatz (mm) <input type="number" min="-5" max="5" step="0.1" bind:value={options.offsetX} /></label>
+        <label>Vertikaler Versatz (mm) <input type="number" min="-5" max="5" step="0.1" bind:value={options.offsetY} /></label>
+        <label>Schriftgröße (pt) <input type="number" min="6" max="9" bind:value={options.fontSize} /></label>
+      </div>
+      <label class="guides"><input type="checkbox" bind:checked={options.cutGuides} /> Schnittlinien für den Probedruck</label>
+      <p aria-live="polite">{count} Etiketten auf {sheets} {sheets === 1 ? 'Bogen' : 'Bögen'}</p>
+      <div class="action-row">
+        <button type="button" class="btn primary" disabled={!count || !valid || busy} onclick={() => exportSheet(true)}><Printer size={16} aria-hidden="true" /> PDF öffnen und drucken</button>
+        <button type="button" class="btn" disabled={!count || !valid || busy} onclick={() => exportSheet(false)}><Download size={16} aria-hidden="true" /> PDF herunterladen</button>
+      </div>
+      <div class="preview-heading">
+        <h3>Bogenvorschau</h3>
+        {#if valid && sheets > 1}
+          <div class="action-row">
+            <button type="button" class="btn" disabled={previewPage === 0}
+              onclick={() => (previewIndex = previewPage - 1)}><ChevronLeft size={16} aria-hidden="true" /> Zurück</button>
+            <span aria-live="polite">Bogen {previewPage + 1} von {sheets}</span>
+            <button type="button" class="btn" disabled={previewPage >= sheets - 1}
+              onclick={() => (previewIndex = previewPage + 1)}>Weiter <ChevronRight size={16} aria-hidden="true" /></button>
+          </div>
+        {/if}
+      </div>
+      {#if preview}
+        {#await preview}
+          <p role="status">Vorschau wird erstellt …</p>
+        {:then labels}
+          <svg class="sheet-preview" viewBox="0 0 210 297" role="img"
+            aria-label={`Etikettenvorschau, Bogen ${previewPage + 1} von ${sheets}`}>
+            {#each cells as cell, index (index)}
+              <rect class="cell-outline" x={cell.x} y={cell.y} width={avery3657.width} height={avery3657.height} />
+            {/each}
+            {#each labels as { slot, x, y, label, qrPath, asset } (slot)}
+              <g transform={`translate(${x} ${y})`}>
+                <title>{asset.id} · {asset.name}</title>
+                {#if options.cutGuides}
+                  <rect class="cut-guide" width={avery3657.width} height={avery3657.height} />
+                {/if}
+                <path d={qrPath} shape-rendering="crispEdges" />
+                <text font-size={label.fontHeight}>
+                  {#each label.idLines as line, index (index)}
+                    <tspan x={label.textX} y={label.textY + index * label.lineHeight} font-weight="bold">{line}</tspan>
+                  {/each}
+                  {#each label.nameLines as line, index (index)}
+                    <tspan x={label.textX} y={label.textY + (index + label.idLines.length) * label.lineHeight}>{line}</tspan>
+                  {/each}
+                </text>
+              </g>
+            {/each}
+          </svg>
+        {:catch}
+          <p class="notice error" role="alert">Die Bogenvorschau konnte nicht erstellt werden.</p>
+        {/await}
+      {:else if valid}
+        <p>Keine Etiketten ausgewählt.</p>
       {/if}
+      <p>Einseitig in tatsächlicher Größe (100 %) drucken. Den Sitz zuerst auf Normalpapier prüfen.</p>
+      {#if !valid}<p class="notice error" role="alert">Bitte prüfe die Eingabebereiche und Stückzahlen.</p>{/if}
+      {#if error}<p class="notice error" role="alert">{error}</p>{/if}
     </div>
-    {#if preview}
-      {#await preview}
-        <p role="status">Vorschau wird erstellt …</p>
-      {:then labels}
-        <svg class="sheet-preview" viewBox="0 0 210 297" role="img"
-          aria-label={`Etikettenvorschau, Bogen ${previewPage + 1} von ${sheets}`}>
-          {#each cells as cell, index (index)}
-            <rect class="cell-outline" x={cell.x} y={cell.y} width={avery3657.width} height={avery3657.height} />
-          {/each}
-          {#each labels as { slot, x, y, label, qrPath, asset } (slot)}
-            <g transform={`translate(${x} ${y})`}>
-              <title>{asset.id} · {asset.name}</title>
-              {#if options.cutGuides}
-                <rect class="cut-guide" width={avery3657.width} height={avery3657.height} />
-              {/if}
-              <path d={qrPath} shape-rendering="crispEdges" />
-              <text font-size={label.fontHeight}>
-                {#each label.idLines as line, index (index)}
-                  <tspan x={label.textX} y={label.textY + index * label.lineHeight} font-weight="bold">{line}</tspan>
-                {/each}
-                {#each label.nameLines as line, index (index)}
-                  <tspan x={label.textX} y={label.textY + (index + label.idLines.length) * label.lineHeight}>{line}</tspan>
-                {/each}
-              </text>
-            </g>
-          {/each}
-        </svg>
-      {:catch}
-        <p class="notice error" role="alert">Die Bogenvorschau konnte nicht erstellt werden.</p>
-      {/await}
-    {:else if valid}
-      <p>Keine Etiketten ausgewählt.</p>
-    {/if}
-    <p aria-live="polite">{count} Etiketten auf {sheets} {sheets === 1 ? 'Bogen' : 'Bögen'}</p>
-    <div class="actions">
-      <button type="button" class="btn primary" disabled={!count || !valid || busy} onclick={() => exportSheet(true)}>PDF öffnen und drucken</button>
-      <button type="button" class="btn" disabled={!count || !valid || busy} onclick={() => exportSheet(false)}>PDF herunterladen</button>
-    </div>
-    <p>Einseitig in tatsächlicher Größe (100 %) drucken. Den Sitz zuerst auf Normalpapier prüfen.</p>
-    {#if !valid}<p class="notice error" role="alert">Bitte prüfe die Eingabebereiche und Stückzahlen.</p>{/if}
-    {#if error}<p class="notice error" role="alert">{error}</p>{/if}
   </section>
 
   <section class="panel" aria-labelledby="articles-heading">
-    <h3 id="articles-heading">Artikel und Druckmenge</h3>
-    <div class="actions">
-      <button type="button" class="btn" onclick={() => setAll('stock')}>Nach Bestand</button>
-      <button type="button" class="btn" onclick={() => setAll('one')}>Je ein Etikett</button>
-      <button type="button" class="btn" onclick={() => setAll('none')}>Alle abwählen</button>
+    <header class="panel-titlebar">
+      <h2 class="section-heading" id="articles-heading"><ListChecks size={16} aria-hidden="true" /> Artikel und Druckmenge</h2>
+    </header>
+    <div class="panel-body">
+      <div class="action-row">
+        <button type="button" class="btn" onclick={() => setAll('stock')}>Nach Bestand</button>
+        <button type="button" class="btn" onclick={() => setAll('one')}>Je ein Etikett</button>
+        <button type="button" class="btn" onclick={() => setAll('none')}>Alle abwählen</button>
+      </div>
+      <label class="search">Artikel suchen <input type="search" bind:value={query} /></label>
+      <div>
+        {#each visibleEntries as { asset, stock, copies } (asset.id)}
+          <label class="article">
+            <span><strong>{asset.name}</strong><br /><small>{asset.id} · {stock} im Bestand</small></span>
+            <input
+              aria-label={`Druckmenge für ${asset.name} (${asset.id})`}
+              type="number" min="0" max="9999" step="1" value={copies}
+              oninput={(event) => {
+                const input = event.currentTarget;
+                overrides[asset.id] = input.value ? input.valueAsNumber : 0;
+              }} />
+          </label>
+        {:else}
+          <p>Keine Artikel gefunden.</p>
+        {/each}
+      </div>
     </div>
-    <label class="search">Artikel suchen <input type="search" bind:value={query} /></label>
-    {#each visibleEntries as { asset, stock, copies } (asset.id)}
-      <label class="article">
-        <span><strong>{asset.name}</strong><br /><small>{asset.id} · {stock} im Bestand</small></span>
-        <input
-          aria-label={`Druckmenge für ${asset.name} (${asset.id})`}
-          type="number" min="0" max="9999" step="1" value={copies}
-          oninput={(event) => {
-            const input = event.currentTarget;
-            overrides[asset.id] = input.value ? input.valueAsNumber : 0;
-          }} />
-      </label>
-    {:else}
-      <p>Keine Artikel gefunden.</p>
-    {/each}
   </section>
 </div>
 
 <style>
   .print-layout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-md); align-items: start; }
-  .panel { padding: var(--space-md); }
-  .settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; }
+  .settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-md); }
   .settings label, .search { display: grid; gap: .25rem; }
   input { min-width: 0; }
-  .guides, .search { margin: 1rem 0; }
   .guides { display: flex; align-items: center; gap: .5rem; }
-  .preview-heading, .preview-heading .actions { display: flex; flex-wrap: wrap; align-items: center; }
-  .preview-heading { justify-content: space-between; gap: .5rem; margin-bottom: .65rem; }
-  .preview-heading h4 { margin: 0; }
-  .sheet-preview { display: block; width: 100%; max-width: 38rem; background: white; border: 1px solid #b9c2ce; fill: black; font-family: Helvetica, Arial, sans-serif; }
+  .preview-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm); }
+  .preview-heading h3 { margin: 0; font-size: 1rem; }
+  .sheet-preview { display: block; width: 100%; max-width: 38rem; background: white; border: 1px solid var(--inventory-divider); border-radius: var(--control-radius); fill: black; font-family: Helvetica, Arial, sans-serif; }
   .cell-outline { fill: none; stroke: #d6dce3; stroke-width: .2; }
   .cut-guide { fill: none; stroke: #aaa; stroke-width: .15; }
-  .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
-  .article { display: grid; grid-template-columns: minmax(0, 1fr) 5rem; gap: 1rem; align-items: center; padding: .65rem 0; border-bottom: 1px solid var(--border, #d7dce2); }
+  .article { display: grid; grid-template-columns: minmax(0, 1fr) 5rem; gap: var(--space-lg); align-items: center; padding: var(--space-sm) 0; border-bottom: 1px solid var(--inventory-divider); }
   @media (max-width: 760px) { .print-layout { grid-template-columns: 1fr; } }
 </style>

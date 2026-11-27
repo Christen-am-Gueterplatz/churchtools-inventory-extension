@@ -1,6 +1,7 @@
 <script lang="ts">
   import { goto } from '$app/navigation';
   import { page } from '$app/state';
+  import Pencil from '@lucide/svelte/icons/pencil';
   import { resolve } from '$app/paths';
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
   import AssetForm from '../../../../lib/components/AssetForm.svelte';
@@ -32,7 +33,7 @@
 
   <section class="panel" aria-labelledby="edit-asset-title">
     <header class="panel-titlebar">
-      <h2 id="edit-asset-title">Asset bearbeiten: {asset.id} · {asset.name}</h2>
+      <h2 class="section-heading" id="edit-asset-title"><Pencil size={16} aria-hidden="true" /> Asset bearbeiten: {asset.id} · {asset.name}</h2>
     </header>
     <div class="panel-body">
       <AssetForm
@@ -52,11 +53,3 @@
   </div>
   <p class="notice error" role="alert">Das zu bearbeitende Asset wurde nicht gefunden.</p>
 {/if}
-
-<style>
-  h2 {
-    margin: 0;
-    font-size: 1.15rem;
-    font-weight: 600;
-  }
-</style>

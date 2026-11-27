@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { resolve } from '$app/paths';
   import AssetGrid from '../lib/components/AssetGrid.svelte';
   import InventoryFilters from '../lib/components/InventoryFilters.svelte';
   import LocationTree from '../lib/components/LocationTree.svelte';
@@ -25,8 +24,6 @@
       canManageLabels={inventoryStore.canManageLabels}
       onExportCsv={() => inventoryStore.exportCsv()}
       onExportJson={() => inventoryStore.exportJson()} />
-
-    <div><a class="btn" href={resolve('/etiketten')}>Etiketten drucken</a></div>
 
     <AssetGrid
       summaries={inventoryStore.summaries}

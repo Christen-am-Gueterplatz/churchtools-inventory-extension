@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Printer from '@lucide/svelte/icons/printer';
+  import Settings2 from '@lucide/svelte/icons/settings-2';
   import { resolve } from '$app/paths';
   import Download from '@lucide/svelte/icons/download';
   import LayoutGrid from '@lucide/svelte/icons/layout-grid';
@@ -78,6 +80,8 @@
       </button>
     </div>
 
+    <a href={resolve('/etiketten')} class="btn"><Printer size={16} aria-hidden="true" /> Etiketten drucken</a>
+
     {#if canCreateProduct}
       <a href={resolve('/asset/neu')} class="btn primary">
         <Plus size={16} aria-hidden="true" /> Neues Asset
@@ -91,6 +95,7 @@
       type="button"
       class="chip"
       class:active={selectedLabelId === null}
+      aria-pressed={selectedLabelId === null}
       onclick={() => (selectedLabelId = null)}>
       Alle
     </button>
@@ -99,13 +104,14 @@
         type="button"
         class="chip"
         class:active={selectedLabelId === label.id}
+        aria-pressed={selectedLabelId === label.id}
         onclick={() => (selectedLabelId = selectedLabelId === label.id ? null : label.id)}>
         <span class="dot" style={`background:${label.color}`} aria-hidden="true"></span>
         {label.name}
       </button>
     {/each}
     {#if canManageLabels}
-      <a href={resolve('/labels')} class="btn chip manage-btn">Labels verwalten</a>
+      <a href={resolve('/labels')} class="btn chip manage-btn"><Settings2 size={14} aria-hidden="true" /> Labels verwalten</a>
     {/if}
   </div>
 </section>

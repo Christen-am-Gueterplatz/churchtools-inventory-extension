@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Tag from '@lucide/svelte/icons/tag';
+  import Tags from '@lucide/svelte/icons/tags';
   import { resolve } from '$app/paths';
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
   import Pencil from '@lucide/svelte/icons/pencil';
@@ -52,13 +54,13 @@
   <nav class="breadcrumbs" aria-label="Brotkrumen">
     <a href={resolve('/')} class="btn"><ArrowLeft size={15} aria-hidden="true" /> Übersicht</a>
     <span aria-hidden="true">/</span>
-    <span>Labels verwalten</span>
+    <span aria-current="page">Labels verwalten</span>
   </nav>
 </div>
 
 <section class="panel" aria-labelledby="lbl-form-title">
   <header class="panel-titlebar">
-    <h2 id="lbl-form-title">{editing ? `Label bearbeiten: ${editing.name}` : 'Neues Label anlegen'}</h2>
+    <h2 class="section-heading" id="lbl-form-title"><Tag size={16} aria-hidden="true" /> {editing ? `Label bearbeiten: ${editing.name}` : 'Neues Label anlegen'}</h2>
   </header>
   <form class="panel-body" onsubmit={submitForm}>
     <div class="row">
@@ -79,7 +81,7 @@
 
 <section class="panel" aria-labelledby="lbl-list-title">
   <header class="panel-titlebar">
-    <h2 id="lbl-list-title">Vorhandene Labels ({sortedLabels.length})</h2>
+    <h2 class="section-heading" id="lbl-list-title"><Tags size={16} aria-hidden="true" /> Vorhandene Labels ({sortedLabels.length})</h2>
   </header>
   <div class="panel-body">
     <ul class="item-list">
@@ -90,11 +92,11 @@
             <strong>{lbl.name}</strong>
             {#if lbl.description}<small>{lbl.description}</small>{/if}
           </span>
-          <span class="item-actions">
+          <span class="action-row">
             <button type="button" disabled={inventoryStore.mutating} title="Bearbeiten" onclick={() => startEdit(lbl)}>
               <Pencil size={14} aria-hidden="true" /> Bearbeiten
             </button>
-            <button type="button" disabled={inventoryStore.mutating} title="Löschen" onclick={() => inventoryStore.removeLabelItem(lbl)}>
+            <button type="button" disabled={inventoryStore.mutating} class="list-action-danger" title="Löschen" aria-label="Löschen" onclick={() => inventoryStore.removeLabelItem(lbl)}>
               <Trash2 size={14} aria-hidden="true" />
             </button>
           </span>
@@ -105,11 +107,6 @@
 </section>
 
 <style>
-  h2 {
-    margin: 0;
-    font-size: 1.1rem;
-    font-weight: 600;
-  }
   .row {
     display: flex;
     gap: var(--space-sm);
@@ -131,11 +128,6 @@
     border: 1px solid var(--inventory-border);
     border-radius: var(--control-radius);
   }
-  .form-actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: var(--space-sm);
-  }
   .item-list {
     margin: 0;
     padding: 0;
@@ -153,8 +145,7 @@
     border: 1px solid var(--inventory-divider);
     border-radius: var(--control-radius);
   }
-  .lbl-name,
-  .item-actions {
+  .lbl-name {
     display: inline-flex;
     align-items: center;
     gap: var(--space-sm);

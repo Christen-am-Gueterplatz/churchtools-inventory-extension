@@ -29,9 +29,9 @@
   }
 </script>
 
-<aside class="location-panel" aria-labelledby="locations-heading">
-  <div class="panel-header">
-    <h2 id="locations-heading"><FolderTree size={17} aria-hidden="true" /> Standorte</h2>
+<aside class="panel" aria-labelledby="locations-heading">
+  <div class="panel-titlebar">
+    <h2 class="section-heading" id="locations-heading"><FolderTree size={17} aria-hidden="true" /> Standorte</h2>
     {#if canManageLocations}
       <a href={resolve('/standorte')} class="btn icon-btn" title="Standorte verwalten">
         <Settings2 size={15} aria-hidden="true" />
@@ -40,7 +40,7 @@
     {/if}
   </div>
 
-  <nav aria-label="Standorthierarchie">
+  <nav class="panel-body" aria-label="Standorthierarchie">
     <ul class="tree-root">
       <li class="tree-item">
         <button
@@ -66,30 +66,6 @@
 </aside>
 
 <style>
-  .location-panel {
-    border: 1px solid var(--inventory-divider);
-    border-radius: var(--control-radius);
-    padding: var(--space-md);
-    display: grid;
-    gap: var(--space-sm);
-    align-content: start;
-  }
-  .panel-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-sm);
-    padding-bottom: var(--space-sm);
-    border-bottom: 1px solid var(--inventory-divider);
-  }
-  h2 {
-    margin: 0;
-    font-size: 1rem;
-    font-weight: 600;
-    display: flex;
-    align-items: center;
-    gap: var(--space-xs);
-  }
   .icon-btn {
     min-height: 1.85rem;
     font-size: 0.85em;
