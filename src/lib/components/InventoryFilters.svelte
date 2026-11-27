@@ -181,36 +181,38 @@
     {/if}
   </div>
 
-  <div class="label-filters">
-    <div class="label-header">
-      <span class="label-heading"><Tag size={15} aria-hidden="true" /> Labels</span>
-      {#if canManageLabels}
-        <a href={resolve('/labels')} class="btn icon-btn" title="Labels verwalten"><Settings2 size={15} aria-hidden="true" /> Verwalten</a>
-      {/if}
-    </div>
-    <div class="label-row" role="group" aria-label="Nach Label filtern">
-      <button
-        type="button"
-        class="chip"
-        class:active={selectedLabelId === null}
-        aria-pressed={selectedLabelId === null}
-        onclick={() => (selectedLabelId = null)}>
-        Alle
-      </button>
-      {#each labels as label (label.id)}
+  {#if labels.length > 0 || canManageLabels}
+    <div class="label-filters">
+      <div class="label-header">
+        <span class="label-heading"><Tag size={15} aria-hidden="true" /> Labels</span>
+        {#if canManageLabels}
+          <a href={resolve('/labels')} class="btn icon-btn" title="Labels verwalten"><Settings2 size={15} aria-hidden="true" /> Verwalten</a>
+        {/if}
+      </div>
+      <div class="label-row" role="group" aria-label="Nach Label filtern">
         <button
           type="button"
           class="chip"
-          class:active={selectedLabelId === label.id}
-          aria-pressed={selectedLabelId === label.id}
-          onclick={() => (selectedLabelId = selectedLabelId === label.id ? null : label.id)}>
-          <span class="dot" style={`background:${label.color}`} aria-hidden="true"></span>
-          {#if label.icon}<LocationIcon icon={label.icon} size={13} />{/if}
-          {label.name}
+          class:active={selectedLabelId === null}
+          aria-pressed={selectedLabelId === null}
+          onclick={() => (selectedLabelId = null)}>
+          Alle
         </button>
-      {/each}
+        {#each labels as label (label.id)}
+          <button
+            type="button"
+            class="chip"
+            class:active={selectedLabelId === label.id}
+            aria-pressed={selectedLabelId === label.id}
+            onclick={() => (selectedLabelId = selectedLabelId === label.id ? null : label.id)}>
+            <span class="dot" style={`background:${label.color}`} aria-hidden="true"></span>
+            {#if label.icon}<LocationIcon icon={label.icon} size={13} />{/if}
+            {label.name}
+          </button>
+        {/each}
+      </div>
     </div>
-  </div>
+  {/if}
 </section>
 
 <style>
