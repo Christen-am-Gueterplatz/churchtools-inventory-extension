@@ -1,7 +1,7 @@
 {
   "id": "/ccm/cagt-inventar/",
-  "name": "Technikinventar",
-  "short_name": "Inventar",
+  "name": "CT Inventar",
+  "short_name": "CT Inventar",
   "start_url": "/ccm/cagt-inventar/",
   "scope": "/ccm/cagt-inventar/",
   "icons": [
