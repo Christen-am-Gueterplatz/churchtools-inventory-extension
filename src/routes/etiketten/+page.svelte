@@ -9,7 +9,7 @@
   import ListChecks from '@lucide/svelte/icons/list-checks';
   import Printer from '@lucide/svelte/icons/printer';
   import { avery3657, createLabelSheet, createSheetPreview, defaultLabelOptions, labelPosition, labelsPerSheet } from '../../lib/asset-labels';
-  import { formatLocationPath, resolveAssetTotalQuantity } from '../../lib/inventory';
+  import { collectLocationSubtreeIds, formatLocationPath, resolveAssetTotalQuantity } from '../../lib/inventory';
   import { inventoryStore } from '../../lib/store.svelte';
   import { formatPageTitle } from '../../lib/title';
 
@@ -19,20 +19,31 @@
   let previewIndex = $state(0);
   let overrides = $state<Record<string, number | undefined>>({});
   let query = $state('');
-  let includeLocations = $state(false);
+  let includeLocations = $state(true);
   let locationCopies = $state<Record<string, number>>({});
   let busy = $state(false);
   let error = $state('');
   let scope = $derived(page.url.searchParams.get('artikel'));
+  let locationScope = $derived(page.url.searchParams.get('standort'));
+  let scopedLocation = $derived(inventoryStore.locations.find(location => location.id === locationScope));
+  let scopedLocationIds = $derived(locationScope
+    ? collectLocationSubtreeIds(locationScope, inventoryStore.locations)
+    : null);
   const byAssetId = new Intl.Collator('de', { numeric: true });
   let assets = $derived([...inventoryStore.assets].sort((a, b) => byAssetId.compare(a.id, b.id)));
   let assetEntries = $derived(assets.map(asset => {
     const stock = resolveAssetTotalQuantity(asset).totalQuantity;
+    const scopedStock = scopedLocationIds
+      ? asset.placements.reduce((count, placement) =>
+          placement.locationId && scopedLocationIds.has(placement.locationId)
+            ? count + Math.max(0, placement.quantity || 0)
+            : count, 0)
+      : stock;
     const defaultCopies = quantityMode === 'none' || (quantityMode === 'article' && scope && scope !== asset.id)
       ? 0
-      : quantityMode === 'one' ? 1 : stock;
+      : quantityMode === 'one' ? Number(!scopedLocationIds || scopedStock > 0) : scopedStock;
     const copies = overrides[asset.id] ?? defaultCopies;
-    return { asset, stock, copies };
+    return { asset, stock, scopedStock, copies };
   }));
   let locationEntries = $derived(inventoryStore.locations
     .filter(location => location.assetId.trim())
@@ -48,7 +59,9 @@
     const search = query.trim().toLocaleLowerCase('de');
     return assetEntries
       .filter(({ asset }) => `${asset.name} ${asset.id}`.toLocaleLowerCase('de').includes(search))
-      .sort((a, b) => Number(b.asset.id === scope) - Number(a.asset.id === scope));
+      .sort((a, b) => locationScope
+        ? Number(b.scopedStock > 0) - Number(a.scopedStock > 0)
+        : Number(b.asset.id === scope) - Number(a.asset.id === scope));
   });
   let visibleLocations = $derived(locationEntries
     .filter(({ asset, path }) => `${path} ${asset.id}`.toLocaleLowerCase('de').includes(query.trim().toLocaleLowerCase('de')))
@@ -199,11 +212,16 @@
           <MapPin size={16} aria-hidden="true" /> {includeLocations ? 'Standorte ausblenden' : 'Standorte einblenden'}
         </button>
       </div>
+      {#if scopedLocation}
+        <p>Vorauswahl für {formatLocationPath(scopedLocation.id, inventoryStore.locations)} inklusive Unterstandorten.</p>
+      {:else if locationScope}
+        <p class="notice error" role="alert">Der gewählte Standort wurde nicht gefunden.</p>
+      {/if}
       <label class="search">{includeLocations ? 'Artikel und Standorte suchen' : 'Artikel suchen'} <input type="search" bind:value={query} /></label>
       <div>
-        {#each visibleEntries as { asset, stock, copies } (asset.id)}
+        {#each visibleEntries as { asset, stock, scopedStock, copies } (asset.id)}
           <label class="article">
-            <span><strong>{asset.name}</strong><br /><small>{asset.id} · {stock} im Bestand</small></span>
+            <span><strong>{asset.name}</strong><br /><small>{asset.id} · {#if locationScope}{scopedStock} am Standort{:else}{stock} im Bestand{/if}</small></span>
             <input
               aria-label={`Druckmenge für ${asset.name} (${asset.id})`}
               type="number" min="0" max="9999" step="1" value={copies}
