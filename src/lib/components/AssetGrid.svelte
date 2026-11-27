@@ -257,6 +257,10 @@
     font-weight: 600;
     line-height: 1.3;
   }
+  .subline,
+  .description {
+    margin: 0;
+  }
   .subline {
     font-size: 0.82em;
     opacity: 0.75;
