@@ -13,15 +13,25 @@
   import MapPin from '@lucide/svelte/icons/map-pin';
   import ListChecks from '@lucide/svelte/icons/list-checks';
   import Printer from '@lucide/svelte/icons/printer';
-  import { avery3657, createLabelSheet, createSheetPreview, defaultLabelOptions, labelPosition, labelsPerSheet } from '../../lib/asset-labels';
+  import {
+    createLabelSheet,
+    createSheetPreview,
+    defaultLabelOptions,
+    getLabelFormat,
+    LABEL_FORMATS,
+    labelPosition
+  } from '../../lib/asset-labels';
   import { collectLocationSubtreeIds, formatLocationPath, resolveAssetTotalQuantity } from '../../lib/inventory';
   import { triggerDownload } from '../../lib/media';
   import { inventoryStore } from '../../lib/store.svelte';
   import { formatPageTitle } from '../../lib/title';
 
   let options = $state({ ...defaultLabelOptions });
+  let activeFormat = $derived(getLabelFormat(options.formatId));
+  let perSheet = $derived(activeFormat.columns * activeFormat.rows);
+  let maxQrSize = $derived(Math.min(22, Math.floor(activeFormat.height - 4)));
   let quantityMode = $state<'stock' | 'one' | 'none' | 'article'>('article');
-  const cells = Array.from({ length: labelsPerSheet }, (_, index) => labelPosition(index, defaultLabelOptions));
+  let cells = $derived(Array.from({ length: perSheet }, (_, index) => labelPosition(index, defaultLabelOptions, activeFormat)));
   let previewIndex = $state(0);
   let overrides = $state<Record<string, number | undefined>>({});
   let query = $state('');
@@ -73,14 +83,23 @@
     .filter(({ asset, path }) => `${path} ${asset.id}`.toLocaleLowerCase('de').includes(query.trim().toLocaleLowerCase('de')))
     .sort((a, b) => byAssetId.compare(a.asset.id, b.asset.id)));
   let count = $derived(entries.reduce((total, { copies }) => total + copies, 0));
-  let sheets = $derived(count && Math.ceil((count + options.firstSlot - 1) / labelsPerSheet));
+  let sheets = $derived(count && Math.ceil((count + options.firstSlot - 1) / perSheet));
   let valid = $derived(
-    Number.isInteger(options.firstSlot) && options.firstSlot >= 1 && options.firstSlot <= labelsPerSheet &&
+    Number.isInteger(options.firstSlot) && options.firstSlot >= 1 && options.firstSlot <= perSheet &&
     Number.isFinite(options.offsetX) && Math.abs(options.offsetX) <= 5 &&
     Number.isFinite(options.offsetY) && Math.abs(options.offsetY) <= 5 &&
-    options.qrSize >= 16 && options.qrSize <= 22 && options.fontSize >= 6 && options.fontSize <= 9 &&
+    options.qrSize >= 12 && options.qrSize <= maxQrSize && options.fontSize >= 6 && options.fontSize <= 9 &&
     entries.every(({ copies }) => Number.isSafeInteger(copies) && copies >= 0 && copies <= 9999)
   );
+
+  function selectFormat(formatId: string) {
+    options.formatId = formatId;
+    const nextFormat = getLabelFormat(formatId);
+    const nextPerSheet = nextFormat.columns * nextFormat.rows;
+    const nextMaxQr = Math.min(22, Math.floor(nextFormat.height - 4));
+    if (options.firstSlot > nextPerSheet) options.firstSlot = nextPerSheet;
+    if (options.qrSize > nextMaxQr) options.qrSize = nextMaxQr;
+  }
 
   let previewPage = $derived(Math.max(0, Math.min(previewIndex, sheets - 1)));
   let preview = $derived(valid && count ? createSheetPreview(entries, { ...options }, previewPage) : null);
@@ -103,7 +122,7 @@
     try {
       const blob = await createLabelSheet(entries, { ...options });
       const url = URL.createObjectURL(blob);
-      triggerDownload(url, 'Inventaretiketten-Avery-3657.pdf');
+      triggerDownload(url, `Inventaretiketten-${activeFormat.fileSlug}.pdf`);
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
     } catch {
       error = 'Das Etiketten-PDF konnte nicht erstellt werden.';
@@ -200,15 +219,23 @@
   </section>
   <section class="panel" aria-labelledby="sheet-heading">
     <header class="panel-titlebar">
-      <h2 class="section-heading" id="sheet-heading"><Printer size={16} aria-hidden="true" /> Avery Zweckform 3657</h2>
+      <h2 class="section-heading" id="sheet-heading"><Printer size={16} aria-hidden="true" /> {activeFormat.name}</h2>
+      <select
+        aria-label="Etikettenformat auswählen"
+        value={activeFormat.id}
+        onchange={(event) => selectFormat(event.currentTarget.value)}>
+        {#each LABEL_FORMATS as format (format.id)}
+          <option value={format.id}>{format.name} ({format.columns * format.rows}×)</option>
+        {/each}
+      </select>
     </header>
     <div class="panel-body">
-      <p>A4 · 40 Etiketten · 48,5 × 25,4 mm</p>
+      <p>A4 · {perSheet} Etiketten · {activeFormat.width.toLocaleString('de-DE')} × {activeFormat.height.toLocaleString('de-DE')} mm</p>
       <details class="print-settings">
         <summary>Druckeinstellungen</summary>
         <div class="settings">
-          <label>Erste Position <input type="number" min="1" max="40" bind:value={options.firstSlot} /></label>
-          <label>QR-Größe (mm) <input type="number" min="16" max="22" bind:value={options.qrSize} /></label>
+          <label>Erste Position <input type="number" min="1" max={perSheet} bind:value={options.firstSlot} /></label>
+          <label>QR-Größe (mm) <input type="number" min="12" max={maxQrSize} bind:value={options.qrSize} /></label>
           <label>Horizontaler Versatz (mm) <input type="number" min="-5" max="5" step="0.1" bind:value={options.offsetX} /></label>
           <label>Vertikaler Versatz (mm) <input type="number" min="-5" max="5" step="0.1" bind:value={options.offsetY} /></label>
           <label>Schriftgröße (pt) <input type="number" min="6" max="9" bind:value={options.fontSize} /></label>
@@ -238,13 +265,13 @@
           <svg class="sheet-preview" viewBox="0 0 210 297" role="img"
             aria-label={`Etikettenvorschau, Bogen ${previewPage + 1} von ${sheets}`}>
             {#each cells as cell, index (index)}
-              <rect class="cell-outline" x={cell.x} y={cell.y} width={avery3657.width} height={avery3657.height} />
+              <rect class="cell-outline" x={cell.x} y={cell.y} width={activeFormat.width} height={activeFormat.height} />
             {/each}
             {#each labels as { slot, x, y, label, qrPath, asset } (slot)}
               <g transform={`translate(${x} ${y})`}>
                 <title>{asset.id} · {asset.name}</title>
                 {#if options.cutGuides}
-                  <rect class="cut-guide" width={avery3657.width} height={avery3657.height} />
+                  <rect class="cut-guide" width={activeFormat.width} height={activeFormat.height} />
                 {/if}
                 <path d={qrPath} shape-rendering="crispEdges" />
                 <text font-size={label.fontHeight}>

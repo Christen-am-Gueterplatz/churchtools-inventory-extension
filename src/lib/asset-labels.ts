@@ -3,12 +3,39 @@ import type { jsPDF } from 'jspdf';
 import type { create as createQr } from 'qrcode';
 import type { Asset } from './inventory';
 
-export const avery3657 = { width: 48.5, height: 25.4, columns: 4, rows: 10, left: 8, top: 21.5 };
+export interface LabelSheetFormat {
+  id: string;
+  name: string;
+  fileSlug: string;
+  width: number;
+  height: number;
+  columns: number;
+  rows: number;
+  left: number;
+  top: number;
+}
+
+export const LABEL_FORMATS: readonly LabelSheetFormat[] = [
+  { id: 'avery-3657', name: 'Avery Zweckform 3657', fileSlug: 'Avery-3657', width: 48.5, height: 25.4, columns: 4, rows: 10, left: 8, top: 21.5 },
+  { id: 'avery-3666', name: 'Avery Zweckform 3666', fileSlug: 'Avery-3666', width: 38, height: 21.2, columns: 5, rows: 13, left: 10, top: 10.7 },
+  { id: 'avery-3658', name: 'Avery Zweckform 3658', fileSlug: 'Avery-3658', width: 64.6, height: 33.8, columns: 3, rows: 8, left: 8.1, top: 13.3 },
+  { id: 'avery-3474', name: 'Avery Zweckform 3474', fileSlug: 'Avery-3474', width: 70, height: 37, columns: 3, rows: 8, left: 0, top: 0.5 },
+  { id: 'avery-3475', name: 'Avery Zweckform 3475', fileSlug: 'Avery-3475', width: 70, height: 36, columns: 3, rows: 8, left: 0, top: 4.5 },
+  { id: 'avery-3659', name: 'Avery Zweckform 3659', fileSlug: 'Avery-3659', width: 97, height: 42.3, columns: 2, rows: 6, left: 8, top: 21.6 }
+];
+
+export const DEFAULT_LABEL_FORMAT_ID = 'avery-3657';
+export const avery3657 = LABEL_FORMATS[0];
 export const labelsPerSheet = avery3657.columns * avery3657.rows;
+
+export function getLabelFormat(formatId?: string): LabelSheetFormat {
+  return LABEL_FORMATS.find(format => format.id === formatId) ?? avery3657;
+}
 
 type LabelAsset = Pick<Asset, 'id' | 'name'>;
 export type LabelEntry = { asset: LabelAsset; copies: number; locationId?: string };
 export type LabelOptions = {
+  formatId?: string;
   firstSlot: number;
   offsetX: number;
   offsetY: number;
@@ -18,6 +45,7 @@ export type LabelOptions = {
 };
 
 export const defaultLabelOptions: LabelOptions = {
+  formatId: DEFAULT_LABEL_FORMAT_ID,
   firstSlot: 1,
   offsetX: 0,
   offsetY: 0,
@@ -45,18 +73,29 @@ function fitText(pdf: jsPDF, text: string, width: number, maxLines: number): str
 
 const lineHeightFactor = 1.19;
 
-export function labelPosition(slot: number, options: Pick<LabelOptions, 'offsetX' | 'offsetY'>) {
-  const { width, height, columns, left, top } = avery3657;
-  const cell = slot % labelsPerSheet;
+export function labelPosition(
+  slot: number,
+  options: Pick<LabelOptions, 'offsetX' | 'offsetY' | 'formatId'>,
+  format: LabelSheetFormat = getLabelFormat(options.formatId)
+) {
+  const { width, height, columns, rows, left, top } = format;
+  const perSheet = columns * rows;
+  const cell = slot % perSheet;
   return {
     x: left + (cell % columns) * width + options.offsetX,
     y: top + Math.floor(cell / columns) * height + options.offsetY
   };
 }
 
-function layoutLabel(pdf: jsPDF, create: typeof createQr, entry: LabelEntry, options: LabelOptions) {
+function layoutLabel(
+  pdf: jsPDF,
+  create: typeof createQr,
+  entry: LabelEntry,
+  options: LabelOptions,
+  format: LabelSheetFormat
+) {
   const { asset, locationId } = entry;
-  const { width, height } = avery3657;
+  const { width, height } = format;
   const { qrSize, fontSize } = options;
   const url = locationId
     ? new URL(resolve('/standort/[locationId]', { locationId: asset.id }), window.location.origin).href
@@ -91,9 +130,11 @@ function layoutLabel(pdf: jsPDF, create: typeof createQr, entry: LabelEntry, opt
 
 export async function createSheetPreview(entries: LabelEntry[], options: LabelOptions, sheet: number) {
   const [{ jsPDF }, { create }] = await Promise.all([import('jspdf'), import('qrcode')]);
+  const format = getLabelFormat(options.formatId);
+  const perSheet = format.columns * format.rows;
   const pdf = new jsPDF({ unit: 'mm' });
-  const first = sheet * labelsPerSheet;
-  const end = first + labelsPerSheet;
+  const first = sheet * perSheet;
+  const end = first + perSheet;
   const labels = [];
   let next = options.firstSlot - 1;
   for (const entry of entries) {
@@ -104,12 +145,12 @@ export async function createSheetPreview(entries: LabelEntry[], options: LabelOp
     const to = Math.min(next, end);
     if (from >= to) continue;
 
-    const label = layoutLabel(pdf, create, entry, options);
+    const label = layoutLabel(pdf, create, entry, options, format);
     const qrPath = label.modules.map(({ x, y }) =>
       `M${x} ${y}h${label.moduleSize}v${label.moduleSize}h-${label.moduleSize}z`
     ).join('');
     for (let slot = from; slot < to; slot++) {
-      labels.push({ slot, ...labelPosition(slot, options), label, qrPath, asset: entry.asset });
+      labels.push({ slot, ...labelPosition(slot, options, format), label, qrPath, asset: entry.asset });
     }
   }
   return labels;
@@ -117,7 +158,9 @@ export async function createSheetPreview(entries: LabelEntry[], options: LabelOp
 
 async function renderPdf(entries: LabelEntry[], options: LabelOptions, single: boolean): Promise<jsPDF> {
   const [{ jsPDF }, { create }] = await Promise.all([import('jspdf'), import('qrcode')]);
-  const { width, height } = avery3657;
+  const format = getLabelFormat(options.formatId);
+  const perSheet = format.columns * format.rows;
+  const { width, height } = format;
   const pdf = new jsPDF({
     unit: 'mm',
     format: single ? [width, height] : 'a4',
@@ -125,21 +168,21 @@ async function renderPdf(entries: LabelEntry[], options: LabelOptions, single: b
     compress: true
   });
   pdf.viewerPreferences({ PrintScaling: 'None', Duplex: 'Simplex' });
-  pdf.setProperties({ title: single ? 'Inventaretikett' : 'Inventaretiketten · Avery 3657' });
+  pdf.setProperties({ title: single ? 'Inventaretikett' : `Inventaretiketten · ${format.name}` });
 
   let slot = options.firstSlot - 1;
   let sheet = 0;
   for (const entry of entries) {
     const { copies } = entry;
     if (!copies) continue;
-    const label = layoutLabel(pdf, create, entry, options);
+    const label = layoutLabel(pdf, create, entry, options, format);
     for (let copy = 0; copy < copies; copy++, slot++) {
-      const nextSheet = Math.floor(slot / labelsPerSheet);
+      const nextSheet = Math.floor(slot / perSheet);
       if (nextSheet > sheet) {
         pdf.addPage();
         sheet = nextSheet;
       }
-      const { x, y } = single ? { x: 0, y: 0 } : labelPosition(slot, options);
+      const { x, y } = single ? { x: 0, y: 0 } : labelPosition(slot, options, format);
       if (options.cutGuides) {
         pdf.setDrawColor(170).setLineWidth(0.15).rect(x, y, width, height);
       }
