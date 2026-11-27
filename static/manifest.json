@@ -6,22 +6,10 @@
   "scope": "/ccm/cagt-inventar/",
   "icons": [
     {
-      "src": "/ccm/cagt-inventar/web-app-manifest-192x192.png",
-      "sizes": "192x192",
+      "src": "/system/assets/ico/apple-touch-icon-144-precomposed.png",
+      "sizes": "144x144",
       "type": "image/png",
       "purpose": "any"
-    },
-    {
-      "src": "/ccm/cagt-inventar/web-app-manifest-512x512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "/ccm/cagt-inventar/web-app-manifest-512x512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
     }
   ],
   "theme_color": "#425d8b",
