@@ -13,6 +13,15 @@
   import MapPin from '@lucide/svelte/icons/map-pin';
   import ListChecks from '@lucide/svelte/icons/list-checks';
   import Printer from '@lucide/svelte/icons/printer';
+  import EyeOff from '@lucide/svelte/icons/eye-off';
+  import Filter from '@lucide/svelte/icons/filter';
+  import Info from '@lucide/svelte/icons/info';
+  import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
+  import Search from '@lucide/svelte/icons/search';
+  import Settings2 from '@lucide/svelte/icons/settings-2';
+  import Tag from '@lucide/svelte/icons/tag';
+  import Activity from '@lucide/svelte/icons/activity';
+  import FileText from '@lucide/svelte/icons/file-text';
   import {
     createLabelSheet,
     createSheetPreview,
@@ -177,20 +186,26 @@
 <div class="print-layout">
   <section class="panel" aria-labelledby="articles-heading">
     <header class="panel-titlebar">
-      <h2 class="section-heading" id="articles-heading"><ListChecks size={16} aria-hidden="true" /> Artikel und Druckmenge</h2>
+      <h2 class="section-heading" id="articles-heading"><ListChecks size={16} aria-hidden="true" /> Etiketten auswählen</h2>
     </header>
     <div class="panel-body">
-      <div class="label-filters">
-        <label class="search">Suche <input type="search" placeholder="Name, Asset-ID oder Standort …" bind:value={query} /></label>
+      <section class="label-filters" aria-labelledby="label-filter-heading">
+        <h3 class="section-heading" id="label-filter-heading"><Filter size={16} aria-hidden="true" /> Liste filtern</h3>
+        <label class="search">
+          <span class="field-label"><Search size={15} aria-hidden="true" /> Suche</span>
+          <input type="search" placeholder="Name, Asset-ID oder Standort …" bind:value={query} />
+        </label>
         <div class="filter-fields">
-          <label>Etikettentyp
+          <label>
+            <span class="field-label"><Layers size={15} aria-hidden="true" /> Etikettentyp</span>
             <select bind:value={entryType}>
               <option value="all">Geräte und Standorte</option>
               <option value="assets">Nur Geräte</option>
               <option value="locations">Nur Standorte</option>
             </select>
           </label>
-          <label>Standort
+          <label>
+            <span class="field-label"><MapPin size={15} aria-hidden="true" /> Standort</span>
             <select bind:value={locationId}>
               <option value="">Alle Standorte</option>
               {#each locationOptions as { location, path } (location.id)}
@@ -198,7 +213,8 @@
               {/each}
             </select>
           </label>
-          <label>Geräte-Label
+          <label>
+            <span class="field-label"><Tag size={15} aria-hidden="true" /> Geräte-Label</span>
             <select bind:value={labelId} disabled={entryType === 'locations'}>
               <option value="">Alle Labels</option>
               {#each inventoryStore.labels as label (label.id)}
@@ -206,7 +222,8 @@
               {/each}
             </select>
           </label>
-          <label>Geräte-Status
+          <label>
+            <span class="field-label"><Activity size={15} aria-hidden="true" /> Geräte-Status</span>
             <select bind:value={status} disabled={entryType === 'locations'}>
               <option value="all">Alle Status</option>
               {#each Object.entries(STATUS_LABELS) as [value, label] (value)}
@@ -216,7 +233,7 @@
           </label>
         </div>
         <div class="action-row">
-          <label class="guides selected-only"><input type="checkbox" bind:checked={selectedOnly} /> Nur ausgewählte Einträge anzeigen</label>
+          <label class="guides selected-only"><input type="checkbox" bind:checked={selectedOnly} /> Nur meine Druckauswahl anzeigen</label>
           {#if hasListFilters}
             <button type="button" onclick={() => {
               query = '';
@@ -225,38 +242,47 @@
               status = 'all';
               entryType = 'all';
               selectedOnly = false;
-            }}>Filter zurücksetzen</button>
+            }}><RotateCcw size={15} aria-hidden="true" /> Filter zurücksetzen</button>
           {/if}
         </div>
-      </div>
-      <p class="selection-summary" aria-live="polite">
-        {visibleCount} Treffer
-        {#if hiddenSelectedCount} · Weiterhin zum Druck ausgewählt und hier ausgeblendet ({hiddenSelectedCount}){/if}
-      </p>
-      <div class="action-row">
-        <button type="button" class="btn" onclick={selectOnlyVisible} disabled={!visibleCount} title="Ein Etikett je sichtbarem Treffer. Ausgeblendete Einträge werden abgewählt.">
-          <ListChecks size={16} aria-hidden="true" /> Nur Treffer auswählen (je 1)
-        </button>
-        <button type="button" class="btn" disabled={!count} onclick={() => {
-          clearedDefaults = true;
-          overrides = {};
-          locationCopies = {};
-        }}>
-          <Eraser size={16} aria-hidden="true" /> Alle abwählen
-        </button>
+      </section>
+      <div class="selection-controls">
+        <div class="selection-summary" aria-live="polite">
+          <h3 class="section-heading"><ListChecks size={16} aria-hidden="true" /> Druckauswahl</h3>
+          <span class="results-count">{visibleCount} Treffer</span>
+          {#if hiddenSelectedCount}
+            <p class="selection-hint"><EyeOff size={15} aria-hidden="true" /> {hiddenSelectedCount} ausgeblendete {hiddenSelectedCount === 1 ? 'Eintrag bleibt' : 'Einträge bleiben'} zum Druck ausgewählt.</p>
+          {/if}
+        </div>
+        <div class="action-row">
+          <button type="button" onclick={selectOnlyVisible} disabled={!visibleCount} aria-describedby="replace-selection-hint">
+            <ListChecks size={16} aria-hidden="true" /> Nur Treffer übernehmen
+          </button>
+          <button type="button" disabled={!count} onclick={() => {
+            clearedDefaults = true;
+            overrides = {};
+            locationCopies = {};
+          }}>
+            <Eraser size={16} aria-hidden="true" /> Auswahl leeren
+          </button>
+        </div>
+        <p class="selection-hint" id="replace-selection-hint"><Info size={15} aria-hidden="true" /> Ein Etikett pro sichtbarem Treffer. Die bisherige Auswahl wird ersetzt.</p>
       </div>
       <div class="selection-list" role="region" aria-label="Druckmengen für Artikel und Standorte">
         {#if visibleEntries.length}
           <section aria-labelledby="device-labels-heading">
-            <h3 class="section-heading" id="device-labels-heading">Geräteetiketten</h3>
+            <div class="list-heading">
+              <h4 class="section-heading" id="device-labels-heading"><Package size={16} aria-hidden="true" /> Sichtbare Geräte</h4>
+              <span>Etiketten</span>
+            </div>
             <div class="action-row">
-              <button type="button" onclick={() => setVisibleAssets('stock')}><Layers size={16} aria-hidden="true" /> Treffer nach Stückzahl</button>
-              <button type="button" onclick={() => setVisibleAssets('one')}><Package size={16} aria-hidden="true" /> Je ein Trefferetikett</button>
-              <button type="button" onclick={() => setVisibleAssets('none')}><Eraser size={16} aria-hidden="true" /> Treffer abwählen</button>
+              <button type="button" onclick={() => setVisibleAssets('stock')}><Layers size={16} aria-hidden="true" /> Je Stück eins</button>
+              <button type="button" onclick={() => setVisibleAssets('one')}><Package size={16} aria-hidden="true" /> Je Gerät eins</button>
+              <button type="button" onclick={() => setVisibleAssets('none')}><Eraser size={16} aria-hidden="true" /> Geräte abwählen</button>
             </div>
             {#each visibleEntries as { asset, copies } (asset.id)}
-              <label class="article">
-                <span><strong>{asset.name}</strong><br /><small>{asset.id} · {matchingQuantities.get(asset.id)} Stück passend zur Auswahl</small></span>
+              <label class="article" class:is-selected={copies > 0}>
+                <span><strong>{asset.name}</strong><br /><small>{asset.id} · {matchingQuantities.get(asset.id)} passende Stück</small></span>
                 <input
                   aria-label={`Druckmenge für ${asset.name} (${asset.id})`}
                   type="number" min="0" max="9999" step="1" value={copies}
@@ -270,16 +296,19 @@
         {/if}
         {#if visibleLocations.length}
           <section aria-labelledby="location-labels-heading">
-            <h3 class="section-heading" id="location-labels-heading">Standortetiketten</h3>
+            <div class="list-heading">
+              <h4 class="section-heading" id="location-labels-heading"><MapPin size={16} aria-hidden="true" /> Sichtbare Standorte</h4>
+              <span>Etiketten</span>
+            </div>
             <button type="button" onclick={toggleVisibleLocations}>
               {#if allVisibleLocationsSelected}
-                <MapPinOff size={16} aria-hidden="true" /> Sichtbare Standorte abwählen
+                <MapPinOff size={16} aria-hidden="true" /> Standorte abwählen
               {:else}
-                <MapPin size={16} aria-hidden="true" /> Je ein sichtbares Standortetikett
+                <MapPin size={16} aria-hidden="true" /> Je Standort eins
               {/if}
             </button>
             {#each visibleLocations as { asset, locationId, path, copies } (locationId)}
-              <label class="article">
+              <label class="article" class:is-selected={copies > 0}>
                 <span><strong><LocationPath {locationId} locations={inventoryStore.locations} /></strong><br /><small>{asset.id}</small></span>
                 <input
                   aria-label={`Druckmenge für Standort ${path} (${asset.id})`}
@@ -292,7 +321,7 @@
             {/each}
           </section>
         {/if}
-        {#if !visibleCount}<p>Keine passenden Einträge.</p>{/if}
+        {#if !visibleCount}<p class="selection-hint"><Search size={16} aria-hidden="true" /> Keine passenden Einträge. Prüfe die Filter.</p>{/if}
       </div>
     </div>
   </section>
@@ -311,7 +340,7 @@
     <div class="panel-body">
       <p>A4 · {perSheet} Etiketten · {activeFormat.width.toLocaleString('de-DE')} × {activeFormat.height.toLocaleString('de-DE')} mm</p>
       <details class="print-settings">
-        <summary>Druckeinstellungen</summary>
+        <summary><Settings2 size={16} aria-hidden="true" /> Druckeinstellungen</summary>
         <div class="settings">
           <label>Erste Position <input type="number" min="1" max={perSheet} bind:value={options.firstSlot} /></label>
           <label>QR-Größe (mm) <input type="number" min="12" max={maxQrSize} bind:value={options.qrSize} /></label>
@@ -326,7 +355,7 @@
         <button type="button" class="btn primary" disabled={!count || !valid || busy} onclick={exportSheet}><Download size={16} aria-hidden="true" /> PDF zum Drucken herunterladen</button>
       </div>
       <div class="preview-heading">
-        <h3>Bogenvorschau</h3>
+        <h3 class="section-heading"><FileText size={16} aria-hidden="true" /> Bogenvorschau</h3>
         {#if valid && sheets > 1}
           <div class="action-row">
             <button type="button" class="btn" disabled={previewPage === 0}
@@ -378,18 +407,43 @@
 </div>
 
 <style>
-  .label-filters { display: grid; gap: var(--space-sm); }
+  .label-filters {
+    display: grid;
+    gap: var(--space-sm);
+    padding: var(--space-md);
+    border: 1px solid var(--inventory-divider);
+    border-radius: var(--control-radius);
+    background: var(--inventory-tint);
+  }
+  .label-filters h3, .selection-summary h3 { margin: 0; }
+  .selection-controls { display: grid; gap: var(--space-sm); }
+  .field-label, .selection-hint { display: flex; align-items: flex-start; gap: var(--space-xs); }
+  .field-label { align-items: center; font-weight: 600; font-size: .9em; }
+  .selection-hint :global(svg) { flex: none; margin-top: .15em; }
+  .selection-hint { margin: 0; font-size: .88em; }
+  .selection-summary { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-sm); }
+  .selection-summary .selection-hint { flex-basis: 100%; }
+  .results-count { padding: .2rem .55rem; border-radius: 999px; background: var(--inventory-tint-strong); font-size: .85em; }
   .filter-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-sm); }
   .filter-fields label { display: grid; gap: var(--space-xs); min-width: 0; }
   .filter-fields select { width: 100%; min-width: 0; }
-  .selected-only, .selection-summary { margin: 0; }
-  .selection-list h3 { margin: 0 0 var(--space-xs); }
+  .selected-only { margin: 0; }
+  .list-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-sm);
+    margin-bottom: var(--space-sm);
+  }
+  .list-heading h4 { margin: 0; }
+  .list-heading span { font-size: .85em; }
   .print-layout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "sheet selection"; gap: var(--space-md); align-items: start; }
   section[aria-labelledby="sheet-heading"] { grid-area: sheet; }
   section[aria-labelledby="sheet-heading"] .panel-body { gap: var(--space-sm); }
   section[aria-labelledby="sheet-heading"] .panel-body p { margin: 0; }
   section[aria-labelledby="articles-heading"] { grid-area: selection; }
   .print-settings summary { cursor: pointer; color: var(--inventory-accent); }
+  .print-settings summary :global(svg) { vertical-align: text-bottom; margin-inline-end: .2rem; }
   .print-settings[open] summary { margin-bottom: var(--space-sm); }
   .settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-md); }
   .settings label, .search { display: grid; gap: .25rem; }
@@ -403,7 +457,7 @@
   .selection-list {
     max-height: min(55vh, 28rem);
     overflow-y: auto;
-    padding: var(--space-xs) var(--space-sm);
+    padding: var(--space-sm);
     border: 1px solid var(--inventory-divider);
     border-radius: var(--control-radius);
   }
@@ -415,5 +469,9 @@
     outline-offset: 2px;
   }
   .article { display: grid; grid-template-columns: minmax(0, 1fr) 5rem; gap: var(--space-lg); align-items: center; padding: var(--space-sm) 0; border-bottom: 1px solid var(--inventory-divider); }
+  .article > span { overflow-wrap: anywhere; }
+  .article:last-child { border-bottom: 0; }
+  .article.is-selected input { background: var(--inventory-tint-strong); }
+  @media (max-width: 420px) { .filter-fields { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 760px) { .print-layout { grid-template-columns: 1fr; grid-template-areas: "selection" "sheet"; } }
 </style>
