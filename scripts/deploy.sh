@@ -38,7 +38,7 @@ module_id=$(request "$base_url/api/custommodules" \
 if [[ -z "$module_id" ]]; then
   echo "Creating ChurchTools module $shorty."
   payload=$(jq -n --arg name "$module_name" --arg shorty "$shorty" \
-    '{name: $name, shorty: $shorty, sortKey: 0, inMenu: true, description: ""}')
+    '{name: $name, shorty: $shorty, sortKey: 80000, inMenu: true, description: ""}')
   module_id=$(request --header "Csrf-Token: $csrf_token" --json "$payload" \
     "$base_url/api/custommodules" | jq -er '.data.id')
 fi
