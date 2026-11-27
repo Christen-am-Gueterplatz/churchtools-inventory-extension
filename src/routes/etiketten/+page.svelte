@@ -25,7 +25,6 @@
     collectLocationSubtreeIds,
     filterInventoryAssets,
     formatLocationPath,
-    resolveAssetTotalQuantity,
     STATUS_LABELS
   } from '../../lib/inventory';
   import type { InstanceStatus } from '../../lib/inventory';
@@ -37,7 +36,6 @@
   let activeFormat = $derived(getLabelFormat(options.formatId));
   let perSheet = $derived(activeFormat.columns * activeFormat.rows);
   let maxQrSize = $derived(Math.floor(activeFormat.height - 4));
-  let quantityMode = $state<'stock' | 'one' | 'none' | 'article'>('article');
   let cells = $derived(Array.from({ length: perSheet }, (_, index) => labelPosition(index, defaultLabelOptions, activeFormat)));
   let previewIndex = $state(0);
   let overrides = $state<Record<string, number | undefined>>({});
@@ -46,78 +44,69 @@
   let busy = $state(false);
   let error = $state('');
   let scope = $derived(page.url.searchParams.get('artikel'));
-  let locationScope = $derived(page.url.searchParams.get('standort'));
-  let labelScope = $derived(page.url.searchParams.get('label'));
-  let rawStatusScope = $derived(page.url.searchParams.get('status'));
-  let statusScope = $derived<InstanceStatus | 'all'>(
-    rawStatusScope && rawStatusScope in STATUS_LABELS ? (rawStatusScope as InstanceStatus) : 'all'
-  );
-  let queryScope = $derived((page.url.searchParams.get('suche') ?? '').trim());
-  let scopedLocation = $derived(inventoryStore.locations.find(location => location.id === locationScope));
-  let scopedLabel = $derived(inventoryStore.labels.find(label => label.id === labelScope));
-  let scopedLocationIds = $derived(locationScope
-    ? collectLocationSubtreeIds(locationScope, inventoryStore.locations)
-    : null);
-  let hasFilterScope = $derived(Boolean(locationScope || labelScope || statusScope !== 'all' || queryScope));
-  let matchedAssetIds = $derived.by(() => {
-    if (!hasFilterScope) return null;
-    const filtered = filterInventoryAssets(
-      inventoryStore.assets,
-      inventoryStore.locations,
-      inventoryStore.labels,
-      {
-        query: queryScope,
-        locationId: locationScope,
-        includeSubLocations: true,
-        labelId: labelScope,
-        status: statusScope
-      }
-    );
-    return new Set(filtered.map(item => item.asset.id));
-  });
+  let locationId = $state(page.url.searchParams.get('standort') ?? '');
+  let labelId = $state(page.url.searchParams.get('label') ?? '');
+  let status = $state(readStatus(page.url.searchParams.get('status')));
+  let entryType = $state<'all' | 'assets' | 'locations'>('all');
+  let selectedOnly = $state(false);
+  let clearedDefaults = $state(false);
+  let hasListFilters = $derived(Boolean(query.trim() || locationId || labelId || status !== 'all' || entryType !== 'all' || selectedOnly));
+
+  function readStatus(value: string | null): InstanceStatus | 'all' {
+    return value && Object.hasOwn(STATUS_LABELS, value) ? value as InstanceStatus : 'all';
+  }
+
   const byAssetId = new Intl.Collator('de', { numeric: true });
-  let assets = $derived([...inventoryStore.assets].sort((a, b) => byAssetId.compare(a.id, b.id)));
-  let assetEntries = $derived(assets.map(asset => {
-    const stock = resolveAssetTotalQuantity(asset).totalQuantity;
-    const scopedStock = scopedLocationIds
-      ? asset.placements.reduce((count, placement) =>
-          placement.locationId && scopedLocationIds.has(placement.locationId)
-            ? count + Math.max(0, placement.quantity || 0)
-            : count, 0)
-      : stock;
-    const matchesScope = matchedAssetIds ? matchedAssetIds.has(asset.id) : true;
-    const defaultCopies = quantityMode === 'none'
-      || (quantityMode === 'article' && scope && scope !== asset.id)
-      || (quantityMode === 'article' && hasFilterScope && !matchesScope)
-      ? 0
-      : quantityMode === 'one'
-        ? Number(matchesScope && (!scopedLocationIds || scopedStock > 0))
-        : (hasFilterScope && !matchesScope ? 0 : scopedStock);
-    const copies = overrides[asset.id] ?? defaultCopies;
-    return { asset, stock, scopedStock, matchesScope, copies };
-  }));
-  let locationEntries = $derived(inventoryStore.locations
-    .filter(location => location.assetId.trim())
-    .map(location => ({
+  let initialQuantities = $derived.by(() => new Map(
+    filterInventoryAssets(inventoryStore.assets, inventoryStore.locations, inventoryStore.labels, {
+      query: page.url.searchParams.get('suche') ?? '',
+      locationId: page.url.searchParams.get('standort'),
+      labelId: page.url.searchParams.get('label'),
+      status: readStatus(page.url.searchParams.get('status'))
+    }).map(({ asset, totalQuantity }) => [asset.id, totalQuantity])
+  ));
+  let assetEntries = $derived(inventoryStore.assets.map(asset => ({
+    asset,
+    copies: overrides[asset.id] ?? (clearedDefaults || (scope && scope !== asset.id) ? 0 : initialQuantities.get(asset.id) ?? 0)
+  })));
+  let locationOptions = $derived(inventoryStore.locations
+    .map(location => ({ location, path: formatLocationPath(location.id, inventoryStore.locations) }))
+    .sort((a, b) => a.path.localeCompare(b.path, 'de')));
+  let locationEntries = $derived(locationOptions
+    .filter(({ location }) => location.assetId.trim())
+    .map(({ location, path }) => ({
       locationId: location.id,
       asset: { id: location.assetId, name: location.name },
-      path: formatLocationPath(location.id, inventoryStore.locations),
+      path,
       copies: locationCopies[location.id] ?? 0
     })));
-  let allLocationsSelected = $derived(locationEntries.length > 0 && locationEntries.every(({ copies }) => copies > 0));
   let entries = $derived([...assetEntries, ...locationEntries]
     .sort((a, b) => byAssetId.compare(a.asset.id, b.asset.id)));
-  let visibleEntries = $derived.by(() => {
-    const search = query.trim().toLocaleLowerCase('de');
-    return assetEntries
-      .filter(({ asset }) => `${asset.name} ${asset.id}`.toLocaleLowerCase('de').includes(search))
-      .sort((a, b) => hasFilterScope
-        ? Number(b.matchesScope) - Number(a.matchesScope)
-        : Number(b.asset.id === scope) - Number(a.asset.id === scope));
+  let matchingQuantities = $derived(new Map(
+    filterInventoryAssets(inventoryStore.assets, inventoryStore.locations, inventoryStore.labels, {
+      query, locationId, labelId, status
+    }).map(({ asset, totalQuantity }) => [asset.id, totalQuantity])
+  ));
+  let visibleEntries = $derived(entryType === 'locations' ? [] : assetEntries
+    .filter(({ asset, copies }) => matchingQuantities.has(asset.id) && (!selectedOnly || copies > 0))
+    .sort((a, b) => Number(b.asset.id === scope) - Number(a.asset.id === scope) || byAssetId.compare(a.asset.id, b.asset.id)));
+  let visibleLocations = $derived.by(() => {
+    if (entryType === 'assets' || (entryType === 'all' && (labelId || status !== 'all'))) return [];
+    const search = query.trim().toLowerCase();
+    const allowedLocations = locationId ? collectLocationSubtreeIds(locationId, inventoryStore.locations) : null;
+    return locationEntries.filter(entry =>
+      (!allowedLocations || allowedLocations.has(entry.locationId)) &&
+      (!selectedOnly || entry.copies > 0) &&
+      (`${entry.path} ${entry.asset.id}`.toLowerCase().includes(search) ||
+        entry.path.replaceAll(' → ', ' › ').toLowerCase().includes(search))
+    );
   });
-  let visibleLocations = $derived(locationEntries
-    .filter(({ asset, path }) => `${path} ${asset.id}`.toLocaleLowerCase('de').includes(query.trim().toLocaleLowerCase('de')))
-    .sort((a, b) => byAssetId.compare(a.asset.id, b.asset.id)));
+  let allVisibleLocationsSelected = $derived(visibleLocations.length > 0 && visibleLocations.every(({ copies }) => copies > 0));
+  let visibleCount = $derived(visibleEntries.length + visibleLocations.length);
+  let hiddenSelectedCount = $derived(
+    entries.filter(({ copies }) => copies > 0).length -
+    [...visibleEntries, ...visibleLocations].filter(({ copies }) => copies > 0).length
+  );
   let count = $derived(entries.reduce((total, { copies }) => total + copies, 0));
   let sheets = $derived(count && Math.ceil((count + options.firstSlot - 1) / perSheet));
   let valid = $derived(
@@ -139,15 +128,23 @@
   let previewPage = $derived(Math.max(0, Math.min(previewIndex, sheets - 1)));
   let preview = $derived(valid && count ? createSheetPreview(entries, { ...options }, previewPage) : null);
 
-  function setAll(mode: 'stock' | 'one' | 'none') {
-    quantityMode = mode;
-    overrides = {};
+  function setVisibleAssets(mode: 'stock' | 'one' | 'none') {
+    for (const { asset } of visibleEntries) {
+      overrides[asset.id] = mode === 'stock' ? matchingQuantities.get(asset.id) ?? 0 : Number(mode === 'one');
+    }
   }
 
-  function toggleAllLocations() {
-    locationCopies = allLocationsSelected ? {} : Object.fromEntries(
-      locationEntries.map(({ locationId }) => [locationId, 1])
-    );
+  function toggleVisibleLocations() {
+    const copies = Number(!allVisibleLocationsSelected);
+    for (const { locationId } of visibleLocations) locationCopies[locationId] = copies;
+  }
+
+  function selectOnlyVisible() {
+    const nextAssets = Object.fromEntries(visibleEntries.map(({ asset }) => [asset.id, 1]));
+    const nextLocations = Object.fromEntries(visibleLocations.map(({ locationId }) => [locationId, 1]));
+    clearedDefaults = true;
+    overrides = nextAssets;
+    locationCopies = nextLocations;
   }
 
   async function exportSheet() {
@@ -183,80 +180,119 @@
       <h2 class="section-heading" id="articles-heading"><ListChecks size={16} aria-hidden="true" /> Artikel und Druckmenge</h2>
     </header>
     <div class="panel-body">
-      <div class="selection-controls">
-        <div role="group" aria-labelledby="asset-selection-heading">
-          <h3 id="asset-selection-heading">Geräte</h3>
-          <div class="action-row">
-            <button type="button" class="btn" onclick={() => setAll('stock')}>
-              <Layers size={16} aria-hidden="true" /> Nach Stückzahl
-            </button>
-            <button type="button" class="btn" onclick={() => setAll('one')}>
-              <Package size={16} aria-hidden="true" /> Eins je Artikel
-            </button>
-            <button type="button" class="btn" onclick={() => setAll('none')}>
-              <Eraser size={16} aria-hidden="true" /> Geräte abwählen
-            </button>
-          </div>
+      <div class="label-filters">
+        <label class="search">Suche <input type="search" placeholder="Name, Asset-ID oder Standort …" bind:value={query} /></label>
+        <div class="filter-fields">
+          <label>Etikettentyp
+            <select bind:value={entryType}>
+              <option value="all">Geräte und Standorte</option>
+              <option value="assets">Nur Geräte</option>
+              <option value="locations">Nur Standorte</option>
+            </select>
+          </label>
+          <label>Standort
+            <select bind:value={locationId}>
+              <option value="">Alle Standorte</option>
+              {#each locationOptions as { location, path } (location.id)}
+                <option value={location.id}>{path.replaceAll(' → ', ' › ')}</option>
+              {/each}
+            </select>
+          </label>
+          <label>Geräte-Label
+            <select bind:value={labelId} disabled={entryType === 'locations'}>
+              <option value="">Alle Labels</option>
+              {#each inventoryStore.labels as label (label.id)}
+                <option value={label.id}>{label.name}</option>
+              {/each}
+            </select>
+          </label>
+          <label>Geräte-Status
+            <select bind:value={status} disabled={entryType === 'locations'}>
+              <option value="all">Alle Status</option>
+              {#each Object.entries(STATUS_LABELS) as [value, label] (value)}
+                <option {value}>{label}</option>
+              {/each}
+            </select>
+          </label>
         </div>
-        <div role="group" aria-labelledby="location-selection-heading">
-          <h3 id="location-selection-heading">Standorte</h3>
-          <button type="button" disabled={!locationEntries.length} onclick={toggleAllLocations}>
-            {#if allLocationsSelected}
-              <MapPinOff size={16} aria-hidden="true" /> Alle Standorte abwählen
-            {:else}
-              <MapPin size={16} aria-hidden="true" /> Je ein Standortetikett
-            {/if}
-          </button>
+        <div class="action-row">
+          <label class="guides selected-only"><input type="checkbox" bind:checked={selectedOnly} /> Nur ausgewählte Einträge anzeigen</label>
+          {#if hasListFilters}
+            <button type="button" onclick={() => {
+              query = '';
+              locationId = '';
+              labelId = '';
+              status = 'all';
+              entryType = 'all';
+              selectedOnly = false;
+            }}>Filter zurücksetzen</button>
+          {/if}
         </div>
       </div>
-      {#if scopedLocation}
-        <p>Vorauswahl für <LocationPath locationId={scopedLocation.id} locations={inventoryStore.locations} /> inklusive Unterstandorten.</p>
-      {:else if locationScope}
-        <p class="notice error" role="alert">Der gewählte Standort wurde nicht gefunden.</p>
-      {/if}
-      {#if scopedLabel}
-        <p>Vorauswahl für Label <strong>{scopedLabel.name}</strong>.</p>
-      {:else if labelScope}
-        <p class="notice error" role="alert">Das gewählte Label wurde nicht gefunden.</p>
-      {/if}
-      {#if statusScope !== 'all'}
-        <p>Vorauswahl gefiltert nach Status <strong>{STATUS_LABELS[statusScope]}</strong>.</p>
-      {/if}
-      <label class="search">Artikel und Standorte suchen <input type="search" bind:value={query} /></label>
-      <div class="selection-list" role="region" aria-label="Druckmengen für Artikel und Standorte" tabindex="0">
-        <div>
-          {#each visibleEntries as { asset, stock, scopedStock, copies } (asset.id)}
-            <label class="article">
-              <span><strong>{asset.name}</strong><br /><small>{asset.id} · {#if locationScope}{scopedStock} am Standort{:else}{stock} im Bestand{/if}</small></span>
-              <input
-                aria-label={`Druckmenge für ${asset.name} (${asset.id})`}
-                type="number" min="0" max="9999" step="1" value={copies}
-                oninput={(event) => {
-                  const input = event.currentTarget;
-                  overrides[asset.id] = input.value ? input.valueAsNumber : 0;
-                }} />
-            </label>
-          {:else}
-            <p>Keine Artikel gefunden.</p>
-          {/each}
-        </div>
-        <section aria-labelledby="location-labels-heading">
-          <h3 class="section-heading" id="location-labels-heading">Standortetiketten</h3>
-          {#each visibleLocations as { asset, locationId, path, copies } (locationId)}
-            <label class="article">
-              <span><strong><LocationPath {locationId} locations={inventoryStore.locations} /></strong><br /><small>{asset.id}</small></span>
-              <input
-                aria-label={`Druckmenge für Standort ${path} (${asset.id})`}
-                type="number" min="0" max="9999" step="1" value={copies}
-                oninput={(event) => {
-                  const input = event.currentTarget;
-                  locationCopies[locationId] = input.value ? input.valueAsNumber : 0;
-                }} />
-            </label>
-          {:else}
-            <p>Keine Standorte mit Asset-ID gefunden.</p>
-          {/each}
-        </section>
+      <p class="selection-summary" aria-live="polite">
+        {visibleCount} Treffer
+        {#if hiddenSelectedCount} · Weiterhin zum Druck ausgewählt und hier ausgeblendet ({hiddenSelectedCount}){/if}
+      </p>
+      <div class="action-row">
+        <button type="button" class="btn" onclick={selectOnlyVisible} disabled={!visibleCount} title="Ein Etikett je sichtbarem Treffer. Ausgeblendete Einträge werden abgewählt.">
+          <ListChecks size={16} aria-hidden="true" /> Nur Treffer auswählen (je 1)
+        </button>
+        <button type="button" class="btn" disabled={!count} onclick={() => {
+          clearedDefaults = true;
+          overrides = {};
+          locationCopies = {};
+        }}>
+          <Eraser size={16} aria-hidden="true" /> Alle abwählen
+        </button>
+      </div>
+      <div class="selection-list" role="region" aria-label="Druckmengen für Artikel und Standorte">
+        {#if visibleEntries.length}
+          <section aria-labelledby="device-labels-heading">
+            <h3 class="section-heading" id="device-labels-heading">Geräteetiketten</h3>
+            <div class="action-row">
+              <button type="button" onclick={() => setVisibleAssets('stock')}><Layers size={16} aria-hidden="true" /> Treffer nach Stückzahl</button>
+              <button type="button" onclick={() => setVisibleAssets('one')}><Package size={16} aria-hidden="true" /> Je ein Trefferetikett</button>
+              <button type="button" onclick={() => setVisibleAssets('none')}><Eraser size={16} aria-hidden="true" /> Treffer abwählen</button>
+            </div>
+            {#each visibleEntries as { asset, copies } (asset.id)}
+              <label class="article">
+                <span><strong>{asset.name}</strong><br /><small>{asset.id} · {matchingQuantities.get(asset.id)} Stück passend zur Auswahl</small></span>
+                <input
+                  aria-label={`Druckmenge für ${asset.name} (${asset.id})`}
+                  type="number" min="0" max="9999" step="1" value={copies}
+                  oninput={(event) => {
+                    const input = event.currentTarget;
+                    overrides[asset.id] = input.value ? input.valueAsNumber : 0;
+                  }} />
+              </label>
+            {/each}
+          </section>
+        {/if}
+        {#if visibleLocations.length}
+          <section aria-labelledby="location-labels-heading">
+            <h3 class="section-heading" id="location-labels-heading">Standortetiketten</h3>
+            <button type="button" onclick={toggleVisibleLocations}>
+              {#if allVisibleLocationsSelected}
+                <MapPinOff size={16} aria-hidden="true" /> Sichtbare Standorte abwählen
+              {:else}
+                <MapPin size={16} aria-hidden="true" /> Je ein sichtbares Standortetikett
+              {/if}
+            </button>
+            {#each visibleLocations as { asset, locationId, path, copies } (locationId)}
+              <label class="article">
+                <span><strong><LocationPath {locationId} locations={inventoryStore.locations} /></strong><br /><small>{asset.id}</small></span>
+                <input
+                  aria-label={`Druckmenge für Standort ${path} (${asset.id})`}
+                  type="number" min="0" max="9999" step="1" value={copies}
+                  oninput={(event) => {
+                    const input = event.currentTarget;
+                    locationCopies[locationId] = input.value ? input.valueAsNumber : 0;
+                  }} />
+              </label>
+            {/each}
+          </section>
+        {/if}
+        {#if !visibleCount}<p>Keine passenden Einträge.</p>{/if}
       </div>
     </div>
   </section>
@@ -342,8 +378,12 @@
 </div>
 
 <style>
-  .selection-controls { display: grid; gap: var(--space-md); }
-  .selection-controls h3 { margin: 0 0 var(--space-xs); font-size: .95rem; }
+  .label-filters { display: grid; gap: var(--space-sm); }
+  .filter-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-sm); }
+  .filter-fields label { display: grid; gap: var(--space-xs); min-width: 0; }
+  .filter-fields select { width: 100%; min-width: 0; }
+  .selected-only, .selection-summary { margin: 0; }
+  .selection-list h3 { margin: 0 0 var(--space-xs); }
   .print-layout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "sheet selection"; gap: var(--space-md); align-items: start; }
   section[aria-labelledby="sheet-heading"] { grid-area: sheet; }
   section[aria-labelledby="sheet-heading"] .panel-body { gap: var(--space-sm); }
@@ -367,7 +407,7 @@
     border: 1px solid var(--inventory-divider);
     border-radius: var(--control-radius);
   }
-  .selection-list section {
+  .selection-list section + section {
     margin-top: var(--space-md);
   }
   .selection-list:focus-visible {
