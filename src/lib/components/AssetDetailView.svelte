@@ -123,10 +123,13 @@
         {#if assetLabels.length}
           <div class="label-row">
             {#each assetLabels as lbl (lbl.id)}
-              <span class="label-pill" style={`--lbl:${lbl.color};--lbl-fg:${labelContrastColor(lbl.color)}`}>
+              <a
+                class="label-pill"
+                href={resolve('/labels/[id]', { id: lbl.id })}
+                style={`--lbl:${lbl.color};--lbl-fg:${labelContrastColor(lbl.color)}`}>
                 {#if lbl.icon}<LocationIcon icon={lbl.icon} size={13} />{/if}
                 {lbl.name}
-              </span>
+              </a>
             {/each}
           </div>
         {/if}
@@ -291,6 +294,11 @@
     border-radius: 999px;
     background: var(--lbl);
     color: var(--lbl-fg, #111827);
+    text-decoration: none;
+  }
+  .label-pill:hover,
+  .label-pill:focus-visible {
+    filter: brightness(0.92);
   }
   .info-block {
     display: grid;

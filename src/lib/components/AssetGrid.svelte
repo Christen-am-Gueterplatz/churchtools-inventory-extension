@@ -102,10 +102,13 @@
                   {#each summary.asset.labelIds as lid (lid)}
                     {@const lbl = labelMap.get(lid)}
                     {#if lbl}
-                      <span class="label-pill" style={`--lbl:${lbl.color};--lbl-fg:${labelContrastColor(lbl.color)}`}>
+                      <a
+                        class="label-pill"
+                        href={resolve('/labels/[id]', { id: lbl.id })}
+                        style={`--lbl:${lbl.color};--lbl-fg:${labelContrastColor(lbl.color)}`}>
                         {#if lbl.icon}<LocationIcon icon={lbl.icon} size={12} />{/if}
                         {lbl.name}
-                      </span>
+                      </a>
                     {/if}
                   {/each}
                 </div>
@@ -163,10 +166,13 @@
                 {#each summary.asset.labelIds as lid (lid)}
                   {@const lbl = labelMap.get(lid)}
                   {#if lbl}
-                    <span class="label-pill" style={`--lbl:${lbl.color};--lbl-fg:${labelContrastColor(lbl.color)}`}>
+                    <a
+                      class="label-pill"
+                      href={resolve('/labels/[id]', { id: lbl.id })}
+                      style={`--lbl:${lbl.color};--lbl-fg:${labelContrastColor(lbl.color)}`}>
                       {#if lbl.icon}<LocationIcon icon={lbl.icon} size={12} />{/if}
                       {lbl.name}
-                    </span>
+                    </a>
                   {/if}
                 {/each}
               </div>
@@ -351,6 +357,8 @@
     opacity: 0.75;
   }
   .label-pill {
+    position: relative;
+    z-index: 1;
     display: inline-flex;
     align-items: center;
     gap: 0.25rem;
@@ -360,6 +368,11 @@
     border-radius: 999px;
     background: var(--lbl);
     color: var(--lbl-fg, #111827);
+    text-decoration: none;
+  }
+  .label-pill:hover,
+  .label-pill:focus-visible {
+    filter: brightness(0.92);
   }
   .table-wrap {
     overflow-x: auto;

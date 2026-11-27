@@ -49,7 +49,7 @@
     <a href={resolve('/labels')}>Labels</a>
     <span aria-hidden="true">/</span>
     {#if editing}
-      <span>{editing.name}</span>
+      <a href={resolve('/labels/[id]', { id: editing.id })}>{editing.name}</a>
       <span aria-hidden="true">/</span>
       <span aria-current="page">Bearbeiten</span>
     {:else}

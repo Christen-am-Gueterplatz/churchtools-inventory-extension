@@ -34,12 +34,12 @@
     <ul class="item-list">
       {#each sortedLabels as lbl (lbl.id)}
         <li>
-          <span class="lbl-name">
+          <a class="lbl-link" href={resolve('/labels/[id]', { id: lbl.id })}>
             <span class="dot" style={`background:${lbl.color}`}></span>
             {#if lbl.icon}<LocationIcon icon={lbl.icon} size={14} />{/if}
             <strong>{lbl.name}</strong>
             {#if lbl.description}<small>{lbl.description}</small>{/if}
-          </span>
+          </a>
           <span class="action-row">
             <a class="btn" href={resolve('/labels/[id]/bearbeiten', { id: lbl.id })}>
               <Pencil size={14} aria-hidden="true" /> Bearbeiten
@@ -74,10 +74,16 @@
     border: 1px solid var(--inventory-divider);
     border-radius: var(--control-radius);
   }
-  .lbl-name {
+  .lbl-link {
     display: inline-flex;
     align-items: center;
     gap: var(--space-sm);
+    color: inherit;
+    text-decoration: none;
+  }
+  .lbl-link:hover strong,
+  .lbl-link:focus-visible strong {
+    color: var(--inventory-accent);
   }
   .dot {
     width: 0.85rem;
