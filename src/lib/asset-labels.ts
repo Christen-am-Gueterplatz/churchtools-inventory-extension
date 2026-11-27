@@ -29,6 +29,19 @@ export function assetUrl(assetId: string): string {
   return new URL(resolve('/asset/[assetId]', { assetId }), window.location.origin).href;
 }
 
+function fitText(pdf: jsPDF, text: string, width: number, maxLines: number): string[] {
+  const lines: string[] = pdf.splitTextToSize(text, width);
+  if (lines.length <= maxLines) return lines;
+
+  lines.length = maxLines;
+  let lastLine = lines[maxLines - 1].trimEnd();
+  while (lastLine && pdf.getTextWidth(lastLine + '…') > width) {
+    lastLine = lastLine.slice(0, -1).trimEnd();
+  }
+  lines[maxLines - 1] = lastLine + '…';
+  return lines;
+}
+
 async function renderPdf(entries: LabelEntry[], options: LabelOptions, single: boolean): Promise<jsPDF> {
   const [{ jsPDF }, { create }] = await Promise.all([import('jspdf'), import('qrcode')]);
   const { width, height, columns, left, top } = avery3657;
@@ -44,6 +57,9 @@ async function renderPdf(entries: LabelEntry[], options: LabelOptions, single: b
   let slot = options.firstSlot - 1;
   let sheet = 0;
   const textWidth = width - options.qrSize - 5;
+  const lineHeightFactor = 1.19;
+  const lineHeight = options.fontSize * 25.4 / 72 * lineHeightFactor;
+  const textOptions = { baseline: 'top', lineHeightFactor } as const;
   for (const { asset, copies } of entries) {
     if (!copies) continue;
     const { modules } = create(assetUrl(asset.id), { errorCorrectionLevel: 'M' });
@@ -55,18 +71,12 @@ async function renderPdf(entries: LabelEntry[], options: LabelOptions, single: b
       }
     }
 
+    const qrQuietZone = 4 * moduleSize;
+    const maxLines = Math.floor((options.qrSize - 2 * qrQuietZone) / lineHeight);
     pdf.setFont('helvetica', 'bold').setFontSize(options.fontSize);
-    const idLines: string[] = pdf.splitTextToSize(asset.id, textWidth);
+    const idLines = fitText(pdf, asset.id, textWidth, maxLines - 1);
     pdf.setFont('helvetica', 'normal');
-    const nameLines: string[] = pdf.splitTextToSize(asset.name, textWidth);
-    const lineHeight = options.fontSize * 0.42;
-    const remainingLines = Math.max(0, Math.floor((height - 4) / lineHeight) - idLines.length);
-    if (remainingLines && nameLines.length > remainingLines) {
-      nameLines.length = remainingLines;
-      let lastLine = nameLines[remainingLines - 1];
-      while (lastLine && pdf.getTextWidth(lastLine + '…') > textWidth) lastLine = lastLine.slice(0, -1);
-      nameLines[remainingLines - 1] = lastLine.trimEnd() + '…';
-    }
+    const nameLines = fitText(pdf, asset.name, textWidth, maxLines - idLines.length);
 
     for (let copy = 0; copy < copies; copy++, slot++) {
       const nextSheet = Math.floor(slot / labelsPerSheet);
@@ -87,12 +97,9 @@ async function renderPdf(entries: LabelEntry[], options: LabelOptions, single: b
         pdf.rect(qrX + column * moduleSize, qrY + row * moduleSize, moduleSize, moduleSize, 'F');
       }
       const textX = qrX + options.qrSize + 1;
-      const textY = y + 4;
-      pdf.setFont('helvetica', 'bold').text(idLines, textX, textY, { lineHeightFactor: 1.19 });
-      const visibleName = nameLines.slice(0, remainingLines);
-      if (visibleName.length) {
-        pdf.setFont('helvetica', 'normal').text(visibleName, textX, textY + idLines.length * lineHeight, { lineHeightFactor: 1.19 });
-      }
+      const textY = qrY + qrQuietZone;
+      pdf.setFont('helvetica', 'bold').text(idLines, textX, textY, textOptions);
+      pdf.setFont('helvetica', 'normal').text(nameLines, textX, textY + idLines.length * lineHeight, textOptions);
     }
   }
   return pdf;

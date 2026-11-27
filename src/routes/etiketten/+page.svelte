@@ -14,7 +14,8 @@
   let busy = $state(false);
   let error = $state('');
   let scope = $derived(page.url.searchParams.get('artikel'));
-  let assets = $derived([...inventoryStore.assets].sort((a, b) => a.name.localeCompare(b.name, 'de')));
+  const byAssetId = new Intl.Collator('de', { numeric: true });
+  let assets = $derived([...inventoryStore.assets].sort((a, b) => byAssetId.compare(a.id, b.id)));
   let entries = $derived(assets.map(asset => {
     const stock = resolveAssetTotalQuantity(asset).totalQuantity;
     const defaultCopies = quantityMode === 'none' || (quantityMode === 'article' && scope && scope !== asset.id)
