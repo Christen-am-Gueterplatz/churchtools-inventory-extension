@@ -246,8 +246,6 @@
   .location-link:hover,
   .location-link:focus-visible {
     color: var(--inventory-accent);
-    text-decoration: underline;
-    text-underline-offset: 2px;
   }
   .thumb-wrap {
     position: relative;

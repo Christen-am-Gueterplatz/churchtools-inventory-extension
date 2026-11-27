@@ -335,8 +335,6 @@
   .location-link:hover,
   .location-link:focus-visible {
     color: var(--inventory-accent);
-    text-decoration: underline;
-    text-underline-offset: 2px;
   }
   .placement-list {
     display: grid;

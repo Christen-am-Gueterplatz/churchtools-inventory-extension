@@ -127,7 +127,7 @@
       </div>
     </header>
     <div class="panel-body">
-      <p><LocationPath locationId={location.id} locations={inventoryStore.locations} /></p>
+      <p><LocationPath locationId={location.id} locations={inventoryStore.locations} linkSegments={true} /></p>
       {#if location.description}<p>{location.description}</p>{/if}
     </div>
   </section>
