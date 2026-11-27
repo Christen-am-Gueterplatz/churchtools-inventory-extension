@@ -518,17 +518,22 @@
   .photo-preview {
     width: 120px;
     height: 90px;
+    padding: 0.25rem;
+    box-sizing: border-box;
     border-radius: var(--control-radius);
     border: 1px solid var(--inventory-divider);
     background: var(--inventory-tint);
-    display: grid;
-    place-items: center;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     overflow: hidden;
     flex-shrink: 0;
   }
   .photo-preview img {
-    width: 100%;
-    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
     object-fit: contain;
     display: block;
   }
