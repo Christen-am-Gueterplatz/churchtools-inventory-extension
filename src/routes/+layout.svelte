@@ -248,6 +248,7 @@
   :global(:where(.inventory-ui input[type='text'])),
   :global(:where(.inventory-ui input[type='url'])),
   :global(:where(.inventory-ui input[type='number'])),
+  :global(:where(.inventory-ui input[type='date'])),
   :global(:where(.inventory-ui textarea)) {
     box-sizing: border-box;
     width: 100%;
