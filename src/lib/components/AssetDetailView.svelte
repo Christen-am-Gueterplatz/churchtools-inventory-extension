@@ -47,12 +47,6 @@
   let formattedPurchaseDate = $derived(formatPurchaseDate(asset.purchaseDate));
   let locationMap = $derived(new Map(inventoryStore.locations.map(l => [l.id, l])));
 
-  function locationRouteId(locationId: string | null): string | null {
-    if (!locationId) return null;
-    const loc = locationMap.get(locationId);
-    return loc ? (loc.assetId || loc.id) : null;
-  }
-
   async function exportLabel() {
     exportingLabel = true;
     labelError = false;
@@ -194,19 +188,11 @@
     {#if sortedPlacements.length}
       <ul class="placement-list">
         {#each sortedPlacements as placement, idx (idx)}
-          {@const locParam = locationRouteId(placement.locationId)}
           <li>
-            {#if locParam}
-              <a class="location-cell location-link" href={resolve('/standort/[locationId]', { locationId: locParam })}>
-                <LocationIcon icon={locationMap.get(placement.locationId ?? '')?.icon} size={14} />
-                <LocationPath locationId={placement.locationId} locations={inventoryStore.locations} />
-              </a>
-            {:else}
-              <span class="location-cell">
-                <LocationIcon icon={locationMap.get(placement.locationId ?? '')?.icon} size={14} />
-                <LocationPath locationId={placement.locationId} locations={inventoryStore.locations} />
-              </span>
-            {/if}
+            <span class="location-cell">
+              <LocationIcon icon={locationMap.get(placement.locationId ?? '')?.icon} size={14} />
+              <LocationPath locationId={placement.locationId} locations={inventoryStore.locations} linkSegments={true} />
+            </span>
             <div class="placement-status">
               <strong>{placement.quantity} Stück</strong>
               <span class={`status-badge status-${placement.status}`}>{STATUS_LABELS[placement.status]}</span>
@@ -327,14 +313,6 @@
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;
-  }
-  .location-link {
-    color: inherit;
-    text-decoration: none;
-  }
-  .location-link:hover,
-  .location-link:focus-visible {
-    color: var(--inventory-accent);
   }
   .placement-list {
     display: grid;

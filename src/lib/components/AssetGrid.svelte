@@ -26,13 +26,6 @@
 
   let sortedSummaries = $derived(sortAssetSummaries(summaries, sortOrder));
   let labelMap = $derived(new Map(labels.map(l => [l.id, l])));
-  let locationMap = $derived(new Map(locations.map(l => [l.id, l])));
-
-  function locationRouteId(locationId: string | null): string | null {
-    if (!locationId) return null;
-    const loc = locationMap.get(locationId);
-    return loc ? (loc.assetId || loc.id) : null;
-  }
 </script>
 
 {#if !summaries.length}
@@ -79,16 +72,11 @@
             <ul class="location-breakdown">
               {#if summary.placements.length}
                 {#each summary.placements as placement, idx (idx)}
-                  {@const locParam = locationRouteId(placement.locationId)}
                   <li>
                     <MapPin size={13} aria-hidden="true" />
                     <span class="location-quantity">
                       <strong>{placement.quantity}×</strong>
-                      {#if locParam}
-                        <a class="location-link" href={resolve('/standort/[locationId]', { locationId: locParam })}><LocationPath locationId={placement.locationId} {locations} /></a>
-                      {:else}
-                        <LocationPath locationId={placement.locationId} {locations} />
-                      {/if}
+                      <LocationPath locationId={placement.locationId} {locations} linkSegments={true} />
                     </span>
                   </li>
                 {/each}
@@ -153,14 +141,9 @@
             <td>
               <ul class="table-locations">
                 {#each summary.placements as placement, idx (idx)}
-                  {@const locParam = locationRouteId(placement.locationId)}
                   <li class="location-quantity">
                     <strong>{placement.quantity}×</strong>
-                    {#if locParam}
-                      <a class="location-link" href={resolve('/standort/[locationId]', { locationId: locParam })}><LocationPath locationId={placement.locationId} {locations} /></a>
-                    {:else}
-                      <LocationPath locationId={placement.locationId} {locations} />
-                    {/if}
+                    <LocationPath locationId={placement.locationId} {locations} linkSegments={true} />
                   </li>
                 {/each}
                 {#if summary.unassignedQuantity > 0}
@@ -236,16 +219,6 @@
     position: absolute;
     inset: 0;
     z-index: 0;
-  }
-  .location-link {
-    position: relative;
-    z-index: 1;
-    color: inherit;
-    text-decoration: none;
-  }
-  .location-link:hover,
-  .location-link:focus-visible {
-    color: var(--inventory-accent);
   }
   .thumb-wrap {
     position: relative;

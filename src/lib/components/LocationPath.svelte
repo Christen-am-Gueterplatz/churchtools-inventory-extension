@@ -7,7 +7,7 @@
   let { locationId, locations, linkSegments = false }: {
     locationId: string | null;
     locations: InventoryLocation[];
-    linkSegments?: boolean;
+    linkSegments?: boolean | 'ancestors';
   } = $props();
 
   let parts = $derived(locationPathParts(locationId, locations));
@@ -28,7 +28,7 @@
   <span class="path" aria-label={chain.map(l => l.name).join(', ')}>
     {#each chain as loc, index (loc.id)}
       {#if index > 0}<ChevronRight size={14} aria-hidden="true" />{/if}
-      {#if index < chain.length - 1}
+      {#if linkSegments === true || index < chain.length - 1}
         <a class="segment-link" href={resolve('/standort/[locationId]', { locationId: loc.assetId || loc.id })}>{loc.name}</a>
       {:else}
         <span aria-current="location">{loc.name}</span>
@@ -61,6 +61,8 @@
     flex: none;
   }
   .segment-link {
+    position: relative;
+    z-index: 1;
     color: inherit;
     text-decoration: none;
   }
