@@ -127,7 +127,7 @@
     <div class="label-header">
       <span class="label-heading"><Tag size={15} aria-hidden="true" /> Labels</span>
       {#if canManageLabels}
-        <a href={resolve('/labels')} class="manage-link"><Settings2 size={14} aria-hidden="true" /> Labels verwalten</a>
+        <a href={resolve('/labels')} class="btn"><Settings2 size={16} aria-hidden="true" /> Labels verwalten</a>
       {/if}
     </div>
     <div class="label-row" role="group" aria-label="Nach Label filtern">
@@ -267,18 +267,11 @@
   .label-header {
     justify-content: space-between;
   }
-  .label-heading,
-  .manage-link {
+  .label-heading {
     display: inline-flex;
     align-items: center;
     gap: var(--space-xs);
-    font-size: 0.85em;
-  }
-  .label-heading {
     font-weight: 600;
-  }
-  .manage-link {
-    color: var(--inventory-accent);
   }
   .chip {
     min-height: 1.75rem;
