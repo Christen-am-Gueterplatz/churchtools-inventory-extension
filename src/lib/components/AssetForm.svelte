@@ -309,18 +309,6 @@
         class="sr-only"
         onchange={handlePhotoPick}
       />
-      <div class="photo-actions">
-        <button type="button" onclick={() => photoInputEl?.click()}>
-          <Upload size={14} aria-hidden="true" />
-          {hasActivePhoto ? 'Bild austauschen' : 'Bild auswählen'}
-        </button>
-        {#if hasActivePhoto}
-          <button type="button" class="danger" onclick={handlePhotoDelete}>
-            <Trash2 size={14} aria-hidden="true" />
-            Bild löschen
-          </button>
-        {/if}
-      </div>
     </div>
 
     {#if hasActivePhoto}
@@ -346,6 +334,18 @@
           : 'Kein Bild hinterlegt.'}
       </small>
     {/if}
+    <div class="photo-actions">
+      <button type="button" onclick={() => photoInputEl?.click()}>
+        <Upload size={14} aria-hidden="true" />
+        {hasActivePhoto ? 'Bild austauschen' : 'Bild auswählen'}
+      </button>
+      {#if hasActivePhoto}
+        <button type="button" class="danger" onclick={handlePhotoDelete}>
+          <Trash2 size={14} aria-hidden="true" />
+          Bild löschen
+        </button>
+      {/if}
+    </div>
   </div>
 
   <fieldset class="init-box">
