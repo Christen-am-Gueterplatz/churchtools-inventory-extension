@@ -50,6 +50,9 @@
           </div>
 
           <div class="card-body">
+            <div class="asset-chips">
+              <span class="asset-chip">{summary.asset.id}</span>
+            </div>
             <h3>{summary.asset.name}</h3>
             {#if summary.asset.manufacturer || summary.asset.modelNumber}
               <p class="subline">{[summary.asset.manufacturer, summary.asset.modelNumber].filter(Boolean).join(' · ')}</p>
@@ -81,19 +84,18 @@
               {/if}
             </ul>
 
-            <div class="meta-footer">
-              <div class="asset-chips">
-                <span class="asset-chip">{summary.asset.id}</span>
+            {#if summary.asset.labelIds.length > 0}
+              <div class="meta-footer">
+                <div class="label-dots">
+                  {#each summary.asset.labelIds as lid (lid)}
+                    {@const lbl = labelMap.get(lid)}
+                    {#if lbl}
+                      <span class="label-pill" style={`--lbl:${lbl.color}`}>{lbl.name}</span>
+                    {/if}
+                  {/each}
+                </div>
               </div>
-              <div class="label-dots">
-                {#each summary.asset.labelIds as lid (lid)}
-                  {@const lbl = labelMap.get(lid)}
-                  {#if lbl}
-                    <span class="label-pill" style={`--lbl:${lbl.color}`}>{lbl.name}</span>
-                  {/if}
-                {/each}
-              </div>
-            </div>
+            {/if}
           </div>
         </a>
       </article>
