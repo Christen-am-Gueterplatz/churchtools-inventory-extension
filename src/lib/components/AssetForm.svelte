@@ -2,6 +2,7 @@
   import Plus from '@lucide/svelte/icons/plus';
   import Save from '@lucide/svelte/icons/save';
   import Trash2 from '@lucide/svelte/icons/trash-2';
+  import Upload from '@lucide/svelte/icons/upload';
   import { formatLocationPath, normalizePurchaseDate, STATUS_LABELS } from '../inventory';
   import type {
     Asset,
@@ -11,6 +12,7 @@
     ProductLink
   } from '../inventory';
   import { compressImageToDataUrl, formatBytes } from '../media';
+  import { inventoryStore } from '../store.svelte';
   import type { AssetSaveInput } from '../store.svelte';
 
   let {
@@ -80,7 +82,33 @@
   });
 
   let newPhoto = $state<AssetSaveInput['newPhoto']>();
+  let removePhoto = $state(false);
+  let photoInputEl = $state<HTMLInputElement | null>(null);
   let localError = $state('');
+
+  $effect(() => {
+    void asset?.id;
+    newPhoto = undefined;
+    removePhoto = false;
+    if (photoInputEl) photoInputEl.value = '';
+  });
+
+  let existingPhotos = $derived(asset ? inventoryStore.getAssetPhotos(asset.id) : []);
+  let primaryPhoto = $derived(
+    existingPhotos.find(p => p.id === asset?.primaryPhotoId) ?? existingPhotos[0] ?? null
+  );
+  let existingPhotoUrl = $derived(
+    primaryPhoto ? (inventoryStore.photoUrls.get(primaryPhoto.id) ?? null) : null
+  );
+  let previewPhotoUrl = $derived(newPhoto ? newPhoto.dataUrl : removePhoto ? null : existingPhotoUrl);
+  let hasActivePhoto = $derived(Boolean(newPhoto) || (!removePhoto && Boolean(primaryPhoto)));
+  let previewPhotoLabel = $derived(
+    newPhoto
+      ? `${newPhoto.name} (${formatBytes(newPhoto.size)})`
+      : primaryPhoto
+        ? primaryPhoto.name
+        : ''
+  );
 
   let sortedLocations = $derived(
     [...locations].sort((a, b) => formatLocationPath(a.id, locations).localeCompare(formatLocationPath(b.id, locations), 'de'))
@@ -129,9 +157,16 @@
     try {
       const compressed = await compressImageToDataUrl(file);
       newPhoto = { name: file.name, mimeType: compressed.mimeType, size: compressed.size, dataUrl: compressed.dataUrl };
+      removePhoto = false;
     } catch (reason) {
       localError = reason instanceof Error ? reason.message : 'Das Bild konnte nicht geladen werden.';
     }
+  }
+
+  function handlePhotoDelete() {
+    newPhoto = undefined;
+    removePhoto = true;
+    if (photoInputEl) photoInputEl.value = '';
   }
 
   function parsePurchasePrice(raw: string): { value: number | null; valid: boolean } {
@@ -189,6 +224,7 @@
       labelIds,
       links: links.map(l => ({ label: l.label.trim(), url: l.url.trim() })).filter(l => l.url),
       newPhoto,
+      removePhoto: removePhoto && !newPhoto,
       placements: placements.map(p => ({
         locationId: p.locationId || null,
         quantity: Math.max(1, Math.round(p.quantity || 1)),
@@ -262,13 +298,54 @@
     {/each}
   </div>
 
-  <label class="file-input-label">
-    <span>{asset ? 'Weiteres Foto hochladen' : 'Asset-Foto hochladen'}</span>
-    <input type="file" accept="image/*" onchange={handlePhotoPick} />
-    {#if newPhoto}
-      <small>Ausgewählt: {newPhoto.name} ({formatBytes(newPhoto.size)})</small>
+  <div class="field-group">
+    <div class="group-header">
+      <span class="group-title">Asset-Bild</span>
+      <input
+        bind:this={photoInputEl}
+        type="file"
+        accept="image/*"
+        class="sr-only"
+        onchange={handlePhotoPick}
+      />
+      <div class="photo-actions">
+        <button type="button" onclick={() => photoInputEl?.click()}>
+          <Upload size={14} aria-hidden="true" />
+          {hasActivePhoto ? 'Bild austauschen' : 'Bild auswählen'}
+        </button>
+        {#if hasActivePhoto}
+          <button type="button" class="danger" onclick={handlePhotoDelete}>
+            <Trash2 size={14} aria-hidden="true" />
+            Bild löschen
+          </button>
+        {/if}
+      </div>
+    </div>
+
+    {#if hasActivePhoto}
+      <div class="photo-editor">
+        <div class="photo-preview">
+          {#if previewPhotoUrl}
+            <img src={previewPhotoUrl} alt={name || 'Asset-Vorschau'} />
+          {:else}
+            <span class="field-hint">Bild wird geladen …</span>
+          {/if}
+        </div>
+        <div class="photo-meta">
+          <small class="field-hint">{previewPhotoLabel}</small>
+          {#if newPhoto}
+            <small class="field-hint">Wird beim Speichern übernommen.</small>
+          {/if}
+        </div>
+      </div>
+    {:else}
+      <small class="field-hint">
+        {removePhoto && primaryPhoto
+          ? 'Das aktuelle Bild wird beim Speichern gelöscht.'
+          : 'Kein Bild hinterlegt.'}
+      </small>
     {/if}
-  </label>
+  </div>
 
   <fieldset class="init-box">
     <legend>Standortverteilung ({assignedSum} von {parsedTotal} Stück verteilt)</legend>
@@ -429,7 +506,49 @@
       justify-self: start;
     }
   }
-  .file-input-label small,
+  .photo-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-xs);
+  }
+  .photo-editor {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-md);
+  }
+  .photo-preview {
+    width: 120px;
+    height: 90px;
+    border-radius: var(--control-radius);
+    border: 1px solid var(--inventory-divider);
+    background: var(--inventory-tint);
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .photo-preview img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+  }
+  .photo-meta {
+    display: grid;
+    gap: 0.25rem;
+  }
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
   .field-hint {
     font-weight: 400;
     opacity: 0.78;

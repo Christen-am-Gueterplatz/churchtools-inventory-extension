@@ -24,6 +24,7 @@
   let copiedAssetId = $state(false);
 
   let photos = $derived(inventoryStore.getAssetPhotos(asset.id));
+  let primaryPhoto = $derived(photos.find(p => p.id === asset.primaryPhotoId) ?? photos[0] ?? null);
   let assetLabels = $derived(
     asset.labelIds
       .map(id => inventoryStore.labels.find(l => l.id === id))
@@ -105,17 +106,15 @@
   <div class="panel-body">
     <div class="detail-grid">
       <div class="photo-column">
-        {#if photos.length}
-          {#each photos as photo (photo.id)}
-            {@const src = inventoryStore.photoUrls.get(photo.id)}
-            <div class="photo-frame">
-              {#if src}
-                <img {src} alt={photo.name || asset.name} />
-              {:else}
-                <span class="muted">Bild wird geladen …</span>
-              {/if}
-            </div>
-          {/each}
+        {#if primaryPhoto}
+          {@const src = inventoryStore.photoUrls.get(primaryPhoto.id)}
+          <div class="photo-frame">
+            {#if src}
+              <img {src} alt={primaryPhoto.name || asset.name} />
+            {:else}
+              <span class="muted">Bild wird geladen …</span>
+            {/if}
+          </div>
         {:else}
           <div class="photo-frame muted">Kein Bild hinterlegt</div>
         {/if}

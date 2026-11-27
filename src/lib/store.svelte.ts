@@ -47,6 +47,7 @@ export interface AssetSaveInput {
   labelIds: string[];
   links: ProductLink[];
   newPhoto?: { name: string; mimeType: string; size: number; dataUrl: string };
+  removePhoto?: boolean;
   placements: AssetPlacement[];
 }
 
@@ -205,7 +206,7 @@ class InventoryStore {
 
       const now = new Date().toISOString();
       let primaryPhotoId = existing?.primaryPhotoId ?? null;
-      const fileIds = [...(existing?.fileIds ?? [])];
+      let fileIds = [...(existing?.fileIds ?? [])];
 
       if (existing && existing.id !== targetId && this.categories.files) {
         const updatedFiles: InventoryFileMeta[] = [];
@@ -223,6 +224,20 @@ class InventoryStore {
         this.files = updatedFiles;
       }
 
+      if (input.removePhoto || input.newPhoto) {
+        const existingPhotos = this.files.filter(f => f.assetId === targetId && f.kind === 'photo');
+        const removedIds = new Set(existingPhotos.map(f => f.id));
+        for (const photo of existingPhotos) {
+          await deleteAssetPhoto(this.moduleId, this.categories, photo);
+          this.photoUrls.delete(photo.id);
+        }
+        if (removedIds.size > 0) {
+          this.files = this.files.filter(f => !removedIds.has(f.id));
+          fileIds = fileIds.filter(id => !removedIds.has(id));
+        }
+        primaryPhotoId = null;
+      }
+
       if (input.newPhoto) {
         const photoMeta = await uploadAssetPhoto(this.moduleId, this.categories, {
           id: createId(),
@@ -232,7 +247,7 @@ class InventoryStore {
         this.files = [...this.files, photoMeta];
         this.photoUrls.set(photoMeta.id, input.newPhoto.dataUrl);
         fileIds.push(photoMeta.id);
-        if (!primaryPhotoId) primaryPhotoId = photoMeta.id;
+        primaryPhotoId = photoMeta.id;
       }
 
       const saved = await saveAsset(this.moduleId, assetCatId, {
