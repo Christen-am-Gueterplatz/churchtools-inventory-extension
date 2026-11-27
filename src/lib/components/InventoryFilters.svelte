@@ -224,12 +224,19 @@
     padding-inline: var(--space-sm);
     min-height: var(--control-height);
   }
+  .search-box:focus-within {
+    outline: 2px solid var(--inventory-accent);
+    outline-offset: 2px;
+  }
   .search-box input {
     border: 0;
     background: transparent;
     color: inherit;
     font: inherit;
     width: 100%;
+    outline: none;
+  }
+  .search-box input:focus-visible {
     outline: none;
   }
   .status-select,
