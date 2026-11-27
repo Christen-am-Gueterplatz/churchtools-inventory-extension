@@ -40,7 +40,7 @@
     {/if}
   </div>
 
-  <nav class="panel-body" aria-label="Standorthierarchie">
+  <nav class="panel-body tree-body" aria-label="Standorthierarchie">
     <ul class="tree-root">
       <li class="tree-item">
         <button
@@ -71,6 +71,10 @@
     font-size: 0.85em;
     padding: 0.15rem 0.5rem;
   }
+  .tree-body,
+  .tree-root {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .tree-root {
     margin: 0;
     padding: 0;
@@ -81,7 +85,9 @@
     list-style: none;
   }
   .all-btn {
+    box-sizing: border-box;
     width: 100%;
+    min-width: 0;
     min-height: 2rem;
     border: 0;
     background: transparent;
@@ -98,6 +104,12 @@
   }
   .all-name {
     flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .all-btn :global(svg),
+  .all-count {
+    flex: none;
   }
   .all-count {
     font-size: 0.8em;

@@ -147,6 +147,7 @@
     white-space: nowrap;
   }
   .node-count {
+    flex: none;
     font-size: 0.8em;
     opacity: 0.75;
     padding: 0.05rem 0.4rem;
