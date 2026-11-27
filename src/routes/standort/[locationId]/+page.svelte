@@ -6,6 +6,7 @@
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
   import Boxes from '@lucide/svelte/icons/boxes';
   import Download from '@lucide/svelte/icons/download';
+  import Printer from '@lucide/svelte/icons/printer';
   import Pencil from '@lucide/svelte/icons/pencil';
   import AssetIdBadge from '../../../lib/components/AssetIdBadge.svelte';
   import InventoryFilters from '../../../lib/components/InventoryFilters.svelte';
@@ -85,8 +86,11 @@
           <Download size={16} aria-hidden="true" /> Etikett herunterladen
         </button>
       {/if}
+      <a class="btn" href={resolve(`/etiketten?standort=${encodeURIComponent(location.id)}`)}>
+        <Printer size={16} aria-hidden="true" /> Etikettenbogen
+      </a>
       {#if inventoryStore.canManageLocations}
-        <a class="btn primary" href={resolve(`/standorte?bearbeiten=${encodeURIComponent(location.id)}`)}>
+        <a class="btn primary" href={resolve('/standorte/[id]/bearbeiten', { id: location.id })}>
           <Pencil size={16} aria-hidden="true" /> Bearbeiten
         </a>
       {/if}
@@ -125,6 +129,7 @@
       canCreateProduct={inventoryStore.canEditCore}
       canManageLabels={inventoryStore.canManageLabels}
       locationId={tree.location.id}
+      showPrintAction={false}
       onExportCsv={() => inventoryStore.exportCsv()}
       onExportJson={() => inventoryStore.exportJson()} />
 

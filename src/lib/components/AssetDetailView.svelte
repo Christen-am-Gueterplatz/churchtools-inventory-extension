@@ -186,43 +186,27 @@
 
   <div class="panel-body">
     {#if sortedPlacements.length}
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>Standort</th>
-              <th>Menge</th>
-              <th>Notizen</th>
-              <th>Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {#each sortedPlacements as placement, idx (idx)}
-              <tr>
-                <td>
-                  <span class="location-cell">
-                    <LocationIcon icon={inventoryStore.locations.find(l => l.id === placement.locationId)?.icon} size={14} />
-                    <LocationPath locationId={placement.locationId} locations={inventoryStore.locations} />
-                  </span>
-                </td>
-                <td><strong>{placement.quantity}×</strong></td>
-                <td>
-                  <div class="multiline-text">{placement.variant || '—'}</div>
-                  {#if placement.serialNumber}
-                    <div class="submeta">SN: {placement.serialNumber}</div>
-                  {/if}
-                </td>
-                <td>
-                  <span class={`status-badge status-${placement.status}`}>{STATUS_LABELS[placement.status]}</span>
-                  {#if placement.statusNote}
-                    <div class="submeta">{placement.statusNote}</div>
-                  {/if}
-                </td>
-              </tr>
-            {/each}
-          </tbody>
-        </table>
-      </div>
+      <ul class="placement-list">
+        {#each sortedPlacements as placement, idx (idx)}
+          <li>
+            <span class="location-cell">
+              <LocationIcon icon={inventoryStore.locations.find(l => l.id === placement.locationId)?.icon} size={14} />
+              <LocationPath locationId={placement.locationId} locations={inventoryStore.locations} />
+            </span>
+            <div class="placement-status">
+              <strong>{placement.quantity} Stück</strong>
+              <span class={`status-badge status-${placement.status}`}>{STATUS_LABELS[placement.status]}</span>
+            </div>
+            {#if placement.variant || placement.serialNumber || placement.statusNote}
+              <div class="placement-notes">
+                {#if placement.variant}<div class="multiline-text">{placement.variant}</div>{/if}
+                {#if placement.serialNumber}<div class="submeta">SN: {placement.serialNumber}</div>{/if}
+                {#if placement.statusNote}<div class="submeta">{placement.statusNote}</div>{/if}
+              </div>
+            {/if}
+          </li>
+        {/each}
+      </ul>
     {:else}
       <p class="muted">Diesem Asset sind noch keine Standorte zugeordnet.</p>
     {/if}
@@ -340,24 +324,31 @@
     align-items: center;
     gap: 0.4rem;
   }
-  .table-wrap {
-    overflow-x: auto;
+  .placement-list {
+    display: grid;
+    gap: var(--space-sm);
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .placement-list li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: var(--space-sm) var(--space-md);
     border: 1px solid var(--inventory-divider);
     border-radius: var(--control-radius);
+    padding: var(--space-md);
   }
-  table {
-    width: 100%;
-    border-collapse: collapse;
+  .placement-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-sm);
   }
-  th,
-  td {
-    padding: 0.55rem 0.7rem;
-    border-bottom: 1px solid var(--inventory-divider);
-    text-align: start;
-    vertical-align: middle;
-  }
-  thead {
-    background: var(--inventory-tint);
+  .placement-notes { grid-column: 1 / -1; }
+  @media (max-width: 540px) {
+    .placement-list li { grid-template-columns: minmax(0, 1fr); }
   }
   .multiline-text {
     white-space: pre-wrap;

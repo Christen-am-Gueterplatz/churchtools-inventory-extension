@@ -1,8 +1,6 @@
 <script lang="ts">
+  import { goto } from '$app/navigation';
   import LocationPath from '../../lib/components/LocationPath.svelte';
-  import { tick } from 'svelte';
-  import AssetIdField from '../../lib/components/AssetIdField.svelte';
-  import MapPin from '@lucide/svelte/icons/map-pin';
   import FolderTree from '@lucide/svelte/icons/folder-tree';
   import { onMount } from 'svelte';
   import { page } from '$app/state';
@@ -10,28 +8,14 @@
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
   import Pencil from '@lucide/svelte/icons/pencil';
   import Plus from '@lucide/svelte/icons/plus';
-  import Save from '@lucide/svelte/icons/save';
   import Trash2 from '@lucide/svelte/icons/trash-2';
   import LocationIcon from '../../lib/components/LocationIcon.svelte';
-  import LocationIconPicker from '../../lib/components/LocationIconPicker.svelte';
-  import { collectLocationSubtreeIds, formatLocationPath } from '../../lib/inventory';
+  import { formatLocationPath } from '../../lib/inventory';
   import type { InventoryLocation } from '../../lib/inventory';
-  import { DEFAULT_LOCATION_ICON } from '../../lib/location-icons';
   import { formatPageTitle } from '../../lib/title';
   import { inventoryStore } from '../../lib/store.svelte';
 
-  let editing = $state<InventoryLocation | null>(null);
-  let nameInput: HTMLInputElement;
-  let name = $state('');
-  let assetId = $state('');
-  let parentId = $state('');
-  let description = $state('');
-  let icon = $state(DEFAULT_LOCATION_ICON);
   let localError = $state('');
-
-  $effect(() => {
-    if (!editing) assetId = inventoryStore.suggestedAssetId;
-  });
 
   let sortedLocations = $derived(
     [...inventoryStore.locations].sort((a, b) =>
@@ -42,56 +26,10 @@
     )
   );
 
-  let disallowedParents = $derived(
-    editing ? collectLocationSubtreeIds(editing.id, inventoryStore.locations) : new Set<string>()
-  );
-
-  async function startEdit(loc: InventoryLocation) {
-    localError = '';
-    editing = loc;
-    name = loc.name;
-    assetId = loc.assetId;
-    parentId = loc.parentId ?? '';
-    description = loc.description;
-    icon = loc.icon || DEFAULT_LOCATION_ICON;
-    await tick();
-    nameInput?.focus();
-  }
-
   onMount(() => {
     const id = page.url.searchParams.get('bearbeiten');
-    const location = inventoryStore.locations.find(item => item.id === id);
-    if (location) startEdit(location);
+    if (id) void goto(resolve('/standorte/[id]/bearbeiten', { id }), { replaceState: true });
   });
-
-  function resetForm() {
-    localError = '';
-    editing = null;
-    name = '';
-    assetId = inventoryStore.suggestedAssetId;
-    parentId = '';
-    description = '';
-    icon = DEFAULT_LOCATION_ICON;
-  }
-
-  async function submitForm(event: Event) {
-    event.preventDefault();
-    localError = '';
-    if (!name.trim()) {
-      localError = 'Bitte gib einen Standortnamen ein.';
-      return;
-    }
-    const ok = await inventoryStore.saveLocationItem({
-      id: editing?.id,
-      recordId: editing?.recordId,
-      name: name.trim(),
-      assetId: assetId.trim(),
-      parentId: parentId || null,
-      description: description.trim(),
-      icon: icon || DEFAULT_LOCATION_ICON
-    });
-    if (ok) resetForm();
-  }
 
   async function tryDelete(loc: InventoryLocation) {
     localError = '';
@@ -126,46 +64,10 @@
   <p class="notice error" role="alert">{localError}</p>
 {/if}
 
-<section class="panel" aria-labelledby="loc-form-title">
-  <header class="panel-titlebar">
-    <h2 class="section-heading" id="loc-form-title"><MapPin size={16} aria-hidden="true" /> {editing ? `Standort bearbeiten: ${editing.name}` : 'Neuen Standort anlegen'}</h2>
-  </header>
-  <form class="panel-body" onsubmit={submitForm}>
-    <div class="cols">
-      <label>Name * <input type="text" bind:this={nameInput} bind:value={name} required placeholder="z. B. Technikschrank" /></label>
-      <label>Übergeordneter Standort
-        <select bind:value={parentId}>
-          <option value="">Keiner (oberste Ebene)</option>
-          {#each sortedLocations as loc (loc.id)}
-            {#if !disallowedParents.has(loc.id)}
-              <option value={loc.id}>{formatLocationPath(loc.id, inventoryStore.locations)}</option>
-            {/if}
-          {/each}
-        </select>
-      </label>
-      <AssetIdField bind:value={assetId} currentLocationId={editing?.id} />
-      <label>Beschreibung <input type="text" bind:value={description} placeholder="optional" /></label>
-    </div>
-
-    <div class="picker-group">
-      <span class="picker-label">Icon</span>
-      <LocationIconPicker bind:value={icon} />
-    </div>
-
-    <div class="form-actions">
-      {#if editing}
-        <button type="button" onclick={resetForm}>Abbrechen</button>
-      {/if}
-      <button type="submit" class="primary" disabled={inventoryStore.mutating}>
-        {#if editing}<Save size={15} aria-hidden="true" /> Aktualisieren{:else}<Plus size={15} aria-hidden="true" /> Standort anlegen{/if}
-      </button>
-    </div>
-  </form>
-</section>
-
 <section class="panel" aria-labelledby="loc-list-title">
   <header class="panel-titlebar">
     <h2 class="section-heading" id="loc-list-title"><FolderTree size={16} aria-hidden="true" /> Vorhandene Standorte ({sortedLocations.length})</h2>
+    <a class="btn primary" href={resolve('/standorte/neu')}><Plus size={16} aria-hidden="true" /> Standort anlegen</a>
   </header>
   <div class="panel-body">
     <ul class="item-list">
@@ -180,9 +82,9 @@
             {#if loc.description}<small>{loc.description}</small>{/if}
           </div>
           <div class="action-row">
-            <button type="button" disabled={inventoryStore.mutating} title="Bearbeiten" onclick={() => startEdit(loc)}>
+            <a class="btn" href={resolve('/standorte/[id]/bearbeiten', { id: loc.id })}>
               <Pencil size={14} aria-hidden="true" /> Bearbeiten
-            </button>
+            </a>
             <button type="button" disabled={inventoryStore.mutating} class="list-action-danger" aria-label={`Standort ${loc.name} löschen`} onclick={() => tryDelete(loc)}>
               <Trash2 size={14} aria-hidden="true" /> Löschen
             </button>
@@ -194,24 +96,6 @@
 </section>
 
 <style>
-  .cols {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-    gap: var(--space-sm) var(--space-md);
-    align-items: start;
-  }
-  label {
-    display: grid;
-    gap: 0.25rem;
-    font-weight: 500;
-  }
-  .picker-group {
-    display: grid;
-    gap: 0.4rem;
-  }
-  .picker-label {
-    font-weight: 500;
-  }
   .item-list {
     margin: 0;
     padding: 0;

@@ -24,12 +24,14 @@
 
 <style>
   .path {
-    display: inline;
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-xs);
+    vertical-align: middle;
     overflow-wrap: anywhere;
   }
   .path :global(svg) {
-    display: inline-block;
-    vertical-align: -.15em;
-    margin-inline: .15em;
+    flex: none;
   }
 </style>

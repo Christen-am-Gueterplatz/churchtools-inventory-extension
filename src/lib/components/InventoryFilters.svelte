@@ -23,6 +23,7 @@
     canCreateProduct,
     canManageLabels,
     locationId,
+    showPrintAction = true,
     onExportCsv,
     onExportJson
   }: {
@@ -34,6 +35,7 @@
     canCreateProduct: boolean;
     canManageLabels: boolean;
     locationId?: string;
+    showPrintAction?: boolean;
     onExportCsv: () => void;
     onExportJson: () => void;
   } = $props();
@@ -123,7 +125,9 @@
         </button>
       </div>
     </details>
-    <a href={locationId ? resolve(`/etiketten?standort=${encodeURIComponent(locationId)}`) : resolve('/etiketten')} class="btn"><Printer size={16} aria-hidden="true" /> Etiketten drucken</a>
+    {#if showPrintAction}
+      <a href={locationId ? resolve(`/etiketten?standort=${encodeURIComponent(locationId)}`) : resolve('/etiketten')} class="btn"><Printer size={16} aria-hidden="true" /> Etiketten drucken</a>
+    {/if}
 
     {#if canCreateProduct}
       <a href={locationId ? resolve(`/asset/neu?standort=${encodeURIComponent(locationId)}`) : resolve('/asset/neu')} class="btn primary">

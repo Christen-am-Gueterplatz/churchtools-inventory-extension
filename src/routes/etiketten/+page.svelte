@@ -124,20 +124,97 @@
   </nav>
 </div>
 <div class="print-layout">
+  <section class="panel" aria-labelledby="articles-heading">
+    <header class="panel-titlebar">
+      <h2 class="section-heading" id="articles-heading"><ListChecks size={16} aria-hidden="true" /> Artikel und Druckmenge</h2>
+    </header>
+    <div class="panel-body">
+      <div class="selection-controls">
+        <div role="group" aria-labelledby="asset-selection-heading">
+          <h3 id="asset-selection-heading">Geräte</h3>
+          <div class="action-row">
+            <button type="button" class="btn" onclick={() => setAll('stock')}>
+              <Layers size={16} aria-hidden="true" /> Nach Stückzahl
+            </button>
+            <button type="button" class="btn" onclick={() => setAll('one')}>
+              <Package size={16} aria-hidden="true" /> Eins je Artikel
+            </button>
+            <button type="button" class="btn" onclick={() => setAll('none')}>
+              <Eraser size={16} aria-hidden="true" /> Geräte abwählen
+            </button>
+          </div>
+        </div>
+        <div role="group" aria-labelledby="location-selection-heading">
+          <h3 id="location-selection-heading">Standorte</h3>
+          <button type="button" disabled={!locationEntries.length} onclick={toggleAllLocations}>
+            {#if allLocationsSelected}
+              <MapPinOff size={16} aria-hidden="true" /> Alle Standorte abwählen
+            {:else}
+              <MapPin size={16} aria-hidden="true" /> Je ein Standortetikett
+            {/if}
+          </button>
+        </div>
+      </div>
+      {#if scopedLocation}
+        <p>Vorauswahl für <LocationPath locationId={scopedLocation.id} locations={inventoryStore.locations} /> inklusive Unterstandorten.</p>
+      {:else if locationScope}
+        <p class="notice error" role="alert">Der gewählte Standort wurde nicht gefunden.</p>
+      {/if}
+      <label class="search">Artikel und Standorte suchen <input type="search" bind:value={query} /></label>
+      <div class="selection-list" role="region" aria-label="Druckmengen für Artikel und Standorte" tabindex="0">
+        <div>
+          {#each visibleEntries as { asset, stock, scopedStock, copies } (asset.id)}
+            <label class="article">
+              <span><strong>{asset.name}</strong><br /><small>{asset.id} · {#if locationScope}{scopedStock} am Standort{:else}{stock} im Bestand{/if}</small></span>
+              <input
+                aria-label={`Druckmenge für ${asset.name} (${asset.id})`}
+                type="number" min="0" max="9999" step="1" value={copies}
+                oninput={(event) => {
+                  const input = event.currentTarget;
+                  overrides[asset.id] = input.value ? input.valueAsNumber : 0;
+                }} />
+            </label>
+          {:else}
+            <p>Keine Artikel gefunden.</p>
+          {/each}
+        </div>
+        <section aria-labelledby="location-labels-heading">
+          <h3 class="section-heading" id="location-labels-heading">Standortetiketten</h3>
+          {#each visibleLocations as { asset, locationId, path, copies } (locationId)}
+            <label class="article">
+              <span><strong><LocationPath {locationId} locations={inventoryStore.locations} /></strong><br /><small>{asset.id}</small></span>
+              <input
+                aria-label={`Druckmenge für Standort ${path} (${asset.id})`}
+                type="number" min="0" max="9999" step="1" value={copies}
+                oninput={(event) => {
+                  const input = event.currentTarget;
+                  locationCopies[locationId] = input.value ? input.valueAsNumber : 0;
+                }} />
+            </label>
+          {:else}
+            <p>Keine Standorte mit Asset-ID gefunden.</p>
+          {/each}
+        </section>
+      </div>
+    </div>
+  </section>
   <section class="panel" aria-labelledby="sheet-heading">
     <header class="panel-titlebar">
       <h2 class="section-heading" id="sheet-heading"><Printer size={16} aria-hidden="true" /> Avery Zweckform 3657</h2>
     </header>
     <div class="panel-body">
       <p>A4 · 40 Etiketten · 48,5 × 25,4 mm</p>
-      <div class="settings">
-        <label>Erste Position <input type="number" min="1" max="40" bind:value={options.firstSlot} /></label>
-        <label>QR-Größe (mm) <input type="number" min="16" max="22" bind:value={options.qrSize} /></label>
-        <label>Horizontaler Versatz (mm) <input type="number" min="-5" max="5" step="0.1" bind:value={options.offsetX} /></label>
-        <label>Vertikaler Versatz (mm) <input type="number" min="-5" max="5" step="0.1" bind:value={options.offsetY} /></label>
-        <label>Schriftgröße (pt) <input type="number" min="6" max="9" bind:value={options.fontSize} /></label>
-      </div>
-      <label class="guides"><input type="checkbox" bind:checked={options.cutGuides} /> Schnittlinien für den Probedruck</label>
+      <details class="print-settings">
+        <summary>Druckeinstellungen</summary>
+        <div class="settings">
+          <label>Erste Position <input type="number" min="1" max="40" bind:value={options.firstSlot} /></label>
+          <label>QR-Größe (mm) <input type="number" min="16" max="22" bind:value={options.qrSize} /></label>
+          <label>Horizontaler Versatz (mm) <input type="number" min="-5" max="5" step="0.1" bind:value={options.offsetX} /></label>
+          <label>Vertikaler Versatz (mm) <input type="number" min="-5" max="5" step="0.1" bind:value={options.offsetY} /></label>
+          <label>Schriftgröße (pt) <input type="number" min="6" max="9" bind:value={options.fontSize} /></label>
+        </div>
+        <label class="guides"><input type="checkbox" bind:checked={options.cutGuides} /> Schnittlinien für den Probedruck</label>
+      </details>
       <p aria-live="polite">{count} Etiketten auf {sheets} {sheets === 1 ? 'Bogen' : 'Bögen'}</p>
       <div class="action-row">
         <button type="button" class="btn primary" disabled={!count || !valid || busy} onclick={exportSheet}><Download size={16} aria-hidden="true" /> PDF zum Drucken herunterladen</button>
@@ -192,85 +269,16 @@
       {#if error}<p class="notice error" role="alert">{error}</p>{/if}
     </div>
   </section>
-
-  <section class="panel" aria-labelledby="articles-heading">
-    <header class="panel-titlebar">
-      <h2 class="section-heading" id="articles-heading"><ListChecks size={16} aria-hidden="true" /> Artikel und Druckmenge</h2>
-    </header>
-    <div class="panel-body">
-      <div class="selection-controls">
-        <div role="group" aria-labelledby="asset-selection-heading">
-          <h3 id="asset-selection-heading">Geräte</h3>
-          <div class="action-row">
-            <button type="button" class="btn" onclick={() => setAll('stock')}>
-              <Layers size={16} aria-hidden="true" /> Nach Stückzahl
-            </button>
-            <button type="button" class="btn" onclick={() => setAll('one')}>
-              <Package size={16} aria-hidden="true" /> Eins je Artikel
-            </button>
-            <button type="button" class="btn" onclick={() => setAll('none')}>
-              <Eraser size={16} aria-hidden="true" /> Geräte abwählen
-            </button>
-          </div>
-        </div>
-        <div role="group" aria-labelledby="location-selection-heading">
-          <h3 id="location-selection-heading">Standorte</h3>
-          <button type="button" disabled={!locationEntries.length} onclick={toggleAllLocations}>
-            {#if allLocationsSelected}
-              <MapPinOff size={16} aria-hidden="true" /> Alle Standorte abwählen
-            {:else}
-              <MapPin size={16} aria-hidden="true" /> Je ein Standortetikett
-            {/if}
-          </button>
-        </div>
-      </div>
-      {#if scopedLocation}
-        <p>Vorauswahl für <LocationPath locationId={scopedLocation.id} locations={inventoryStore.locations} /> inklusive Unterstandorten.</p>
-      {:else if locationScope}
-        <p class="notice error" role="alert">Der gewählte Standort wurde nicht gefunden.</p>
-      {/if}
-      <label class="search">Artikel und Standorte suchen <input type="search" bind:value={query} /></label>
-      <div>
-        {#each visibleEntries as { asset, stock, scopedStock, copies } (asset.id)}
-          <label class="article">
-            <span><strong>{asset.name}</strong><br /><small>{asset.id} · {#if locationScope}{scopedStock} am Standort{:else}{stock} im Bestand{/if}</small></span>
-            <input
-              aria-label={`Druckmenge für ${asset.name} (${asset.id})`}
-              type="number" min="0" max="9999" step="1" value={copies}
-              oninput={(event) => {
-                const input = event.currentTarget;
-                overrides[asset.id] = input.value ? input.valueAsNumber : 0;
-              }} />
-          </label>
-        {:else}
-          <p>Keine Artikel gefunden.</p>
-        {/each}
-      </div>
-      <section aria-labelledby="location-labels-heading">
-        <h3 class="section-heading" id="location-labels-heading">Standortetiketten</h3>
-        {#each visibleLocations as { asset, locationId, path, copies } (locationId)}
-          <label class="article">
-            <span><strong><LocationPath {locationId} locations={inventoryStore.locations} /></strong><br /><small>{asset.id}</small></span>
-            <input
-              aria-label={`Druckmenge für Standort ${path} (${asset.id})`}
-              type="number" min="0" max="9999" step="1" value={copies}
-              oninput={(event) => {
-                const input = event.currentTarget;
-                locationCopies[locationId] = input.value ? input.valueAsNumber : 0;
-              }} />
-          </label>
-        {:else}
-          <p>Keine Standorte mit Asset-ID gefunden.</p>
-        {/each}
-      </section>
-    </div>
-  </section>
 </div>
 
 <style>
   .selection-controls { display: grid; gap: var(--space-md); }
   .selection-controls h3 { margin: 0 0 var(--space-xs); font-size: .95rem; }
-  .print-layout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-md); align-items: start; }
+  .print-layout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "sheet selection"; gap: var(--space-md); align-items: start; }
+  section[aria-labelledby="sheet-heading"] { grid-area: sheet; }
+  section[aria-labelledby="articles-heading"] { grid-area: selection; }
+  .print-settings summary { cursor: pointer; color: var(--inventory-accent); }
+  .print-settings[open] summary { margin-bottom: var(--space-sm); }
   .settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-md); }
   .settings label, .search { display: grid; gap: .25rem; }
   input { min-width: 0; }
@@ -280,6 +288,20 @@
   .sheet-preview { display: block; width: 100%; max-width: 38rem; background: white; border: 1px solid var(--inventory-divider); border-radius: var(--control-radius); fill: black; font-family: Helvetica, Arial, sans-serif; }
   .cell-outline { fill: none; stroke: #d6dce3; stroke-width: .2; }
   .cut-guide { fill: none; stroke: #aaa; stroke-width: .15; }
+  .selection-list {
+    max-height: min(55vh, 28rem);
+    overflow-y: auto;
+    padding: var(--space-xs) var(--space-sm);
+    border: 1px solid var(--inventory-divider);
+    border-radius: var(--control-radius);
+  }
+  .selection-list section {
+    margin-top: var(--space-md);
+  }
+  .selection-list:focus-visible {
+    outline: 2px solid var(--inventory-accent);
+    outline-offset: 2px;
+  }
   .article { display: grid; grid-template-columns: minmax(0, 1fr) 5rem; gap: var(--space-lg); align-items: center; padding: var(--space-sm) 0; border-bottom: 1px solid var(--inventory-divider); }
-  @media (max-width: 760px) { .print-layout { grid-template-columns: 1fr; } }
+  @media (max-width: 760px) { .print-layout { grid-template-columns: 1fr; grid-template-areas: "selection" "sheet"; } }
 </style>
