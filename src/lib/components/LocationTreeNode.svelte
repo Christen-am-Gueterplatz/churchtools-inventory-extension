@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { resolve } from '$app/paths';
+  import ArrowUpRight from '@lucide/svelte/icons/arrow-up-right';
   import ChevronDown from '@lucide/svelte/icons/chevron-down';
   import ChevronRight from '@lucide/svelte/icons/chevron-right';
   import LocationIcon from './LocationIcon.svelte';
@@ -56,6 +58,10 @@
         {node.totalQuantity}
       </span>
     </button>
+    <a class="btn detail-link" href={resolve('/standort/[locationId]', { locationId: node.location.id })}
+      aria-label={`Standort ${node.location.name} öffnen`} title="Standort öffnen">
+      <ArrowUpRight size={14} aria-hidden="true" />
+    </a>
   </div>
 
   {#if hasChildren && !collapsed}
@@ -74,6 +80,12 @@
 </li>
 
 <style>
+  .detail-link {
+    flex: none;
+    min-height: 1.75rem;
+    padding: var(--space-xs);
+    border-color: transparent;
+  }
   .tree-item {
     list-style: none;
   }

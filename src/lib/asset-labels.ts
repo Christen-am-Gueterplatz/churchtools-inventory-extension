@@ -59,7 +59,7 @@ function layoutLabel(pdf: jsPDF, create: typeof createQr, entry: LabelEntry, opt
   const { width, height } = avery3657;
   const { qrSize, fontSize } = options;
   const url = locationId
-    ? new URL(resolve('/') + '#/location/' + encodeURIComponent(locationId), window.location.origin).href
+    ? new URL(resolve('/standort/[locationId]', { locationId }), window.location.origin).href
     : assetUrl(asset.id);
   const { modules: matrix } = create(url, { errorCorrectionLevel: 'M' });
   const moduleSize = qrSize / (matrix.size + 8);
@@ -157,8 +157,8 @@ async function renderPdf(entries: LabelEntry[], options: LabelOptions, single: b
   return pdf;
 }
 
-export async function downloadAssetLabel(asset: LabelAsset): Promise<void> {
-  const pdf = await renderPdf([{ asset, copies: 1 }], defaultLabelOptions, true);
+export async function downloadAssetLabel(asset: LabelAsset, locationId?: string): Promise<void> {
+  const pdf = await renderPdf([{ asset, copies: 1, locationId }], defaultLabelOptions, true);
   pdf.save(`Inventaretikett-${asset.id.replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`);
 }
 

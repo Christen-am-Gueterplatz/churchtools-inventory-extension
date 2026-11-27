@@ -17,8 +17,7 @@
     if (target.assetId) {
       void goto(resolve('/asset/[assetId]', { assetId: target.assetId }), { replaceState: true });
     } else if (target.locationId) {
-      inventoryStore.selectedLocationId = target.locationId;
-      void goto(resolve('/'), { replaceState: true });
+      void goto(resolve('/standort/[locationId]', { locationId: target.locationId }), { replaceState: true });
     }
   }
 

@@ -1,6 +1,8 @@
 <script lang="ts">
   import MapPin from '@lucide/svelte/icons/map-pin';
   import FolderTree from '@lucide/svelte/icons/folder-tree';
+  import { onMount } from 'svelte';
+  import { page } from '$app/state';
   import { resolve } from '$app/paths';
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
   import Pencil from '@lucide/svelte/icons/pencil';
@@ -49,6 +51,12 @@
     description = loc.description;
     icon = loc.icon || DEFAULT_LOCATION_ICON;
   }
+
+  onMount(() => {
+    const id = page.url.searchParams.get('bearbeiten');
+    const location = inventoryStore.locations.find(item => item.id === id);
+    if (location) startEdit(location);
+  });
 
   function resetForm() {
     localError = '';
@@ -157,7 +165,9 @@
         <li>
           <div class="item-main">
             <span class="loc-icon-badge"><LocationIcon icon={loc.icon} size={16} /></span>
-            <strong>{formatLocationPath(loc.id, inventoryStore.locations)}</strong>
+            <a href={resolve('/standort/[locationId]', { locationId: loc.id })}>
+              <strong>{formatLocationPath(loc.id, inventoryStore.locations)}</strong>
+            </a>
             {#if loc.assetId}<code>{loc.assetId}</code>{/if}
             {#if loc.description}<small>{loc.description}</small>{/if}
           </div>
