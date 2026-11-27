@@ -70,14 +70,14 @@
                 {#each summary.placements as placement, idx (idx)}
                   <li>
                     <MapPin size={13} aria-hidden="true" />
-                    <span class="location-quantity"><LocationPath locationId={placement.locationId} {locations} /> <strong>({placement.quantity})</strong></span>
+                    <span class="location-quantity"><LocationPath locationId={placement.locationId} {locations} /> <strong>({placement.quantity}×)</strong></span>
                   </li>
                 {/each}
               {/if}
               {#if summary.unassignedQuantity > 0}
                 <li>
                   <MapPin size={13} aria-hidden="true" />
-                  <span class="location-quantity"><span>Ohne Standort</span> <strong>({summary.unassignedQuantity})</strong></span>
+                  <span class="location-quantity"><span>Ohne Standort</span> <strong>({summary.unassignedQuantity}×)</strong></span>
                 </li>
               {/if}
               {#if !summary.placements.length && summary.unassignedQuantity === 0}
