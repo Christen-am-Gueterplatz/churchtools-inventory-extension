@@ -1,5 +1,6 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
+  import { tick } from 'svelte';
   import { SvelteSet } from 'svelte/reactivity';
   import ChevronDown from '@lucide/svelte/icons/chevron-down';
   import FolderTree from '@lucide/svelte/icons/folder-tree';
@@ -28,9 +29,14 @@
   let expanded = $state(false);
   const collapsedIds = new SvelteSet<string>();
 
-  function selectLocation(id: string | null) {
+  async function selectLocation(id: string | null) {
+    const wasExpanded = expanded;
     onSelect(id);
     expanded = false;
+    if (wasExpanded) {
+      await tick();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   }
 
   function toggleCollapse(id: string) {
