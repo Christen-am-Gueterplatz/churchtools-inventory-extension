@@ -8,7 +8,13 @@
   import Pencil from '@lucide/svelte/icons/pencil';
   import Trash2 from '@lucide/svelte/icons/trash-2';
   import LocationIcon from './LocationIcon.svelte';
-  import { formatLocationPath, formatPurchasePrice, resolveAssetTotalQuantity, STATUS_LABELS } from '../inventory';
+  import {
+    formatLocationPath,
+    formatPurchaseDate,
+    formatPurchasePrice,
+    resolveAssetTotalQuantity,
+    STATUS_LABELS
+  } from '../inventory';
   import type { Asset, InventoryLabel } from '../inventory';
   import { inventoryStore } from '../store.svelte';
 
@@ -33,6 +39,7 @@
   );
   let stockTotals = $derived(resolveAssetTotalQuantity(asset));
   let formattedPrice = $derived(formatPurchasePrice(asset.purchasePrice));
+  let formattedPurchaseDate = $derived(formatPurchaseDate(asset.purchaseDate));
 
   async function copyDeepLink() {
     const path = resolve('/asset/[assetId]', { assetId: asset.id });
@@ -127,6 +134,13 @@
           <section class="info-block">
             <h3>Kaufpreis</h3>
             <p>{formattedPrice}</p>
+          </section>
+        {/if}
+
+        {#if formattedPurchaseDate}
+          <section class="info-block">
+            <h3>Im Bestand seit</h3>
+            <p>{formattedPurchaseDate}</p>
           </section>
         {/if}
 

@@ -1,4 +1,4 @@
-import { CHUNK_CHAR_LIMIT, splitIntoChunks } from './inventory.ts';
+import { CHUNK_CHAR_LIMIT, normalizePurchaseDate, splitIntoChunks } from './inventory.ts';
 import type {
   Asset,
   AssetPlacement,
@@ -226,6 +226,7 @@ export function parseAsset(record: StoredValue): Asset | undefined {
       typeof raw.purchasePrice === 'number' && Number.isFinite(raw.purchasePrice) && raw.purchasePrice >= 0
         ? raw.purchasePrice
         : null;
+    const purchaseDate = normalizePurchaseDate(raw.purchaseDate);
     return {
       recordId: record.id,
       id,
@@ -234,6 +235,7 @@ export function parseAsset(record: StoredValue): Asset | undefined {
       modelNumber: asString(raw.modelNumber),
       totalQuantity,
       purchasePrice,
+      purchaseDate,
       description: asString(raw.description),
       notes: asString(raw.notes),
       labelIds: Array.isArray(raw.labelIds) ? raw.labelIds.filter((v): v is string => typeof v === 'string') : [],

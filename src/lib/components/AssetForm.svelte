@@ -2,7 +2,7 @@
   import Plus from '@lucide/svelte/icons/plus';
   import Save from '@lucide/svelte/icons/save';
   import Trash2 from '@lucide/svelte/icons/trash-2';
-  import { formatLocationPath, STATUS_LABELS } from '../inventory';
+  import { formatLocationPath, normalizePurchaseDate, STATUS_LABELS } from '../inventory';
   import type {
     Asset,
     AssetPlacement,
@@ -39,6 +39,7 @@
   let manufacturer = $state('');
   let modelNumber = $state('');
   let purchasePriceInput = $state('');
+  let purchaseDateInput = $state('');
   let description = $state('');
   let notes = $state('');
   let labelIds = $state<string[]>([]);
@@ -59,6 +60,7 @@
       typeof asset?.purchasePrice === 'number' && Number.isFinite(asset.purchasePrice)
         ? String(asset.purchasePrice).replace('.', ',')
         : '';
+    purchaseDateInput = asset?.purchaseDate ?? '';
     description = asset?.description ?? '';
     notes = asset?.notes ?? '';
     labelIds = [...(asset?.labelIds ?? [])];
@@ -166,6 +168,12 @@
       localError = 'Bitte gib einen gültigen Kaufpreis in Euro ein (z. B. 249,90).';
       return;
     }
+    const trimmedDate = purchaseDateInput.trim();
+    const purchaseDate = trimmedDate ? normalizePurchaseDate(trimmedDate) : null;
+    if (trimmedDate && !purchaseDate) {
+      localError = 'Bitte gib ein gültiges Datum für „Im Bestand seit“ ein.';
+      return;
+    }
 
     onSubmit({
       previousId: asset?.id,
@@ -175,6 +183,7 @@
       modelNumber: modelNumber.trim(),
       totalQuantity: parsedTotal,
       purchasePrice: price.value,
+      purchaseDate,
       description: description.trim(),
       notes: notes.trim(),
       labelIds,
@@ -207,6 +216,7 @@
     <label>Hersteller <input type="text" bind:value={manufacturer} placeholder="z. B. Ubiquiti" /></label>
     <label>Modellnummer <input type="text" bind:value={modelNumber} placeholder="optional" /></label>
     <label>Kaufpreis (€) <input type="text" inputmode="decimal" bind:value={purchasePriceInput} placeholder="z. B. 249,00" /></label>
+    <label>Im Bestand seit <input type="date" bind:value={purchaseDateInput} /></label>
   </div>
 
   <label>Beschreibung (Was macht das Gerät genau?)

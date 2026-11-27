@@ -41,6 +41,7 @@ export interface AssetSaveInput {
   modelNumber: string;
   totalQuantity: number;
   purchasePrice: number | null;
+  purchaseDate: string | null;
   description: string;
   notes: string;
   labelIds: string[];
@@ -242,6 +243,7 @@ class InventoryStore {
         modelNumber: input.modelNumber,
         totalQuantity: input.totalQuantity,
         purchasePrice: input.purchasePrice,
+        purchaseDate: input.purchaseDate,
         description: input.description,
         notes: input.notes,
         labelIds: input.labelIds,

@@ -6,8 +6,10 @@ import {
   exportInventoryCsv,
   filterInventoryAssets,
   formatLocationPath,
+  formatPurchaseDate,
   formatPurchasePrice,
   nextAssetId,
+  normalizePurchaseDate,
   parseDeepLink,
   resolveAssetTotalQuantity,
   splitIntoChunks
@@ -41,6 +43,7 @@ const assets: Asset[] = [
     modelNumber: 'U7-Pro',
     totalQuantity: 4,
     purchasePrice: 189.5,
+    purchaseDate: '2025-03-14',
     description: 'WLAN Access Point',
     notes: '',
     labelIds: ['net'],
@@ -75,6 +78,7 @@ const assets: Asset[] = [
     modelNumber: '',
     totalQuantity: 1,
     purchasePrice: null,
+    purchaseDate: null,
     description: 'Digitalmischpult',
     notes: '',
     labelIds: ['ton'],
@@ -138,6 +142,10 @@ test('filterInventoryAssets filters by subtree, label, status, and search query'
     totalQuantity: 4
   });
   assert.match(formatPurchasePrice(189.5), /189,50/);
+  assert.equal(normalizePurchaseDate('2025-03-14'), '2025-03-14');
+  assert.equal(normalizePurchaseDate('2025-02-30'), null);
+  assert.equal(formatPurchaseDate('2025-03-14'), '14.03.2025');
+  assert.equal(formatPurchaseDate(null), '');
 });
 
 test('nextAssetId finds max numeric suffix across assets and locations', () => {
@@ -152,7 +160,7 @@ test('splitIntoChunks, parseDeepLink, and exportInventoryCsv behave deterministi
   assert.deepEqual(parseDeepLink('', '?asset=000-004'), { assetId: '000-004' });
 
   const csv = exportInventoryCsv(assets, locations, labels);
-  assert.match(csv, /000-004;Unifi U7 Pro;Ubiquiti;U7-Pro;"189,50";4;2;Großer Saal/);
+  assert.match(csv, /000-004;Unifi U7 Pro;Ubiquiti;U7-Pro;"189,50";14\.03\.2025;4;2;Großer Saal/);
   assert.match(csv, /000-004;Unifi U7 Pro;.*Defekt;Netzteil defekt/);
   assert.match(csv, /000-004;Unifi U7 Pro;.*4;1;Ohne Standort/);
 });

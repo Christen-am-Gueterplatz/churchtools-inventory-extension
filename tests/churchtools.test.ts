@@ -51,6 +51,7 @@ test('KV record parsers validate and normalize stored JSON payloads', () => {
       name: ' Behringer UCA202 ',
       totalQuantity: 2,
       purchasePrice: 29.9,
+      purchaseDate: '2024-11-05',
       labelIds: ['lbl-1'],
       links: [{ label: 'Info', url: 'https://example.com' }, { label: 'Leer', url: '' }],
       placements: [{ locationId: 'loc-1', quantity: 2.4, status: 'unknown' }]
@@ -60,6 +61,7 @@ test('KV record parsers validate and normalize stored JSON payloads', () => {
   assert.equal(asset?.name, 'Behringer UCA202');
   assert.equal(asset?.totalQuantity, 2);
   assert.equal(asset?.purchasePrice, 29.9);
+  assert.equal(asset?.purchaseDate, '2024-11-05');
   assert.equal(asset?.links.length, 1);
   assert.equal(asset?.placements[0].quantity, 2);
   assert.equal(asset?.placements[0].status, 'active');

@@ -40,6 +40,7 @@ export interface Asset {
   modelNumber: string;
   totalQuantity: number;
   purchasePrice: number | null;
+  purchaseDate: string | null;
   description: string;
   notes: string;
   labelIds: string[];
@@ -204,6 +205,34 @@ export function formatPurchasePrice(price: number | null | undefined): string {
   return new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }).format(price);
 }
 
+/** Validates and normalizes an optional ISO calendar date string (YYYY-MM-DD). */
+export function normalizePurchaseDate(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+  if (
+    parsed.getUTCFullYear() !== year ||
+    parsed.getUTCMonth() !== month - 1 ||
+    parsed.getUTCDate() !== day
+  ) {
+    return null;
+  }
+  return trimmed;
+}
+
+/** Formats an optional ISO purchase date (YYYY-MM-DD) in German locale (DD.MM.YYYY). */
+export function formatPurchaseDate(dateStr: string | null | undefined): string {
+  const normalized = normalizePurchaseDate(dateStr);
+  if (!normalized) return '';
+  const [year, month, day] = normalized.split('-');
+  return `${day}.${month}.${year}`;
+}
+
 /** Computes the next sequential asset ID matching the 000-XXX pattern. */
 export function nextAssetId(
   assets: Pick<Asset, 'id'>[],
@@ -345,6 +374,7 @@ export function exportInventoryCsv(
     'Hersteller',
     'Modell',
     'Kaufpreis (EUR)',
+    'Im Bestand seit',
     'Gesamtanzahl',
     'Anzahl am Standort',
     'Standort',
@@ -361,6 +391,7 @@ export function exportInventoryCsv(
   for (const asset of sorted) {
     const totals = resolveAssetTotalQuantity(asset);
     const price = typeof asset.purchasePrice === 'number' ? asset.purchasePrice.toFixed(2).replace('.', ',') : '';
+    const purchaseDate = formatPurchaseDate(asset.purchaseDate);
     const assetLabels = asset.labelIds.map(id => labelMap.get(id) ?? '').filter(Boolean).join(', ');
     const assetLinks = asset.links.map(l => l.url).join(', ');
 
@@ -375,6 +406,7 @@ export function exportInventoryCsv(
         asset.manufacturer,
         asset.modelNumber,
         price,
+        purchaseDate,
         totals.totalQuantity,
         placement.quantity,
         formatLocationPath(placement.locationId, locations),
@@ -395,6 +427,7 @@ export function exportInventoryCsv(
         asset.manufacturer,
         asset.modelNumber,
         price,
+        purchaseDate,
         totals.totalQuantity,
         totals.unassignedQuantity,
         'Ohne Standort',
