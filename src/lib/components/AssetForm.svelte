@@ -1,9 +1,10 @@
 <script lang="ts">
+  import AssetIdField from './AssetIdField.svelte';
   import Plus from '@lucide/svelte/icons/plus';
   import Save from '@lucide/svelte/icons/save';
   import Trash2 from '@lucide/svelte/icons/trash-2';
   import Upload from '@lucide/svelte/icons/upload';
-  import { ASSET_ID_PATTERN, formatLocationPath, normalizePurchaseDate, STATUS_LABELS } from '../inventory';
+  import { formatLocationPath, normalizePurchaseDate, STATUS_LABELS } from '../inventory';
   import type {
     Asset,
     AssetPlacement,
@@ -245,7 +246,7 @@
   {/if}
 
   <div class="cols">
-    <label>Asset-ID * <input type="text" bind:value={assetId} required pattern={ASSET_ID_PATTERN} title="Format: 000-048" placeholder="z. B. 000-048" /></label>
+    <AssetIdField bind:value={assetId} currentAssetId={asset?.id} />
     <label>Name * <input type="text" bind:value={name} required placeholder="z. B. Allen & Heath SQ-5" /></label>
     <label>Gesamtanzahl * <input type="number" min="1" bind:value={totalQuantity} required /></label>
   </div>

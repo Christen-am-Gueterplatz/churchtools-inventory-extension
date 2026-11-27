@@ -19,7 +19,7 @@ import {
   filterInventoryAssets,
   nextAssetId,
   resolveAssetTotalQuantity,
-  validateAssetId
+  assetIdError
 } from './inventory';
 import type {
   Asset,
@@ -188,6 +188,13 @@ class InventoryStore {
     return this.files.filter(f => f.assetId === assetId && f.kind === 'photo');
   }
 
+  getAssetIdError(id: string, current?: { assetId?: string; locationId?: string }): string | null {
+    return assetIdError(id, [
+      ...this.assets.filter(asset => asset.id !== current?.assetId).map(asset => asset.id),
+      ...this.locations.filter(location => location.id !== current?.locationId).map(location => location.assetId)
+    ]);
+  }
+
   async saveAssetItem(input: AssetSaveInput): Promise<Asset | undefined> {
     const assetCatId = this.categories.products;
     if (!assetCatId) {
@@ -198,10 +205,8 @@ class InventoryStore {
     return this.runMutation(async () => {
       const targetId = input.id.trim();
       const existing = input.previousId ? this.getAsset(input.previousId) : undefined;
-      validateAssetId(targetId, [
-        ...this.assets.filter(asset => asset !== existing).map(asset => asset.id),
-        ...this.locations.map(location => location.assetId)
-      ]);
+      const idError = this.getAssetIdError(targetId, { assetId: existing?.id });
+      if (idError) throw new Error(idError);
 
       const now = new Date().toISOString();
       let primaryPhotoId = existing?.primaryPhotoId ?? null;
@@ -302,10 +307,8 @@ class InventoryStore {
     if (!this.categories.locations) return false;
     const saved = await this.runMutation(async () => {
       const assetId = input.assetId.trim();
-      validateAssetId(assetId, [
-        ...this.assets.map(asset => asset.id),
-        ...this.locations.filter(location => location.id !== input.id).map(location => location.assetId)
-      ]);
+      const idError = this.getAssetIdError(assetId, { locationId: input.id });
+      if (idError) throw new Error(idError);
       const result = await saveLocation(this.moduleId, this.categories.locations!, {
         ...input,
         assetId,
