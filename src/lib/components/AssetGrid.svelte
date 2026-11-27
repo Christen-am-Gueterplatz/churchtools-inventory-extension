@@ -288,16 +288,13 @@
   .location-breakdown li,
   .location-quantity {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     gap: 0.3rem;
   }
   .location-quantity {
     min-width: 0;
   }
-  .location-breakdown li > :global(svg) {
-    flex: none;
-    margin-top: 0.12rem;
-  }
+  .location-breakdown li > :global(svg),
   .location-quantity > strong {
     flex: none;
   }
