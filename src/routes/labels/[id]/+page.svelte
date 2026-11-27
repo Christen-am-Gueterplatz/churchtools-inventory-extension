@@ -12,6 +12,7 @@
   import LocationIcon from '../../../lib/components/LocationIcon.svelte';
   import { filterInventoryAssets, labelContrastColor } from '../../../lib/inventory';
   import type { AssetSortOrder, InstanceStatus } from '../../../lib/inventory';
+  import { labelSheetPath } from '../../../lib/label-sheet-path';
   import { inventoryStore } from '../../../lib/store.svelte';
   import { formatPageTitle } from '../../../lib/title';
 
@@ -56,7 +57,7 @@
   </nav>
   {#if label}
     <div class="action-row">
-      <a class="btn" href={resolve(`/etiketten?label=${encodeURIComponent(label.id)}`)}>
+      <a class="btn" href={resolve(labelSheetPath({ query, status: selectedStatus, labelId: label.id }))}>
         <Printer size={16} aria-hidden="true" /> Etikettenbogen
       </a>
       {#if inventoryStore.canManageLabels}
@@ -101,7 +102,7 @@
     canManageLabels={false}
     showPrintAction={false}
     onExportCsv={() => inventoryStore.exportCsv(summaries.map(item => item.asset))}
-    onExportJson={() => inventoryStore.exportJson()} />
+    onExportJson={() => inventoryStore.exportJson(summaries.map(item => item.asset))} />
 
   <section class="panel" aria-labelledby="label-contents-title">
     <header class="panel-titlebar">

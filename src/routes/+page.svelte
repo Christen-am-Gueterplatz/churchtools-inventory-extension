@@ -29,7 +29,7 @@
       canCreateProduct={inventoryStore.canEditCore}
       canManageLabels={inventoryStore.canManageLabels}
       onExportCsv={() => inventoryStore.exportCsv(inventoryStore.summaries.map(item => item.asset))}
-      onExportJson={() => inventoryStore.exportJson()} />
+      onExportJson={() => inventoryStore.exportJson(inventoryStore.summaries.map(item => item.asset))} />
 
     <AssetGrid
       summaries={inventoryStore.summaries}

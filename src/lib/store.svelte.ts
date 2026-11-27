@@ -428,20 +428,34 @@ class InventoryStore {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  exportJson(): void {
+  exportJson(assets: Asset[] = this.assets): void {
+    const labelIds = new Set(assets.flatMap(asset => asset.labelIds));
+    const locationIds = new Set(
+      assets.flatMap(asset => asset.placements.map(placement => placement.locationId).filter((id): id is string => Boolean(id)))
+    );
+    const locationMap = new Map(this.locations.map(location => [location.id, location]));
+    for (const id of [...locationIds]) {
+      let current = locationMap.get(id);
+      while (current?.parentId && !locationIds.has(current.parentId)) {
+        locationIds.add(current.parentId);
+        current = locationMap.get(current.parentId);
+      }
+    }
+    const assetIds = new Set(assets.map(asset => asset.id));
+    const isFullExport = assets.length === this.assets.length;
     const payload = JSON.stringify(
       {
         exportedAt: new Date().toISOString(),
-        locations: this.locations,
-        labels: this.labels,
-        assets: this.assets,
-        files: this.files
+        locations: isFullExport ? this.locations : this.locations.filter(location => locationIds.has(location.id)),
+        labels: isFullExport ? this.labels : this.labels.filter(label => labelIds.has(label.id)),
+        assets,
+        files: isFullExport ? this.files : this.files.filter(file => assetIds.has(file.assetId))
       },
       null,
       2
     );
     const url = URL.createObjectURL(new Blob([payload], { type: 'application/json' }));
-    triggerDownload(url, `technikinventar-backup-${new Date().toISOString().slice(0, 10)}.json`);
+    triggerDownload(url, `technikinventar-${new Date().toISOString().slice(0, 10)}.json`);
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 }

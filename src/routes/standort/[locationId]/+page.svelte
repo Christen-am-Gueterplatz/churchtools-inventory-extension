@@ -17,6 +17,7 @@
   import LocationIcon from '../../../lib/components/LocationIcon.svelte';
   import { downloadAssetLabel } from '../../../lib/asset-labels';
   import { buildLocationTree, filterInventoryAssets } from '../../../lib/inventory';
+  import { labelSheetPath } from '../../../lib/label-sheet-path';
   import { inventoryStore } from '../../../lib/store.svelte';
   import { formatPageTitle } from '../../../lib/title';
 
@@ -98,7 +99,7 @@
           <Download size={16} aria-hidden="true" /> Etikett herunterladen
         </button>
       {/if}
-      <a class="btn" href={resolve(`/etiketten?standort=${encodeURIComponent(location.id)}`)}>
+      <a class="btn" href={resolve(labelSheetPath({ query, status: selectedStatus, labelId: selectedLabelId, locationId: location.id }))}>
         <Printer size={16} aria-hidden="true" /> Etikettenbogen
       </a>
       {#if inventoryStore.canManageLocations}
@@ -142,6 +143,7 @@
       canCreateProduct={inventoryStore.canEditCore}
       canManageLabels={inventoryStore.canManageLabels}
       locationId={tree.location.id}
+      locationIsPageScope
       showPrintAction={false}
       onExportCsv={() => {
         const filtered = filterInventoryAssets(
@@ -152,7 +154,15 @@
         );
         inventoryStore.exportCsv(filtered.map(item => item.asset));
       }}
-      onExportJson={() => inventoryStore.exportJson()} />
+      onExportJson={() => {
+        const filtered = filterInventoryAssets(
+          inventoryStore.assets,
+          inventoryStore.locations,
+          inventoryStore.labels,
+          { query, locationId: tree.location.id, includeSubLocations: true, labelId: selectedLabelId, status: selectedStatus }
+        );
+        inventoryStore.exportJson(filtered.map(item => item.asset));
+      }} />
 
     <section class="panel" aria-labelledby="contents-title">
       <header class="panel-titlebar">

@@ -8,6 +8,7 @@
   import FileJson from '@lucide/svelte/icons/file-json';
   import FileSpreadsheet from '@lucide/svelte/icons/file-spreadsheet';
   import Download from '@lucide/svelte/icons/download';
+  import Info from '@lucide/svelte/icons/info';
   import LayoutGrid from '@lucide/svelte/icons/layout-grid';
   import Plus from '@lucide/svelte/icons/plus';
   import Search from '@lucide/svelte/icons/search';
@@ -15,6 +16,7 @@
   import Tag from '@lucide/svelte/icons/tag';
   import X from '@lucide/svelte/icons/x';
   import LocationIcon from './LocationIcon.svelte';
+  import { labelSheetPath } from '../label-sheet-path';
   import { STATUS_LABELS } from '../inventory';
   import type { AssetSortField, AssetSortOrder, InstanceStatus, InventoryLabel } from '../inventory';
 
@@ -28,6 +30,7 @@
     canCreateProduct,
     canManageLabels,
     locationId,
+    locationIsPageScope = false,
     showPrintAction = true,
     onExportCsv,
     onExportJson
@@ -41,6 +44,7 @@
     canCreateProduct: boolean;
     canManageLabels: boolean;
     locationId?: string;
+    locationIsPageScope?: boolean;
     showPrintAction?: boolean;
     onExportCsv: () => void;
     onExportJson: () => void;
@@ -48,15 +52,9 @@
 
   let filtersExpanded = $state(false);
   let activeFilterCount = $derived(Number(selectedStatus !== 'all') + Number(selectedLabelId !== null));
-  let printQuery = $derived.by(() => {
-    const pairs: [string, string][] = [];
-    if (locationId) pairs.push(['standort', locationId]);
-    if (selectedLabelId) pairs.push(['label', selectedLabelId]);
-    if (selectedStatus !== 'all') pairs.push(['status', selectedStatus]);
-    const trimmed = query.trim();
-    if (trimmed) pairs.push(['suche', trimmed]);
-    return pairs.length ? `?${pairs.map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&')}` : '';
-  });
+  let hasActiveFilters = $derived(Boolean(
+    activeFilterCount || query.trim() || (locationId && !locationIsPageScope)
+  ));
   let sortField = $derived(sortOrder.split('-')[0] as AssetSortField);
   let descending = $derived(sortOrder.endsWith('-desc'));
   let sortDirectionHint = $derived(descending
@@ -175,13 +173,12 @@
           <FileSpreadsheet size={16} aria-hidden="true" /> CSV-Tabelle
         </button>
         <button type="button" onkeydown={handleExportKey} onclick={() => runExport(onExportJson)}>
-          <FileJson size={16} aria-hidden="true" /> JSON-Backup
+          <FileJson size={16} aria-hidden="true" /> JSON-Datei
         </button>
       </div>
     </details>
     {#if showPrintAction}
-      <!-- eslint-disable-next-line svelte/no-navigation-without-resolve -->
-      <a href={`${resolve('/etiketten')}${printQuery}`} class="btn"><Printer size={16} aria-hidden="true" /> Etiketten drucken</a>
+      <a href={resolve(labelSheetPath({ query, status: selectedStatus, labelId: selectedLabelId, locationId }))} class="btn"><Printer size={16} aria-hidden="true" /> Etiketten drucken</a>
     {/if}
 
     {#if canCreateProduct}
@@ -190,6 +187,13 @@
       </a>
     {/if}
   </div>
+
+  {#if hasActiveFilters}
+    <p class="filter-scope-hint">
+      <Info size={16} aria-hidden="true" />
+      <span>CSV, JSON und die Etiketten-Vorauswahl enthalten nur Artikel, die zu den aktiven Filtern passen.</span>
+    </p>
+  {/if}
 
   {#if labels.length > 0 || canManageLabels}
     <div class="label-filters">
@@ -324,6 +328,20 @@
   }
   .toolbar-actions {
     justify-content: flex-end;
+  }
+  .filter-scope-hint {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-xs);
+    margin: 0;
+    padding: var(--space-xs) var(--space-sm);
+    background: var(--inventory-tint);
+    border-radius: var(--control-radius);
+    font-size: 0.875em;
+  }
+  .filter-scope-hint :global(svg) {
+    flex: none;
+    margin-top: 0.15em;
   }
   .export-group {
     position: relative;
