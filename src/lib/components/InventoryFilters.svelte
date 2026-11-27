@@ -8,7 +8,6 @@
   import FileJson from '@lucide/svelte/icons/file-json';
   import FileSpreadsheet from '@lucide/svelte/icons/file-spreadsheet';
   import Download from '@lucide/svelte/icons/download';
-  import Info from '@lucide/svelte/icons/info';
   import LayoutGrid from '@lucide/svelte/icons/layout-grid';
   import Plus from '@lucide/svelte/icons/plus';
   import Search from '@lucide/svelte/icons/search';
@@ -17,7 +16,6 @@
   import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
   import X from '@lucide/svelte/icons/x';
   import LocationIcon from './LocationIcon.svelte';
-  import { labelSheetPath } from '../label-sheet-path';
   import { STATUS_LABELS } from '../inventory';
   import type { AssetSortField, AssetSortOrder, InstanceStatus, InventoryLabel } from '../inventory';
 
@@ -194,7 +192,7 @@
       </div>
     </details>
     {#if showPrintAction}
-      <a href={resolve(labelSheetPath({ query, status: selectedStatus, labelId: selectedLabelId, locationId }))} class="btn"><Printer size={16} aria-hidden="true" /> Etiketten drucken</a>
+      <a href={resolve('/etiketten')} class="btn"><Printer size={16} aria-hidden="true" /> Etiketten drucken</a>
     {/if}
 
     {#if canCreateProduct}
@@ -203,13 +201,6 @@
       </a>
     {/if}
   </div>
-
-  {#if hasActiveFilters}
-    <p class="filter-scope-hint">
-      <Info size={16} aria-hidden="true" />
-      <span>CSV, JSON und die Etiketten-Vorauswahl enthalten nur Artikel, die zu den aktiven Filtern passen.</span>
-    </p>
-  {/if}
 
   {#if labels.length > 0 || canManageLabels}
     <div class="label-filters">
@@ -344,20 +335,6 @@
   }
   .toolbar-actions {
     justify-content: flex-end;
-  }
-  .filter-scope-hint {
-    display: flex;
-    align-items: flex-start;
-    gap: var(--space-xs);
-    margin: 0;
-    padding: var(--space-xs) var(--space-sm);
-    background: var(--inventory-tint);
-    border-radius: var(--control-radius);
-    font-size: 0.875em;
-  }
-  .filter-scope-hint :global(svg) {
-    flex: none;
-    margin-top: 0.15em;
   }
   .export-group {
     position: relative;

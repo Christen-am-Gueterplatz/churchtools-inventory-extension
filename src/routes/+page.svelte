@@ -29,8 +29,8 @@
       onResetLocation={() => (inventoryStore.selectedLocationId = null)}
       canCreateProduct={inventoryStore.canEditCore}
       canManageLabels={inventoryStore.canManageLabels}
-      onExportCsv={() => inventoryStore.exportCsv(inventoryStore.summaries.map(item => item.asset))}
-      onExportJson={() => inventoryStore.exportJson(inventoryStore.summaries.map(item => item.asset))} />
+      onExportCsv={() => inventoryStore.exportCsv()}
+      onExportJson={() => inventoryStore.exportJson()} />
 
     <AssetGrid
       summaries={inventoryStore.summaries}

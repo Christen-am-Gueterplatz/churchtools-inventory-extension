@@ -26,6 +26,11 @@
     inventoryStore.locations.find(item => item.id === reference) ??
     inventoryStore.locations.find(item => item.assetId === reference && item.assetId)
   );
+  let locationAssets = $derived(location
+    ? filterInventoryAssets(inventoryStore.assets, inventoryStore.locations, inventoryStore.labels, {
+        locationId: location.id
+      }).map(({ asset }) => asset)
+    : []);
   let parent = $derived(inventoryStore.locations.find(item => item.id === location?.parentId));
   let tree = $derived(location
     ? buildLocationTree(
@@ -99,7 +104,7 @@
           <Download size={16} aria-hidden="true" /> Etikett herunterladen
         </button>
       {/if}
-      <a class="btn" href={resolve(labelSheetPath({ query, status: selectedStatus, labelId: selectedLabelId, locationId: location.id }))}>
+      <a class="btn" href={resolve(labelSheetPath({ locationId: location.id }))}>
         <Printer size={16} aria-hidden="true" /> Etikettenbogen
       </a>
       {#if inventoryStore.canManageLocations}
@@ -145,24 +150,8 @@
       locationId={tree.location.id}
       locationIsPageScope
       showPrintAction={false}
-      onExportCsv={() => {
-        const filtered = filterInventoryAssets(
-          inventoryStore.assets,
-          inventoryStore.locations,
-          inventoryStore.labels,
-          { query, locationId: tree.location.id, includeSubLocations: true, labelId: selectedLabelId, status: selectedStatus }
-        );
-        inventoryStore.exportCsv(filtered.map(item => item.asset));
-      }}
-      onExportJson={() => {
-        const filtered = filterInventoryAssets(
-          inventoryStore.assets,
-          inventoryStore.locations,
-          inventoryStore.labels,
-          { query, locationId: tree.location.id, includeSubLocations: true, labelId: selectedLabelId, status: selectedStatus }
-        );
-        inventoryStore.exportJson(filtered.map(item => item.asset));
-      }} />
+      onExportCsv={() => inventoryStore.exportCsv(locationAssets)}
+      onExportJson={() => inventoryStore.exportJson(locationAssets)} />
 
     <section class="panel" aria-labelledby="contents-title">
       <header class="panel-titlebar">

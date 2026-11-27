@@ -24,11 +24,11 @@
   let viewMode = $state<'cards' | 'table'>('cards');
   let sortOrder = $state<AssetSortOrder>('name-asc');
 
+  let labelAssets = $derived(labelId ? inventoryStore.assets.filter(asset => asset.labelIds.includes(labelId)) : []);
   let summaries = $derived(
     label
-      ? filterInventoryAssets(inventoryStore.assets, inventoryStore.locations, inventoryStore.labels, {
+      ? filterInventoryAssets(labelAssets, inventoryStore.locations, inventoryStore.labels, {
           query,
-          labelId: label.id,
           status: selectedStatus
         })
       : []
@@ -57,7 +57,7 @@
   </nav>
   {#if label}
     <div class="action-row">
-      <a class="btn" href={resolve(labelSheetPath({ query, status: selectedStatus, labelId: label.id }))}>
+      <a class="btn" href={resolve(labelSheetPath({ labelId: label.id }))}>
         <Printer size={16} aria-hidden="true" /> Etikettenbogen
       </a>
       {#if inventoryStore.canManageLabels}
@@ -101,8 +101,8 @@
     canCreateProduct={inventoryStore.canEditCore}
     canManageLabels={false}
     showPrintAction={false}
-    onExportCsv={() => inventoryStore.exportCsv(summaries.map(item => item.asset))}
-    onExportJson={() => inventoryStore.exportJson(summaries.map(item => item.asset))} />
+    onExportCsv={() => inventoryStore.exportCsv(labelAssets)}
+    onExportJson={() => inventoryStore.exportJson(labelAssets)} />
 
   <section class="panel" aria-labelledby="label-contents-title">
     <header class="panel-titlebar">
