@@ -10,6 +10,7 @@
   import Pencil from '@lucide/svelte/icons/pencil';
   import Plus from '@lucide/svelte/icons/plus';
   import Trash2 from '@lucide/svelte/icons/trash-2';
+  import LocationIcon from './LocationIcon.svelte';
   import { formatLocationPath, STATUS_LABELS } from '../inventory';
   import type { InventoryFileMeta, InventoryInstance, InventoryLabel, InventoryProduct } from '../inventory';
   import { formatBytes } from '../media';
@@ -229,7 +230,12 @@
                     {/if}
                   </div>
                 </td>
-                <td>{formatLocationPath(inst.locationId, inventoryStore.locations)}</td>
+                <td>
+                  <span class="location-cell">
+                    <LocationIcon icon={inventoryStore.locations.find(l => l.id === inst.locationId)?.icon} size={14} />
+                    <span>{formatLocationPath(inst.locationId, inventoryStore.locations)}</span>
+                  </span>
+                </td>
                 <td><strong>{inst.quantity}×</strong></td>
                 <td>
                   {inst.variant || '—'}
@@ -401,7 +407,8 @@
   .file-actions,
   .row-actions,
   .asset-cell,
-  .header-actions {
+  .header-actions,
+  .location-cell {
     display: inline-flex;
     align-items: center;
     gap: 0.4rem;

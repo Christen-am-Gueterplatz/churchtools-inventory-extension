@@ -10,6 +10,11 @@ import {
   parseDeepLink,
   splitIntoChunks
 } from '../src/lib/inventory.ts';
+import {
+  DEFAULT_LOCATION_ICON,
+  getLocationIconOption,
+  LOCATION_ICON_OPTIONS
+} from '../src/lib/location-icons.ts';
 import type { InventoryInstance, InventoryLabel, InventoryLocation, InventoryProduct } from '../src/lib/inventory.ts';
 
 const locations: InventoryLocation[] = [
@@ -143,4 +148,11 @@ test('splitIntoChunks, parseDeepLink, and exportInventoryCsv behave deterministi
   const csv = exportInventoryCsv(products, instances, locations, labels);
   assert.match(csv, /000-004;Unifi U7 Pro;Ubiquiti;U7-Pro;2;Großer Saal/);
   assert.match(csv, /000-047;Unifi U7 Pro;.*Defekt;Netzteil defekt/);
+});
+
+test('getLocationIconOption resolves known icons and falls back to default', () => {
+  assert.equal(LOCATION_ICON_OPTIONS.length >= 12, true);
+  assert.equal(getLocationIconOption('warehouse').label, 'Keller / Lager');
+  assert.equal(getLocationIconOption('non-existent').id, DEFAULT_LOCATION_ICON);
+  assert.equal(getLocationIconOption(undefined).id, DEFAULT_LOCATION_ICON);
 });

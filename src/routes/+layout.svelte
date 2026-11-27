@@ -194,16 +194,16 @@
   .inventory-ui :global(.breadcrumbs a:hover) {
     text-decoration: underline;
   }
-  .inventory-ui :global(form select),
-  .inventory-ui :global(form label) {
+  :global(:where(.inventory-ui form select)),
+  :global(:where(.inventory-ui form label)) {
     min-width: 0;
   }
-  .inventory-ui :global(form select) {
+  :global(:where(.inventory-ui form select)) {
     width: 100%;
   }
-  .inventory-ui :global(select),
-  .inventory-ui :global(button),
-  .inventory-ui :global(a.btn) {
+  :global(:where(.inventory-ui select)),
+  :global(:where(.inventory-ui button)),
+  :global(:where(.inventory-ui a.btn)) {
     box-sizing: border-box;
     max-width: 100%;
     min-height: var(--control-height);
@@ -221,11 +221,11 @@
     gap: var(--space-xs);
     cursor: pointer;
   }
-  .inventory-ui :global(button:hover:enabled),
-  .inventory-ui :global(a.btn:hover) {
+  :global(:where(.inventory-ui button:hover:enabled)),
+  :global(:where(.inventory-ui a.btn:hover)) {
     background: var(--inventory-tint);
   }
-  .inventory-ui :global(button:disabled) {
+  :global(:where(.inventory-ui button:disabled)) {
     cursor: default;
     opacity: 0.5;
   }
@@ -247,10 +247,10 @@
   .inventory-ui :global(button.danger:hover:enabled) {
     background: #991b1b;
   }
-  .inventory-ui :global(input[type='text']),
-  .inventory-ui :global(input[type='url']),
-  .inventory-ui :global(input[type='number']),
-  .inventory-ui :global(textarea) {
+  :global(:where(.inventory-ui input[type='text'])),
+  :global(:where(.inventory-ui input[type='url'])),
+  :global(:where(.inventory-ui input[type='number'])),
+  :global(:where(.inventory-ui textarea)) {
     box-sizing: border-box;
     width: 100%;
     padding: 0.45rem 0.6rem;

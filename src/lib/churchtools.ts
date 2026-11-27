@@ -165,7 +165,8 @@ export function parseLocation(record: StoredValue): InventoryLocation | undefine
       assetId: asString(raw.assetId),
       name,
       description: asString(raw.description),
-      parentId: typeof raw.parentId === 'string' && raw.parentId ? raw.parentId : null
+      parentId: typeof raw.parentId === 'string' && raw.parentId ? raw.parentId : null,
+      icon: typeof raw.icon === 'string' && raw.icon ? raw.icon : undefined
     };
   });
 }

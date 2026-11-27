@@ -1,7 +1,7 @@
 <script lang="ts">
   import ChevronDown from '@lucide/svelte/icons/chevron-down';
   import ChevronRight from '@lucide/svelte/icons/chevron-right';
-  import MapPin from '@lucide/svelte/icons/map-pin';
+  import LocationIcon from './LocationIcon.svelte';
   import LocationTreeNode from './LocationTreeNode.svelte';
   import type { LocationTreeNode as TreeNode } from '../inventory';
 
@@ -50,7 +50,7 @@
       class="node-btn"
       aria-current={selected ? 'true' : undefined}
       onclick={() => onSelect(node.location.id)}>
-      <MapPin size={14} aria-hidden="true" />
+      <span class="node-icon"><LocationIcon icon={node.location.icon} size={14} /></span>
       <span class="node-name">{node.location.name}</span>
       <span class="node-count" title="Gesamtstückzahl an diesem Standort inklusive Unterstandorte">
         {node.totalQuantity}
@@ -89,18 +89,26 @@
   }
   .chevron {
     flex: none;
-    width: 1.5rem;
-    min-height: 1.75rem;
+    width: 1.65rem;
+    height: 1.65rem;
+    min-height: 1.65rem;
     padding: 0;
     border: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     background: transparent;
+    border-radius: var(--control-radius);
+  }
+  .chevron :global(svg),
+  .node-icon {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
   }
   .chevron-spacer {
     flex: none;
-    width: 1.5rem;
+    width: 1.65rem;
   }
   .node-btn {
     flex: 1;
@@ -115,7 +123,8 @@
     text-align: start;
     justify-content: flex-start;
   }
-  .node-btn:hover {
+  .node-btn:hover,
+  .chevron:hover {
     background: var(--inventory-tint);
   }
   .node-name {

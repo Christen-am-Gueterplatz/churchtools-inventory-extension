@@ -27,7 +27,7 @@ test('ChurchToolsError formats localized messages by status code', () => {
 test('KV record parsers validate and normalize stored JSON payloads', () => {
   const loc = parseLocation({
     id: 1,
-    value: JSON.stringify({ id: 'loc-1', assetId: '000-036', name: ' Großer Saal ', description: '', parentId: '' })
+    value: JSON.stringify({ id: 'loc-1', assetId: '000-036', name: ' Großer Saal ', description: '', parentId: '', icon: 'users' })
   });
   assert.deepEqual(loc, {
     recordId: 1,
@@ -35,7 +35,8 @@ test('KV record parsers validate and normalize stored JSON payloads', () => {
     assetId: '000-036',
     name: 'Großer Saal',
     description: '',
-    parentId: null
+    parentId: null,
+    icon: 'users'
   });
 
   const lbl = parseLabel({

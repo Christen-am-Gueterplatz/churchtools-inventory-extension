@@ -5,8 +5,11 @@
   import Plus from '@lucide/svelte/icons/plus';
   import Save from '@lucide/svelte/icons/save';
   import Trash2 from '@lucide/svelte/icons/trash-2';
+  import LocationIcon from '../../lib/components/LocationIcon.svelte';
+  import LocationIconPicker from '../../lib/components/LocationIconPicker.svelte';
   import { collectLocationSubtreeIds, formatLocationPath } from '../../lib/inventory';
   import type { InventoryLocation } from '../../lib/inventory';
+  import { DEFAULT_LOCATION_ICON } from '../../lib/location-icons';
   import { inventoryStore } from '../../lib/store.svelte';
 
   let editing = $state<InventoryLocation | null>(null);
@@ -14,6 +17,7 @@
   let assetId = $state('');
   let parentId = $state('');
   let description = $state('');
+  let icon = $state(DEFAULT_LOCATION_ICON);
   let localError = $state('');
 
   $effect(() => {
@@ -40,6 +44,7 @@
     assetId = loc.assetId;
     parentId = loc.parentId ?? '';
     description = loc.description;
+    icon = loc.icon || DEFAULT_LOCATION_ICON;
   }
 
   function resetForm() {
@@ -49,6 +54,7 @@
     assetId = inventoryStore.suggestedAssetId;
     parentId = '';
     description = '';
+    icon = DEFAULT_LOCATION_ICON;
   }
 
   async function submitForm(event: Event) {
@@ -64,7 +70,8 @@
       name: name.trim(),
       assetId: assetId.trim(),
       parentId: parentId || null,
-      description: description.trim()
+      description: description.trim(),
+      icon: icon || DEFAULT_LOCATION_ICON
     });
     if (ok) resetForm();
   }
@@ -118,6 +125,12 @@
       <label>Asset-ID <input type="text" bind:value={assetId} placeholder="z. B. 000-048" /></label>
       <label>Beschreibung <input type="text" bind:value={description} placeholder="optional" /></label>
     </div>
+
+    <div class="picker-group">
+      <span class="picker-label">Icon</span>
+      <LocationIconPicker bind:value={icon} />
+    </div>
+
     <div class="form-actions">
       {#if editing}
         <button type="button" onclick={resetForm}>Abbrechen</button>
@@ -138,6 +151,7 @@
       {#each sortedLocations as loc (loc.id)}
         <li>
           <div class="item-main">
+            <span class="loc-icon-badge"><LocationIcon icon={loc.icon} size={16} /></span>
             <strong>{formatLocationPath(loc.id, inventoryStore.locations)}</strong>
             {#if loc.assetId}<code>{loc.assetId}</code>{/if}
             {#if loc.description}<small>{loc.description}</small>{/if}
@@ -172,6 +186,13 @@
     gap: 0.25rem;
     font-weight: 500;
   }
+  .picker-group {
+    display: grid;
+    gap: 0.4rem;
+  }
+  .picker-label {
+    font-weight: 500;
+  }
   .form-actions {
     display: flex;
     justify-content: flex-end;
@@ -200,6 +221,15 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-sm);
+  }
+  .loc-icon-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.9rem;
+    height: 1.9rem;
+    border-radius: var(--control-radius);
+    background: var(--inventory-tint);
   }
   .item-main code {
     font-size: 0.85em;

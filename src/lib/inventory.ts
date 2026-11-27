@@ -7,6 +7,7 @@ export interface InventoryLocation {
   name: string;
   description: string;
   parentId: string | null;
+  icon?: string;
 }
 
 export interface InventoryLabel {
