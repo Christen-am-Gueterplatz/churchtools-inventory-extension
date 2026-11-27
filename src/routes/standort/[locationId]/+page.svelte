@@ -5,6 +5,8 @@
   import Boxes from '@lucide/svelte/icons/boxes';
   import Download from '@lucide/svelte/icons/download';
   import Pencil from '@lucide/svelte/icons/pencil';
+  import InventoryFilters from '../../../lib/components/InventoryFilters.svelte';
+  import type { InstanceStatus } from '../../../lib/inventory';
   import LocationContents from '../../../lib/components/LocationContents.svelte';
   import LocationIcon from '../../../lib/components/LocationIcon.svelte';
   import { downloadAssetLabel } from '../../../lib/asset-labels';
@@ -24,6 +26,11 @@
         inventoryStore.assets
       ).find(node => node.location.id === location?.id)
     : undefined);
+  let query = $state('');
+  let selectedLabelId = $state<string | null>(null);
+  let selectedStatus = $state<InstanceStatus | 'all'>('all');
+  let viewMode = $state<'cards' | 'table'>('cards');
+  let filters = $derived({ query, selectedLabelId, selectedStatus, viewMode });
   let exporting = $state(false);
   let exportError = $state(false);
 
@@ -88,6 +95,17 @@
     </div>
   </section>
   {#if tree}
+    <InventoryFilters
+      bind:query
+      bind:selectedLabelId
+      bind:selectedStatus
+      bind:viewMode
+      labels={inventoryStore.labels}
+      canCreateProduct={inventoryStore.canEditCore}
+      canManageLabels={inventoryStore.canManageLabels}
+      onExportCsv={() => inventoryStore.exportCsv()}
+      onExportJson={() => inventoryStore.exportJson()} />
+
     <section class="panel" aria-labelledby="contents-title">
       <header class="panel-titlebar">
         <h2 class="section-heading" id="contents-title"><Boxes size={17} aria-hidden="true" /> Inhalt</h2>
@@ -95,7 +113,7 @@
       </header>
       <div class="panel-body">
         {#key tree.location.id}
-          <LocationContents node={tree} />
+          <LocationContents node={tree} {filters} />
         {/key}
       </div>
     </section>

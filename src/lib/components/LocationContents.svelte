@@ -5,23 +5,37 @@
   import LocationContents from './LocationContents.svelte';
   import LocationIcon from './LocationIcon.svelte';
   import { filterInventoryAssets } from '../inventory';
-  import type { LocationTreeNode } from '../inventory';
+  import type { InstanceStatus, LocationTreeNode } from '../inventory';
   import { inventoryStore } from '../store.svelte';
 
-  let { node }: { node: LocationTreeNode } = $props();
+  let { node, filters }: {
+    node: LocationTreeNode;
+    filters: {
+      query: string;
+      selectedLabelId: string | null;
+      selectedStatus: InstanceStatus | 'all';
+      viewMode: 'cards' | 'table';
+    };
+  } = $props();
   let articles = $derived(filterInventoryAssets(
     inventoryStore.assets,
     inventoryStore.locations,
     inventoryStore.labels,
-    { locationId: node.location.id, includeSubLocations: false }
+    {
+      locationId: node.location.id,
+      includeSubLocations: false,
+      query: filters.query,
+      labelId: filters.selectedLabelId,
+      status: filters.selectedStatus
+    }
   ));
 </script>
 
 {#if articles.length}
   <AssetGrid summaries={articles} locations={inventoryStore.locations} labels={inventoryStore.labels}
-    photoUrls={inventoryStore.photoUrls} viewMode="cards" />
+    photoUrls={inventoryStore.photoUrls} viewMode={filters.viewMode} />
 {:else if !node.children.length}
-  <p>Diesem Standort sind noch keine Artikel zugeordnet.</p>
+  <p>{node.directAssets ? 'Keine Artikel für die gewählten Filter gefunden.' : 'Diesem Standort sind noch keine Artikel zugeordnet.'}</p>
 {/if}
 
 {#each node.children as child (child.location.id)}
@@ -37,7 +51,7 @@
       <a class="btn location-link" href={resolve('/standort/[locationId]', { locationId: child.location.id })}>
         Standort öffnen <ArrowUpRight size={14} aria-hidden="true" />
       </a>
-      <LocationContents node={child} />
+      <LocationContents node={child} {filters} />
     </div>
   </details>
 {/each}
