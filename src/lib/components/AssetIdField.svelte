@@ -9,7 +9,7 @@
     currentAssetId?: string;
     currentLocationId?: string;
   } = $props();
-  const hintId = $props.id() + '-hint';
+  const hintId = $props.id();
   let input = $state<HTMLInputElement>();
   let error = $derived(inventoryStore.getAssetIdError(value, {
     assetId: currentAssetId,

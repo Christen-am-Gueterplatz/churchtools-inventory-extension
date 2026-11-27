@@ -46,6 +46,13 @@
     exportMenu.open = false;
   }
 
+  function handleExportKey(event: KeyboardEvent) {
+    if (event.key === 'Escape' && exportMenu.open) {
+      event.preventDefault();
+      closeExports(true);
+    }
+  }
+
   function runExport(action: () => void) {
     closeExports(true);
     action();
@@ -95,21 +102,15 @@
     <details class="export-group" bind:this={exportMenu}
       onfocusout={(event) => {
         if (!exportMenu.contains(event.relatedTarget as Node | null)) closeExports();
-      }}
-      onkeydown={(event) => {
-        if (event.key === 'Escape' && exportMenu.open) {
-          event.preventDefault();
-          closeExports(true);
-        }
       }}>
-      <summary bind:this={exportTrigger}>
+      <summary bind:this={exportTrigger} onkeydown={handleExportKey}>
         <Download size={16} aria-hidden="true" /> Exportieren <ChevronDown size={14} aria-hidden="true" />
       </summary>
       <div class="export-options">
-        <button type="button" onclick={() => runExport(onExportCsv)}>
+        <button type="button" onkeydown={handleExportKey} onclick={() => runExport(onExportCsv)}>
           <FileSpreadsheet size={16} aria-hidden="true" /> CSV-Tabelle
         </button>
-        <button type="button" onclick={() => runExport(onExportJson)}>
+        <button type="button" onkeydown={handleExportKey} onclick={() => runExport(onExportJson)}>
           <FileJson size={16} aria-hidden="true" /> JSON-Backup
         </button>
       </div>
