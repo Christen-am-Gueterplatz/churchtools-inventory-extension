@@ -1,4 +1,6 @@
 <script lang="ts">
+  import Pagination from '../../lib/components/Pagination.svelte';
+  import { loadVisiblePhoto } from '../../lib/visible-photo';
   import QuantityInput from '../../lib/components/QuantityInput.svelte';
   import FilterPicker from '../../lib/components/FilterPicker.svelte';
   import LocationIcon from '../../lib/components/LocationIcon.svelte';
@@ -38,6 +40,7 @@
     filterInventoryAssets,
     formatLocationPath,
     normalizeInventorySearch,
+    INVENTORY_PAGE_SIZE,
     STATUS_LABELS
   } from '../../lib/inventory';
   import type { InstanceStatus } from '../../lib/inventory';
@@ -126,6 +129,21 @@
       normalizeInventorySearch(`${entry.path} ${entry.asset.id}`).includes(search)
     );
   });
+  let assetPage = $state(1);
+  let locationPage = $state(1);
+  let assetsOnPage = $derived(visibleEntries.slice((assetPage - 1) * INVENTORY_PAGE_SIZE, assetPage * INVENTORY_PAGE_SIZE));
+  let locationsOnPage = $derived(visibleLocations.slice((locationPage - 1) * INVENTORY_PAGE_SIZE, locationPage * INVENTORY_PAGE_SIZE));
+
+  $effect(() => {
+    void query;
+    void locationId;
+    void labelId;
+    void status;
+    void entryType;
+    assetPage = 1;
+    locationPage = 1;
+  });
+
   let allVisibleLocationsSelected = $derived(visibleLocations.every(({ copies }) => copies > 0));
   let visibleCount = $derived(visibleEntries.length + visibleLocations.length);
   const isValidQuantity = (copies: number) => Number.isSafeInteger(copies) && copies >= 0 && copies <= 9999;
@@ -296,6 +314,9 @@
             </button>
           {/if}
         </div>
+        {#if visibleEntries.length > INVENTORY_PAGE_SIZE || visibleLocations.length > INVENTORY_PAGE_SIZE}
+          <p class="selection-hint">Die Auswahlaktionen gelten für alle Filtertreffer auf allen Seiten.</p>
+        {/if}
         {#if hiddenSelectedCount || hiddenInvalidCount}
           <div class="hidden-selection">
             <div aria-live="polite">
@@ -316,13 +337,14 @@
         {#if visibleEntries.length}
           <section aria-labelledby="device-labels-heading">
             <h4 class="section-heading" id="device-labels-heading"><Package size={16} aria-hidden="true" /> Geräte ({visibleEntries.length})</h4>
+            <Pagination total={visibleEntries.length} bind:page={assetPage} label="Geräte blättern" />
             <div class="label-grid">
-              {#each visibleEntries as { asset, copies } (asset.id)}
-                {@const thumb = asset.primaryPhotoId ? inventoryStore.photoUrls.get(asset.primaryPhotoId) : undefined}
+              {#each assetsOnPage as { asset, copies } (asset.id)}
+                {@const thumb = inventoryStore.getThumbnail(asset.primaryPhotoId)}
                 {@const stock = matchingQuantities.get(asset.id) ?? 0}
                 <article class="label-card">
                   <div class="label-card-main">
-                    <span class="label-thumb">
+                    <span class="label-thumb" use:loadVisiblePhoto={asset.primaryPhotoId}>
                       {#if thumb}<img src={thumb} alt="" loading="lazy" />{:else}<Package size={21} aria-hidden="true" />{/if}
                     </span>
                     <div>
@@ -342,14 +364,15 @@
               <h4 class="section-heading" id="location-labels-heading"><MapPin size={16} aria-hidden="true" /> Standorte ({visibleLocations.length})</h4>
               <button type="button" onclick={toggleVisibleLocations}>
                 {#if allVisibleLocationsSelected}
-                  <MapPinOff size={16} aria-hidden="true" /> Sichtbare Standorte abwählen
+                  <MapPinOff size={16} aria-hidden="true" /> Standorttreffer abwählen
                 {:else}
-                  <MapPin size={16} aria-hidden="true" /> Sichtbare Standorte auswählen
+                  <MapPin size={16} aria-hidden="true" /> Standorttreffer auswählen
                 {/if}
               </button>
             </div>
+            <Pagination total={visibleLocations.length} bind:page={locationPage} label="Standorte blättern" />
             <div class="label-grid">
-              {#each visibleLocations as { asset, locationId, icon, path, copies } (locationId)}
+              {#each locationsOnPage as { asset, locationId, icon, path, copies } (locationId)}
                 <article class="label-card">
                   <div class="label-card-main">
                     <span class="label-thumb"><LocationIcon {icon} size={21} /></span>

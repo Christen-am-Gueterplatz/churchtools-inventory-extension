@@ -30,6 +30,7 @@
 
   let photos = $derived(inventoryStore.getAssetPhotos(asset.id));
   let primaryPhoto = $derived(photos.find(p => p.id === asset.primaryPhotoId) ?? photos[0] ?? null);
+  $effect(() => { void inventoryStore.loadPhoto(primaryPhoto?.id); });
   let assetLabels = $derived(
     asset.labelIds
       .map(id => inventoryStore.labels.find(l => l.id === id))
@@ -110,6 +111,8 @@
           <div class="photo-frame">
             {#if src}
               <img {src} alt={primaryPhoto.name || asset.name} />
+            {:else if inventoryStore.isPhotoUnavailable(primaryPhoto.id)}
+              <span class="muted">Bild nicht verfügbar.</span>
             {:else}
               <span class="muted">Bild wird geladen …</span>
             {/if}

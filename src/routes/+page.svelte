@@ -36,7 +36,6 @@
       summaries={inventoryStore.summaries}
       locations={inventoryStore.locations}
       labels={inventoryStore.labels}
-      photoUrls={inventoryStore.photoUrls}
       viewMode={inventoryStore.viewMode}
       {sortOrder} />
   </div>

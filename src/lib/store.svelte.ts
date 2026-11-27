@@ -7,6 +7,7 @@ import {
   deleteLocation,
   loadChunkedMediaCategory,
   loadInventory,
+  loadPhotoPreviews,
   loadOccupiedAssetIds,
   saveAsset,
   saveFileMeta,
@@ -50,7 +51,7 @@ export interface AssetSaveInput {
   notes: string;
   labelIds: string[];
   links: ProductLink[];
-  newPhoto?: { name: string; mimeType: string; size: number; dataUrl: string };
+  newPhoto?: { name: string; mimeType: string; size: number; dataUrl: string; thumbnailDataUrl?: string };
   removePhoto?: boolean;
   placements: AssetPlacement[];
 }
@@ -79,6 +80,12 @@ class InventoryStore {
   files = $state<InventoryFileMeta[]>([]);
 
   readonly photoUrls = new SvelteMap<string, string>();
+  private thumbnailUrls = new SvelteMap<string, string>();
+  private previewRequest?: Promise<void>;
+  private photoLoadFailed = $state(false);
+  private filesById = $derived(new Map(this.files.map(file => [file.id, file])));
+  private photoRequest?: Promise<void>;
+  private photosLoaded = $state(false);
 
   query = $state('');
   selectedLocationId = $state<string | null>(null);
@@ -160,9 +167,6 @@ class InventoryStore {
         if (f.kind === 'photo' && f.inlineDataUrl) this.photoUrls.set(f.id, f.inlineDataUrl);
       }
       this.loaded = true;
-      void loadChunkedMediaCategory(data.moduleId, data.categories['photo-chunks'], data.permissions).then(map => {
-        for (const [id, dataUrl] of map.entries()) this.photoUrls.set(id, dataUrl);
-      });
     } catch (reason) {
       this.error = reason instanceof Error ? reason.message : 'Inventar konnte nicht geladen werden.';
     } finally {
@@ -204,6 +208,54 @@ class InventoryStore {
 
   getAsset(assetId: string): Asset | undefined {
     return this.assets.find(a => a.id === assetId);
+  }
+
+  getThumbnail(id: string | null | undefined): string | undefined {
+    if (!id) return undefined;
+    return this.thumbnailUrls.get(id) ?? this.photoUrls.get(id);
+  }
+
+  private async loadPreviews(category: number): Promise<void> {
+    this.previewRequest ??= loadPhotoPreviews(this.moduleId, category, this.permissions)
+      .then(previews => {
+        for (const [fileId, url] of previews) {
+          if (this.filesById.has(fileId)) this.thumbnailUrls.set(fileId, url);
+        }
+      })
+      .catch(() => { this.previewRequest = undefined; });
+    await this.previewRequest;
+  }
+
+  async loadPhoto(id: string | null | undefined, thumbnail = false): Promise<void> {
+    if (!id || (thumbnail ? this.getThumbnail(id) : this.photoUrls.get(id))) return;
+    const file = this.filesById.get(id);
+    if (!file) return;
+    const category = this.categories['photo-chunks'];
+    if (!getCategoryPermissions(this.permissions, category).canView) return;
+    const previewCategory = this.categories['photo-previews'];
+    if (thumbnail && file.thumbnailRecordId && previewCategory && getCategoryPermissions(this.permissions, previewCategory).canView) {
+      await this.loadPreviews(previewCategory);
+      if (this.getThumbnail(id)) return;
+    }
+    if (!this.filesById.has(id) || this.photosLoaded || this.photoUrls.has(id)) return;
+    if (!this.photoRequest) {
+      this.photoRequest = loadChunkedMediaCategory(this.moduleId, category, this.permissions)
+        .then(photos => {
+          for (const [fileId, url] of photos) {
+            if (this.filesById.has(fileId)) this.photoUrls.set(fileId, url);
+          }
+          this.photosLoaded = true;
+          this.photoLoadFailed = false;
+        })
+        .catch(() => { this.photoLoadFailed = true; })
+        .finally(() => { this.photoRequest = undefined; });
+    }
+    await this.photoRequest;
+  }
+
+  isPhotoUnavailable(id: string): boolean {
+    return this.photosLoaded || this.photoLoadFailed || !this.filesById.has(id)
+      || !getCategoryPermissions(this.permissions, this.categories['photo-chunks']).canView;
   }
 
   getAssetPhotos(assetId: string): InventoryFileMeta[] {
@@ -258,7 +310,7 @@ class InventoryStore {
         id: createId(),
         assetId: targetId,
         ...input.newPhoto
-      }) : undefined;
+      }, this.permissions) : undefined;
       if (uploaded) {
         fileIds.push(uploaded.id);
         primaryPhotoId = uploaded.id;
@@ -307,6 +359,7 @@ class InventoryStore {
         } catch {
           cleanupFailed = true;
         }
+        this.thumbnailUrls.delete(photo.id);
         this.photoUrls.delete(photo.id);
       }
       this.files = this.files.filter(file => !obsoleteIds.has(file.id));
@@ -339,6 +392,7 @@ class InventoryStore {
         } catch {
           cleanupFailed = true;
         }
+        this.thumbnailUrls.delete(file.id);
         this.photoUrls.delete(file.id);
       }
       this.files = this.files.filter(file => file.assetId !== asset.id && !linkedIds.has(file.id));

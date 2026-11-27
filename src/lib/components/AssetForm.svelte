@@ -112,6 +112,9 @@
   let primaryPhoto = $derived(
     existingPhotos.find(p => p.id === asset?.primaryPhotoId) ?? existingPhotos[0] ?? null
   );
+  $effect(() => {
+    if (!newPhoto && !removePhoto) void inventoryStore.loadPhoto(primaryPhoto?.id);
+  });
   let existingPhotoUrl = $derived(
     primaryPhoto ? (inventoryStore.photoUrls.get(primaryPhoto.id) ?? null) : null
   );
@@ -215,7 +218,7 @@
     if (!file) return;
     try {
       const compressed = await compressImageToDataUrl(file);
-      newPhoto = { name: file.name, mimeType: compressed.mimeType, size: compressed.size, dataUrl: compressed.dataUrl };
+      newPhoto = { name: file.name, ...compressed };
       removePhoto = false;
     } catch (reason) {
       localError = reason instanceof Error ? reason.message : 'Das Bild konnte nicht geladen werden.';

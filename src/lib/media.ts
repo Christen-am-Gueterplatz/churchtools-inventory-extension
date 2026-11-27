@@ -24,7 +24,7 @@ export async function compressImageToDataUrl(
   file: File,
   maxEdge = 640,
   quality = 0.78
-): Promise<{ dataUrl: string; mimeType: string; size: number }> {
+): Promise<{ dataUrl: string; mimeType: string; size: number; thumbnailDataUrl?: string }> {
   const rawUrl = await readFileAsDataUrl(file);
   if (file.type === 'image/svg+xml') {
     return { dataUrl: rawUrl, mimeType: file.type, size: file.size };
@@ -53,7 +53,20 @@ export async function compressImageToDataUrl(
   const chosen = candidate.length < rawUrl.length ? candidate : rawUrl;
   const chosenMime = chosen === rawUrl ? (file.type || mimeType) : mimeType;
   const approxBytes = Math.round((chosen.split(',')[1]?.length ?? 0) * 0.75);
-  return { dataUrl: chosen, mimeType: chosenMime, size: approxBytes };
+  let thumbnailDataUrl: string | undefined;
+  // Keep the preview small enough to include in the existing file metadata record.
+  for (const edge of [128, 96, 64, 32]) {
+    const scale = Math.min(1, edge / Math.max(width, height));
+    canvas.width = Math.max(1, Math.round(width * scale));
+    canvas.height = Math.max(1, Math.round(height * scale));
+    ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const thumbnail = canvas.toDataURL(mimeType, 0.6);
+    if (thumbnail.length <= 3000) {
+      thumbnailDataUrl = thumbnail;
+      break;
+    }
+  }
+  return { dataUrl: chosen, mimeType: chosenMime, size: approxBytes, thumbnailDataUrl };
 }
 
 /** Triggers a browser download for a text or data URL payload. */

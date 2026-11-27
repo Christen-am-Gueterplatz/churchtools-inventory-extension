@@ -18,7 +18,8 @@ export const CATEGORY_SPECS = [
   { shorty: 'labels', name: 'Labels', description: 'Farbige Kategorien und Labels für Assets.' },
   { shorty: 'products', name: 'Assets', description: 'Inventar-Assets inklusive Beschreibung, Links und Standortverteilung.' },
   { shorty: 'files', name: 'Dateimetadaten', description: 'Metadaten für Asset-Fotos.' },
-  { shorty: 'photo-chunks', name: 'Foto-Daten', description: 'Komprimierte Bilddaten für Asset-Fotos.' }
+  { shorty: 'photo-chunks', name: 'Foto-Daten', description: 'Komprimierte Bilddaten für Asset-Fotos.' },
+  { shorty: 'photo-previews', name: 'Foto-Vorschaubilder', description: 'Kleine Vorschaubilder für Asset-Fotos.' }
 ] as const;
 
 export type CategoryShorty = (typeof CATEGORY_SPECS)[number]['shorty'];
@@ -268,6 +269,8 @@ export function parseFileMeta(record: StoredValue): InventoryFileMeta | undefine
         ? raw.chunkRecordIds.filter((v): v is number => typeof v === 'number' && Number.isInteger(v))
         : [],
       inlineDataUrl: typeof raw.inlineDataUrl === 'string' ? raw.inlineDataUrl : undefined,
+      thumbnailRecordId: typeof raw.thumbnailRecordId === 'number' && Number.isSafeInteger(raw.thumbnailRecordId)
+        ? raw.thumbnailRecordId : undefined,
       createdAt: asString(raw.createdAt)
     };
   });
@@ -286,10 +289,11 @@ export function parseChunk(record: StoredValue): { recordId: number; fileId: str
 async function ensureCategories(
   moduleId: number,
   permissions: CustomModulePermissions
-): Promise<Partial<Record<CategoryShorty, number>>> {
+): Promise<{ categories: Partial<Record<CategoryShorty, number>>; createdAny: boolean }> {
   const basePath = `/custommodules/${moduleId}/customdatacategories`;
   const existing = await list<CategoryRecord>(basePath);
   const byShorty: Partial<Record<CategoryShorty, number>> = {};
+  let createdAny = false;
   for (const cat of existing) {
     if (CATEGORY_SPECS.some(spec => spec.shorty === cat.shorty)) {
       byShorty[cat.shorty as CategoryShorty] = cat.id;
@@ -303,12 +307,17 @@ async function ensureCategories(
           shorty: spec.shorty,
           name: spec.name,
           description: spec.description
+        }).catch((error: unknown) => {
+          if (spec.shorty === 'photo-previews') return undefined;
+          throw error;
         });
+        if (!created) continue;
         byShorty[spec.shorty] = created.id;
+        createdAny = true;
       }
     }
   }
-  return byShorty;
+  return { categories: byShorty, createdAny };
 }
 
 async function loadCategoryRecords<T>(
@@ -344,9 +353,9 @@ export async function loadInventory(): Promise<LoadedInventory> {
     getInventoryModuleId(),
     getInventoryPermissions()
   ]);
-  const categories = await ensureCategories(moduleId, initialPermissions);
+  const { categories, createdAny } = await ensureCategories(moduleId, initialPermissions);
   // Refresh permissions after creating missing categories so newly created IDs are reflected.
-  const permissions = await getInventoryPermissions();
+  const permissions = createdAny ? await getInventoryPermissions() : initialPermissions;
 
   const [locations, labels, assets, files] = await Promise.all([
     loadCategoryRecords(moduleId, categories.locations, permissions, parseLocation),
@@ -356,6 +365,22 @@ export async function loadInventory(): Promise<LoadedInventory> {
   ]);
 
   return { moduleId, categories, permissions, locations, labels, assets, files };
+}
+
+/** Loads the compact previews separately from the full image data. */
+export async function loadPhotoPreviews(
+  moduleId: number,
+  categoryId: number,
+  permissions: CustomModulePermissions
+): Promise<Map<string, string>> {
+  const previews = await loadCategoryRecords(moduleId, categoryId, permissions, value =>
+    parseJsonRecord(value, raw =>
+      typeof raw.fileId === 'string' && typeof raw.dataUrl === 'string'
+        && /^data:image\/(webp|jpeg|png);base64,/u.test(raw.dataUrl)
+        ? { fileId: raw.fileId, dataUrl: raw.dataUrl } : undefined
+    )
+  );
+  return new Map(previews.map(({ fileId, dataUrl }) => [fileId, dataUrl]));
 }
 
 /** Loads all chunked payloads from `photo-chunks` keyed by fileId. */
@@ -455,7 +480,9 @@ export async function uploadAssetPhoto(
     mimeType: string;
     size: number;
     dataUrl: string;
-  }
+    thumbnailDataUrl?: string;
+  },
+  permissions: CustomModulePermissions
 ): Promise<InventoryFileMeta> {
   const filesCatId = categories.files;
   const chunkCatId = categories['photo-chunks'];
@@ -466,6 +493,8 @@ export async function uploadAssetPhoto(
   const chunkBasePath = `/custommodules/${moduleId}/customdatacategories/${chunkCatId}/customdatavalues`;
   const parts = splitIntoChunks(input.dataUrl, CHUNK_CHAR_LIMIT);
   const chunkRecordIds: number[] = [];
+  const previewCategory = categories['photo-previews'];
+  let thumbnailRecordId: number | undefined;
 
   try {
     for (const [index, part] of parts.entries()) {
@@ -477,6 +506,15 @@ export async function uploadAssetPhoto(
       chunkRecordIds.push(created.id);
     }
 
+    if (previewCategory && input.thumbnailDataUrl && getCategoryPermissions(permissions, previewCategory).canCreate) {
+      const preview = await saveJsonRecord(moduleId, previewCategory, {
+        recordId: undefined,
+        fileId: input.id,
+        dataUrl: input.thumbnailDataUrl
+      }).catch(() => undefined);
+      thumbnailRecordId = preview;
+    }
+
     const meta: InventoryFileMeta = {
       id: input.id,
       assetId: input.assetId,
@@ -485,11 +523,15 @@ export async function uploadAssetPhoto(
       mimeType: input.mimeType,
       size: input.size,
       chunkRecordIds,
+      thumbnailRecordId,
       createdAt: new Date().toISOString()
     };
     const recordId = await saveJsonRecord(moduleId, filesCatId, { ...meta, schemaVersion: 2 });
     return { ...meta, recordId };
   } catch (error) {
+    if (previewCategory && thumbnailRecordId) {
+      await deleteRecord(moduleId, previewCategory, thumbnailRecordId).catch(() => undefined);
+    }
     for (const chunkId of chunkRecordIds) {
       await deleteRecord(moduleId, chunkCatId, chunkId).catch(() => undefined);
     }
@@ -508,6 +550,9 @@ export async function deleteAssetPhoto(
     for (const chunkId of file.chunkRecordIds) {
       await deleteRecord(moduleId, chunkCatId, chunkId).catch(() => undefined);
     }
+  }
+  if (categories['photo-previews'] && file.thumbnailRecordId) {
+    await deleteRecord(moduleId, categories['photo-previews'], file.thumbnailRecordId).catch(() => undefined);
   }
   if (categories.files && file.recordId) {
     await deleteRecord(moduleId, categories.files, file.recordId);

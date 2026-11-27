@@ -1,4 +1,7 @@
 <script lang="ts">
+  import Pagination from './Pagination.svelte';
+  import { inventoryStore } from '../store.svelte';
+  import { loadVisiblePhoto } from '../visible-photo';
   import LocationIcon from './LocationIcon.svelte';
   import LocationPath from './LocationPath.svelte';
   import { resolve } from '$app/paths';
@@ -6,28 +9,34 @@
   import ExternalLink from '@lucide/svelte/icons/external-link';
   import MapPin from '@lucide/svelte/icons/map-pin';
   import TriangleAlert from '@lucide/svelte/icons/triangle-alert';
-  import { labelContrastColor, sortAssetSummaries } from '../inventory';
+  import { INVENTORY_PAGE_SIZE, labelContrastColor, sortAssetSummaries } from '../inventory';
   import type { AssetSortOrder, AssetSummary, InventoryLabel, InventoryLocation } from '../inventory';
 
   let {
     summaries,
     locations,
     labels,
-    photoUrls,
     viewMode,
     sortOrder = 'name-asc'
   }: {
     summaries: AssetSummary[];
     locations: InventoryLocation[];
     labels: InventoryLabel[];
-    photoUrls: Map<string, string>;
     viewMode: 'cards' | 'table';
     sortOrder?: AssetSortOrder;
   } = $props();
 
   let sortedSummaries = $derived(sortAssetSummaries(summaries, sortOrder));
+  let page = $state(1);
+  let summariesOnPage = $derived(sortedSummaries.slice((page - 1) * INVENTORY_PAGE_SIZE, page * INVENTORY_PAGE_SIZE));
+  $effect(() => {
+    void sortedSummaries;
+    page = 1;
+  });
   let labelMap = $derived(new Map(labels.map(l => [l.id, l])));
 </script>
+
+<Pagination total={sortedSummaries.length} bind:page label="Inventar blättern" />
 
 {#if !summaries.length}
   <div class="empty-state">
@@ -36,11 +45,11 @@
   </div>
 {:else if viewMode === 'cards'}
   <div class="card-grid">
-    {#each sortedSummaries as summary (summary.asset.id)}
-      {@const thumb = summary.asset.primaryPhotoId ? photoUrls.get(summary.asset.primaryPhotoId) : undefined}
+    {#each summariesOnPage as summary (summary.asset.id)}
+      {@const thumb = inventoryStore.getThumbnail(summary.asset.primaryPhotoId)}
       <article class="asset-card">
         <div class="card-surface">
-          <div class="thumb-wrap">
+          <div class="thumb-wrap" use:loadVisiblePhoto={summary.asset.primaryPhotoId}>
             {#if thumb}
               <img src={thumb} alt={summary.asset.name} loading="lazy" />
             {:else}
@@ -133,7 +142,7 @@
         </tr>
       </thead>
       <tbody>
-        {#each sortedSummaries as summary (summary.asset.id)}
+        {#each summariesOnPage as summary (summary.asset.id)}
           <tr>
             <td>
               <a href={resolve('/asset/[assetId]', { assetId: summary.asset.id })} class="row-link">

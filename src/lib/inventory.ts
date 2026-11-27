@@ -63,6 +63,7 @@ export interface InventoryFileMeta {
   size: number;
   chunkRecordIds: number[];
   inlineDataUrl?: string;
+  thumbnailRecordId?: number;
   createdAt: string;
 }
 
@@ -94,6 +95,7 @@ export const STATUS_LABELS: Record<InstanceStatus, string> = {
 };
 
 export const CHUNK_CHAR_LIMIT = 8800;
+export const INVENTORY_PAGE_SIZE = 24;
 
 /** Builds a hierarchical location tree with aggregated asset and quantity counts. */
 export function buildLocationTree(

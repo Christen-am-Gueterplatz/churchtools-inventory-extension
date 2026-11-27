@@ -57,6 +57,8 @@ Die Entwicklung läuft unter [localhost:5173/ccm/cagt-inventar/](http://localhos
    Lade anschließend die heruntergeladene Datei `churchtools-inventory-extension-v<version>.zip` in diesem Modul hoch.
 5. **Modul-Rechte vergeben:** Gib in der ChurchTools-Rechteverwaltung für das Modul **Inventar** die Lese-/Schreibrechte (`view`, `custom category`, `custom data`) für die gewünschten Personen bzw. Rollen frei.
 
+Neue Fotos können kleine Vorschaubilder in der Kategorie **Foto-Vorschaubilder** (`photo-previews`) speichern. Öffne das Inventar einmal mit einem Konto, das Kategorien anlegen darf. Vergib für die Vorschaubilder dieselben Datenrechte wie für **Foto-Daten**. Bis dahin verwendet das Inventar die vorhandenen Fotos. Ältere Fotos bleiben lesbar und werden bei Bedarf gesammelt geladen, weil ChurchTools die Bildblöcke als Gesamtliste ausliefert.
+
 ## Veröffentlichung per Pipeline
 
 Der Workflow **ChurchTools Extension** prüft und paketiert auf Pull Requests und bei Pushes auf `main`. Bei Pushes auf `main` lädt `scripts/deploy.sh` das Paket `releases/churchtools-inventory-extension-v<version>.zip` automatisch in ChurchTools hoch, sobald in GitHub unter **Settings → Secrets and variables → Actions** hinterlegt sind:
