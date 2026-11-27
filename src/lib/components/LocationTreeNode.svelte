@@ -135,9 +135,16 @@
     text-align: start;
     justify-content: flex-start;
   }
-  .node-btn:hover,
+  .node-btn:hover {
+    background: transparent;
+  }
   .chevron:hover {
     background: var(--inventory-tint);
+  }
+  @media (hover: hover) {
+    .tree-row:not(.selected):has(> .node-btn:hover) {
+      background: var(--inventory-tint);
+    }
   }
   .node-name {
     flex: 1;
