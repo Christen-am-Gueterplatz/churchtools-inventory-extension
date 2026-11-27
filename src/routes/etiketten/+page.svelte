@@ -3,6 +3,7 @@
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
+  import ChevronDown from '@lucide/svelte/icons/chevron-down';
   import ChevronLeft from '@lucide/svelte/icons/chevron-left';
   import ChevronRight from '@lucide/svelte/icons/chevron-right';
   import Download from '@lucide/svelte/icons/download';
@@ -340,7 +341,11 @@
     <div class="panel-body">
       <p>A4 · {perSheet} Etiketten · {activeFormat.width.toLocaleString('de-DE')} × {activeFormat.height.toLocaleString('de-DE')} mm</p>
       <details class="print-settings">
-        <summary><Settings2 size={16} aria-hidden="true" /> Druckeinstellungen</summary>
+        <summary>
+          <Settings2 size={16} aria-hidden="true" />
+          <span>Druckeinstellungen</span>
+          <span class="settings-chevron"><ChevronDown size={15} aria-hidden="true" /></span>
+        </summary>
         <div class="settings">
           <label>Erste Position <input type="number" min="1" max={perSheet} bind:value={options.firstSlot} /></label>
           <label>QR-Größe (mm) <input type="number" min="12" max={maxQrSize} bind:value={options.qrSize} /></label>
@@ -441,8 +446,18 @@
   section[aria-labelledby="sheet-heading"] .panel-body { gap: var(--space-sm); }
   section[aria-labelledby="sheet-heading"] .panel-body p { margin: 0; }
   section[aria-labelledby="articles-heading"] { grid-area: selection; }
-  .print-settings summary { cursor: pointer; color: var(--inventory-accent); }
-  .print-settings summary :global(svg) { vertical-align: text-bottom; margin-inline-end: .2rem; }
+  .print-settings summary {
+    display: flex;
+    align-items: center;
+    gap: var(--space-xs);
+    width: fit-content;
+    cursor: pointer;
+    color: var(--inventory-accent);
+    list-style: none;
+  }
+  .print-settings summary::-webkit-details-marker { display: none; }
+  .settings-chevron { display: flex; }
+  .print-settings[open] .settings-chevron { transform: rotate(180deg); }
   .print-settings[open] summary { margin-bottom: var(--space-sm); }
   .settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-md); }
   .settings label, .search { display: grid; gap: .25rem; }
