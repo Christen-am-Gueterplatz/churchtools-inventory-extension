@@ -72,7 +72,17 @@
 
 <div class="breadcrumb-bar">
   <nav class="breadcrumbs" aria-label="Brotkrumen">
-    <a href={resolve('/standorte')} class="btn"><ArrowLeft size={15} aria-hidden="true" /> Standorte</a>
+    <a href={resolve('/')} class="btn"><ArrowLeft size={15} aria-hidden="true" /> Übersicht</a>
+    <span aria-hidden="true">/</span>
+    <a href={resolve('/standorte')}>Standorte</a>
+    <span aria-hidden="true">/</span>
+    {#if editing}
+      <a href={resolve('/standort/[locationId]', { locationId: editing.assetId || editing.id })}>{editing.name}</a>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">Bearbeiten</span>
+    {:else}
+      <span aria-current="page">Neu</span>
+    {/if}
   </nav>
 </div>
 

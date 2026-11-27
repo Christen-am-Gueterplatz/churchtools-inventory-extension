@@ -40,7 +40,17 @@
 
 <div class="breadcrumb-bar">
   <nav class="breadcrumbs" aria-label="Brotkrumen">
-    <a href={resolve('/labels')} class="btn"><ArrowLeft size={15} aria-hidden="true" /> Labels</a>
+    <a href={resolve('/')} class="btn"><ArrowLeft size={15} aria-hidden="true" /> Übersicht</a>
+    <span aria-hidden="true">/</span>
+    <a href={resolve('/labels')}>Labels</a>
+    <span aria-hidden="true">/</span>
+    {#if editing}
+      <span>{editing.name}</span>
+      <span aria-hidden="true">/</span>
+      <span aria-current="page">Bearbeiten</span>
+    {:else}
+      <span aria-current="page">Neu</span>
+    {/if}
   </nav>
 </div>
 
