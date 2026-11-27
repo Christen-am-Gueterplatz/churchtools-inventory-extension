@@ -230,11 +230,11 @@
     gap: 0.4rem;
     font-size: 0.92em;
   }
-  .inventory-ui :global(.breadcrumbs a) {
+  .inventory-ui :global(.breadcrumbs a:not(.btn)) {
     color: var(--inventory-accent);
     text-decoration: none;
   }
-  .inventory-ui :global(.breadcrumbs a:hover) {
+  .inventory-ui :global(.breadcrumbs a:not(.btn):hover) {
     text-decoration: underline;
   }
   :global(:where(.inventory-ui form select)),
