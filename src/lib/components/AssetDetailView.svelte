@@ -7,6 +7,7 @@
   import ExternalLink from '@lucide/svelte/icons/external-link';
   import Pencil from '@lucide/svelte/icons/pencil';
   import Trash2 from '@lucide/svelte/icons/trash-2';
+  import { assetUrl, downloadAssetLabel } from '../asset-labels';
   import LocationIcon from './LocationIcon.svelte';
   import {
     formatLocationPath,
@@ -20,6 +21,8 @@
 
   let { asset }: { asset: Asset } = $props();
 
+  let labelError = $state(false);
+  let exportingLabel = $state(false);
   let confirmingDelete = $state(false);
   let copiedAssetId = $state(false);
 
@@ -43,13 +46,24 @@
   let formattedPurchaseDate = $derived(formatPurchaseDate(asset.purchaseDate));
 
   async function copyDeepLink() {
-    const path = resolve('/asset/[assetId]', { assetId: asset.id });
-    const url = `${window.location.origin}${path}`;
+    const url = assetUrl(asset.id);
     await navigator.clipboard?.writeText(url).catch(() => undefined);
     copiedAssetId = true;
     setTimeout(() => {
       copiedAssetId = false;
     }, 2000);
+  }
+
+  async function exportLabel() {
+    exportingLabel = true;
+    labelError = false;
+    try {
+      await downloadAssetLabel(asset);
+    } catch {
+      labelError = true;
+    } finally {
+      exportingLabel = false;
+    }
   }
 
   async function deleteAsset() {
@@ -66,6 +80,8 @@
   </nav>
 
   <div class="header-actions">
+    <button type="button" class="btn" disabled={exportingLabel} onclick={exportLabel}>Etikett herunterladen</button>
+    <a class="btn" href={resolve(`/etiketten?artikel=${encodeURIComponent(asset.id)}`)}>Etikettenbogen</a>
     {#if inventoryStore.canEditCore}
       <a href={resolve('/asset/[assetId]/bearbeiten', { assetId: asset.id })} class="btn primary">
         <Pencil size={15} aria-hidden="true" /> Bearbeiten
@@ -73,6 +89,8 @@
     {/if}
   </div>
 </div>
+
+{#if labelError}<p class="notice error" role="alert">Das Etiketten-PDF konnte nicht erstellt werden.</p>{/if}
 
 <article class="panel">
   <header class="panel-titlebar">
