@@ -8,8 +8,8 @@
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
   import ExternalLink from '@lucide/svelte/icons/external-link';
   import Pencil from '@lucide/svelte/icons/pencil';
-  import Trash2 from '@lucide/svelte/icons/trash-2';
   import AssetIdBadge from './AssetIdBadge.svelte';
+  import DeleteAction from './DeleteAction.svelte';
   import { downloadAssetLabel } from '../asset-labels';
   import LocationIcon from './LocationIcon.svelte';
   import {
@@ -26,7 +26,6 @@
 
   let labelError = $state(false);
   let exportingLabel = $state(false);
-  let confirmingDelete = $state(false);
 
   let photos = $derived(inventoryStore.getAssetPhotos(asset.id));
   let primaryPhoto = $derived(photos.find(p => p.id === asset.primaryPhotoId) ?? photos[0] ?? null);
@@ -212,21 +211,12 @@
     {/if}
 
     {#if inventoryStore.canDeleteCore}
-      <div class="danger-zone">
-        {#if confirmingDelete}
-          <span>Asset inklusive aller Standortzuordnungen und Fotos endgültig löschen?</span>
-          <div class="row-actions">
-            <button type="button" class="danger" disabled={inventoryStore.mutating} onclick={deleteAsset}>
-              <Trash2 size={15} aria-hidden="true" /> Endgültig löschen
-            </button>
-            <button type="button" onclick={() => (confirmingDelete = false)}>Abbrechen</button>
-          </div>
-        {:else}
-          <button type="button" class="list-action-danger" disabled={inventoryStore.mutating} onclick={() => (confirmingDelete = true)}>
-            <Trash2 size={15} aria-hidden="true" /> Asset löschen
-          </button>
-        {/if}
-      </div>
+      {#key asset.id}
+        <DeleteAction
+          label="Asset löschen"
+          prompt="Asset inklusive aller Standortzuordnungen und Fotos endgültig löschen?"
+          onDelete={deleteAsset} />
+      {/key}
     {/if}
   </div>
 </section>
@@ -318,7 +308,6 @@
     color: var(--inventory-accent);
     word-break: break-all;
   }
-  .row-actions,
   .location-cell {
     display: inline-flex;
     align-items: center;
@@ -371,15 +360,6 @@
   .status-loaned {
     border-color: var(--inventory-warning);
     color: var(--inventory-warning);
-  }
-  .danger-zone {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-sm);
-    padding-top: var(--space-md);
-    border-top: 1px solid var(--inventory-divider);
   }
   .muted {
     opacity: 0.7;

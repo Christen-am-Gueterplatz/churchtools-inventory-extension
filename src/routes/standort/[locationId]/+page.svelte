@@ -1,5 +1,6 @@
 <script lang="ts">
   import LocationPath from '../../../lib/components/LocationPath.svelte';
+  import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import { SvelteMap } from 'svelte/reactivity';
@@ -9,6 +10,7 @@
   import Printer from '@lucide/svelte/icons/printer';
   import Pencil from '@lucide/svelte/icons/pencil';
   import AssetIdBadge from '../../../lib/components/AssetIdBadge.svelte';
+  import DeleteAction from '../../../lib/components/DeleteAction.svelte';
   import InventoryFilters from '../../../lib/components/InventoryFilters.svelte';
   import type { Asset, AssetSortOrder, InstanceStatus } from '../../../lib/inventory';
   import LocationContents from '../../../lib/components/LocationContents.svelte';
@@ -63,6 +65,15 @@
     } finally {
       exporting = false;
     }
+  }
+
+  async function deleteLocation() {
+    if (!location) return;
+    const destination = parent
+      ? resolve('/standort/[locationId]', { locationId: parent.assetId || parent.id })
+      : resolve('/');
+    const ok = await inventoryStore.removeLocationItem(location);
+    if (ok) await goto(destination, { replaceState: true });
   }
 </script>
 
@@ -143,6 +154,13 @@
       <div class="panel-body">
         {#key tree.location.id}
           <LocationContents node={tree} {filters} {assetsByLocation} />
+          {#if inventoryStore.canDeleteLocations && location.recordId}
+            <DeleteAction
+              label="Standort löschen"
+              prompt={`Standort „${location.name}“ endgültig löschen?`}
+              blockedReason={inventoryStore.getLocationDeleteError(location)}
+              onDelete={deleteLocation} />
+          {/if}
         {/key}
       </div>
     </section>

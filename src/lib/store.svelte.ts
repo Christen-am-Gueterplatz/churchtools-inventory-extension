@@ -113,6 +113,10 @@ class InventoryStore {
     return this.locationPerms.canCreate && this.locationPerms.canEdit;
   }
 
+  get canDeleteLocations() {
+    return this.locationPerms.canDelete;
+  }
+
   get canManageLabels() {
     return this.labelPerms.canCreate && this.labelPerms.canEdit;
   }
@@ -352,9 +356,21 @@ class InventoryStore {
     return Boolean(saved);
   }
 
+  getLocationDeleteError(loc: InventoryLocation): string {
+    if (this.locations.some(other => other.parentId === loc.id)) {
+      return `„${loc.name}“ hat noch Unterstandorte. Bitte verschiebe oder lösche diese zuerst.`;
+    }
+    if (this.assets.some(asset => asset.placements.some(placement => placement.locationId === loc.id))) {
+      return `„${loc.name}“ enthält noch Geräte. Ordne sie zuerst einem anderen Standort zu.`;
+    }
+    return '';
+  }
+
   async removeLocationItem(loc: InventoryLocation): Promise<boolean> {
-    if (!this.categories.locations || !loc.recordId) return false;
+    if (this.mutating || !this.canDeleteLocations || !this.categories.locations || !loc.recordId) return false;
     const result = await this.runMutation(async () => {
+      const deleteError = this.getLocationDeleteError(loc);
+      if (deleteError) throw new Error(deleteError);
       await deleteLocation(this.moduleId, this.categories.locations!, loc.recordId!);
       this.locations = this.locations.filter(l => l.id !== loc.id);
       if (this.selectedLocationId === loc.id) this.selectedLocationId = null;

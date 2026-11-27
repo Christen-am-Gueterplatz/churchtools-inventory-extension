@@ -32,18 +32,8 @@
   });
 
   async function tryDelete(loc: InventoryLocation) {
-    localError = '';
-    if (inventoryStore.locations.some(other => other.parentId === loc.id)) {
-      localError = `„${loc.name}“ hat noch Unterstandorte. Bitte verschiebe oder lösche diese zuerst.`;
-      return;
-    }
-    const usedCount = inventoryStore.assets.filter(asset =>
-      asset.placements.some(p => p.locationId === loc.id)
-    ).length;
-    if (usedCount > 0) {
-      localError = `„${loc.name}“ wird noch von ${usedCount} Assets verwendet.`;
-      return;
-    }
+    localError = inventoryStore.getLocationDeleteError(loc);
+    if (localError) return;
     if (window.confirm(`Standort „${loc.name}“ endgültig löschen?`)) {
       await inventoryStore.removeLocationItem(loc);
     }
@@ -85,9 +75,11 @@
             <a class="btn" href={resolve('/standorte/[id]/bearbeiten', { id: loc.id })}>
               <Pencil size={14} aria-hidden="true" /> Bearbeiten
             </a>
-            <button type="button" disabled={inventoryStore.mutating} class="list-action-danger" aria-label={`Standort ${loc.name} löschen`} onclick={() => tryDelete(loc)}>
-              <Trash2 size={14} aria-hidden="true" /> Löschen
-            </button>
+            {#if inventoryStore.canDeleteLocations && loc.recordId}
+              <button type="button" disabled={inventoryStore.mutating} class="list-action-danger" aria-label={`Standort ${loc.name} löschen`} onclick={() => tryDelete(loc)}>
+                <Trash2 size={14} aria-hidden="true" /> Löschen
+              </button>
+            {/if}
           </div>
         </li>
       {/each}
