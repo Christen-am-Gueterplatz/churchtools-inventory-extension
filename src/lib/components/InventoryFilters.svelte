@@ -14,6 +14,7 @@
   import Search from '@lucide/svelte/icons/search';
   import Table2 from '@lucide/svelte/icons/table-2';
   import Tag from '@lucide/svelte/icons/tag';
+  import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
   import X from '@lucide/svelte/icons/x';
   import LocationIcon from './LocationIcon.svelte';
   import { labelSheetPath } from '../label-sheet-path';
@@ -31,6 +32,7 @@
     canManageLabels,
     locationId,
     locationIsPageScope = false,
+    onResetLocation,
     showPrintAction = true,
     onExportCsv,
     onExportJson
@@ -45,6 +47,7 @@
     canManageLabels: boolean;
     locationId?: string;
     locationIsPageScope?: boolean;
+    onResetLocation?: () => void;
     showPrintAction?: boolean;
     onExportCsv: () => void;
     onExportJson: () => void;
@@ -62,6 +65,15 @@
     : 'Aufsteigend sortiert. Absteigend sortieren.');
   let exportMenu: HTMLDetailsElement;
   let exportTrigger: HTMLElement;
+  let searchInput: HTMLInputElement;
+
+  function resetFilters() {
+    query = '';
+    if (selectedLabelId !== null) selectedLabelId = null;
+    selectedStatus = 'all';
+    onResetLocation?.();
+    searchInput.focus();
+  }
 
   function closeExports(restoreFocus = false) {
     if (restoreFocus) exportTrigger.focus();
@@ -87,6 +99,7 @@
       <Search size={16} aria-hidden="true" />
       <input
         type="search"
+        bind:this={searchInput}
         bind:value={query}
         placeholder="Name, Asset-ID oder Standort suchen …"
         aria-label="Inventar durchsuchen" />
@@ -161,6 +174,9 @@
   </div>
 
   <div class="toolbar-actions">
+    {#if hasActiveFilters}
+      <button type="button" onclick={resetFilters}><RotateCcw size={16} aria-hidden="true" /> Filter zurücksetzen</button>
+    {/if}
     <details class="export-group" bind:this={exportMenu}
       onfocusout={(event) => {
         if (!exportMenu.contains(event.relatedTarget as Node | null)) closeExports();

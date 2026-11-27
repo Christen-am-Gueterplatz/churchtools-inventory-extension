@@ -26,6 +26,7 @@
       bind:sortOrder
       labels={inventoryStore.labels}
       locationId={inventoryStore.selectedLocationId ?? undefined}
+      onResetLocation={() => (inventoryStore.selectedLocationId = null)}
       canCreateProduct={inventoryStore.canEditCore}
       canManageLabels={inventoryStore.canManageLabels}
       onExportCsv={() => inventoryStore.exportCsv(inventoryStore.summaries.map(item => item.asset))}
