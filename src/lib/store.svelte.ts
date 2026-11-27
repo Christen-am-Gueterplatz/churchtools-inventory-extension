@@ -1,4 +1,4 @@
-import { SvelteMap } from 'svelte/reactivity';
+import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 import {
   ChurchToolsError,
   deleteAsset,
@@ -430,7 +430,7 @@ class InventoryStore {
 
   exportJson(assets: Asset[] = this.assets): void {
     const labelIds = new Set(assets.flatMap(asset => asset.labelIds));
-    const locationIds = new Set(
+    const locationIds = new SvelteSet(
       assets.flatMap(asset => asset.placements.map(placement => placement.locationId).filter((id): id is string => Boolean(id)))
     );
     const locationMap = new Map(this.locations.map(location => [location.id, location]));
