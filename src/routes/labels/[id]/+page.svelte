@@ -5,6 +5,7 @@
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
   import Boxes from '@lucide/svelte/icons/boxes';
   import Pencil from '@lucide/svelte/icons/pencil';
+  import Printer from '@lucide/svelte/icons/printer';
   import AssetGrid from '../../../lib/components/AssetGrid.svelte';
   import DeleteAction from '../../../lib/components/DeleteAction.svelte';
   import InventoryFilters from '../../../lib/components/InventoryFilters.svelte';
@@ -53,11 +54,16 @@
       <span aria-current="page">{label.name}</span>
     {/if}
   </nav>
-  {#if label && inventoryStore.canManageLabels}
+  {#if label}
     <div class="action-row">
-      <a class="btn primary" href={resolve('/labels/[id]/bearbeiten', { id: label.id })}>
-        <Pencil size={16} aria-hidden="true" /> Bearbeiten
+      <a class="btn" href={resolve(`/etiketten?label=${encodeURIComponent(label.id)}`)}>
+        <Printer size={16} aria-hidden="true" /> Etikettenbogen
       </a>
+      {#if inventoryStore.canManageLabels}
+        <a class="btn primary" href={resolve('/labels/[id]/bearbeiten', { id: label.id })}>
+          <Pencil size={16} aria-hidden="true" /> Bearbeiten
+        </a>
+      {/if}
     </div>
   {/if}
 </div>

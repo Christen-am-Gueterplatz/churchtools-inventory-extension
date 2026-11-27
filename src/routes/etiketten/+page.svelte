@@ -40,7 +40,9 @@
   let error = $state('');
   let scope = $derived(page.url.searchParams.get('artikel'));
   let locationScope = $derived(page.url.searchParams.get('standort'));
+  let labelScope = $derived(page.url.searchParams.get('label'));
   let scopedLocation = $derived(inventoryStore.locations.find(location => location.id === locationScope));
+  let scopedLabel = $derived(inventoryStore.labels.find(label => label.id === labelScope));
   let scopedLocationIds = $derived(locationScope
     ? collectLocationSubtreeIds(locationScope, inventoryStore.locations)
     : null);
@@ -54,11 +56,16 @@
             ? count + Math.max(0, placement.quantity || 0)
             : count, 0)
       : stock;
-    const defaultCopies = quantityMode === 'none' || (quantityMode === 'article' && scope && scope !== asset.id)
+    const matchesLabel = !labelScope || asset.labelIds.includes(labelScope);
+    const defaultCopies = quantityMode === 'none'
+      || (quantityMode === 'article' && scope && scope !== asset.id)
+      || (quantityMode === 'article' && labelScope && !matchesLabel)
       ? 0
-      : quantityMode === 'one' ? Number(!scopedLocationIds || scopedStock > 0) : scopedStock;
+      : quantityMode === 'one'
+        ? Number((!scopedLocationIds || scopedStock > 0) && (quantityMode !== 'one' || matchesLabel))
+        : (labelScope && !matchesLabel ? 0 : scopedStock);
     const copies = overrides[asset.id] ?? defaultCopies;
-    return { asset, stock, scopedStock, copies };
+    return { asset, stock, scopedStock, matchesLabel, copies };
   }));
   let locationEntries = $derived(inventoryStore.locations
     .filter(location => location.assetId.trim())
@@ -77,7 +84,9 @@
       .filter(({ asset }) => `${asset.name} ${asset.id}`.toLocaleLowerCase('de').includes(search))
       .sort((a, b) => locationScope
         ? Number(b.scopedStock > 0) - Number(a.scopedStock > 0)
-        : Number(b.asset.id === scope) - Number(a.asset.id === scope));
+        : labelScope
+          ? Number(b.matchesLabel) - Number(a.matchesLabel)
+          : Number(b.asset.id === scope) - Number(a.asset.id === scope));
   });
   let visibleLocations = $derived(locationEntries
     .filter(({ asset, path }) => `${path} ${asset.id}`.toLocaleLowerCase('de').includes(query.trim().toLocaleLowerCase('de')))
@@ -177,6 +186,11 @@
         <p>Vorauswahl für <LocationPath locationId={scopedLocation.id} locations={inventoryStore.locations} /> inklusive Unterstandorten.</p>
       {:else if locationScope}
         <p class="notice error" role="alert">Der gewählte Standort wurde nicht gefunden.</p>
+      {/if}
+      {#if scopedLabel}
+        <p>Vorauswahl für Label <strong>{scopedLabel.name}</strong>.</p>
+      {:else if labelScope}
+        <p class="notice error" role="alert">Das gewählte Label wurde nicht gefunden.</p>
       {/if}
       <label class="search">Artikel und Standorte suchen <input type="search" bind:value={query} /></label>
       <div class="selection-list" role="region" aria-label="Druckmengen für Artikel und Standorte" tabindex="0">
