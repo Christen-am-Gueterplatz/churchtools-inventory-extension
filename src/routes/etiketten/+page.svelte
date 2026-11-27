@@ -24,9 +24,12 @@
     const copies = overrides[asset.id] ?? defaultCopies;
     return { asset, stock, copies };
   }));
-  let visibleEntries = $derived(entries.filter(({ asset }) =>
-    `${asset.name} ${asset.id}`.toLocaleLowerCase('de').includes(query.trim().toLocaleLowerCase('de'))
-  ));
+  let visibleEntries = $derived.by(() => {
+    const search = query.trim().toLocaleLowerCase('de');
+    return entries
+      .filter(({ asset }) => `${asset.name} ${asset.id}`.toLocaleLowerCase('de').includes(search))
+      .sort((a, b) => Number(b.asset.id === scope) - Number(a.asset.id === scope));
+  });
   let count = $derived(entries.reduce((total, { copies }) => total + copies, 0));
   let sheets = $derived(count && Math.ceil((count + options.firstSlot - 1) / labelsPerSheet));
   let valid = $derived(
