@@ -64,9 +64,8 @@
           <ChevronRight size={16} aria-hidden="true" />
         {/if}
         <LocationIcon icon={child.location.icon} size={16} />
-        <span class="branch-name">
-          {child.location.name} <span class="branch-quantity" title="Stück inklusive Unterstandorte">({child.totalQuantity})</span>
-        </span>
+        <span class="branch-name">{child.location.name}</span>
+        <span class="branch-quantity">{child.totalQuantity} Stück</span>
       </button>
       <a class="btn branch-link" href={resolve('/standort/[locationId]', { locationId: child.location.assetId || child.location.id })}
         title="Standort öffnen" aria-label={`Standort ${child.location.name} öffnen`}>
@@ -110,7 +109,6 @@
   }
   .branch-quantity {
     font-size: .9em;
-    font-weight: 400;
     white-space: nowrap;
   }
   .branch-link {
