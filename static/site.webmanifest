@@ -1,14 +1,17 @@
 {
-  "name": "inventory",
-  "short_name": "inventory",
+  "id": "/ccm/cagt-inventar/",
+  "name": "Technikinventar",
+  "short_name": "Inventar",
+  "start_url": "/ccm/cagt-inventar/",
+  "scope": "/ccm/cagt-inventar/",
   "icons": [
     {
-      "src": "web-app-manifest-192x192.png",
+      "src": "/ccm/cagt-inventar/web-app-manifest-192x192.png",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "web-app-manifest-512x512.png",
+      "src": "/ccm/cagt-inventar/web-app-manifest-512x512.png",
       "sizes": "512x512",
       "type": "image/png"
     }
