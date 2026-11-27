@@ -233,6 +233,18 @@ export function formatPurchaseDate(dateStr: string | null | undefined): string {
   return `${day}.${month}.${year}`;
 }
 
+export const ASSET_ID_PATTERN = '000-(?:[0-9]{3}|[1-9][0-9]{3,})';
+const assetIdPattern = new RegExp(`^${ASSET_ID_PATTERN}$`);
+
+export function validateAssetId(id: string, occupiedIds: Iterable<string>): void {
+  if (!assetIdPattern.test(id)) {
+    throw new Error('Bitte gib eine Asset-ID im Format 000-048 ein.');
+  }
+  for (const occupiedId of occupiedIds) {
+    if (id === occupiedId) throw new Error(`Die Asset-ID „${id}“ ist bereits vergeben.`);
+  }
+}
+
 /** Computes the next sequential asset ID matching the 000-XXX pattern. */
 export function nextAssetId(
   assets: Pick<Asset, 'id'>[],

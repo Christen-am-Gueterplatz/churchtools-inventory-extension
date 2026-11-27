@@ -9,6 +9,7 @@ import {
   formatPurchaseDate,
   formatPurchasePrice,
   nextAssetId,
+  validateAssetId,
   normalizePurchaseDate,
   parseDeepLink,
   resolveAssetTotalQuantity,
@@ -157,6 +158,18 @@ test('filterInventoryAssets filters by subtree, label, status, and search query'
 test('nextAssetId finds max numeric suffix across assets and locations', () => {
   assert.equal(nextAssetId(assets, locations), '000-046');
   assert.equal(nextAssetId([], []), '000-001');
+});
+
+test('validateAssetId requires a canonical ID and rejects IDs occupied by assets or locations', () => {
+  const occupied = [...assets.map(asset => asset.id), ...locations.map(location => location.assetId)];
+  assert.doesNotThrow(() => validateAssetId('000-047', occupied));
+  assert.doesNotThrow(() => validateAssetId('000-1000', occupied));
+  for (const id of ['', '123', '000-01', '000-0047']) {
+    assert.throws(() => validateAssetId(id, occupied), /Format/);
+  }
+  for (const id of ['000-004', '000-036']) {
+    assert.throws(() => validateAssetId(id, occupied), /bereits vergeben/);
+  }
 });
 
 test('splitIntoChunks, parseDeepLink, and exportInventoryCsv behave deterministically', () => {

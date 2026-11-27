@@ -11,7 +11,7 @@
   import Trash2 from '@lucide/svelte/icons/trash-2';
   import LocationIcon from '../../lib/components/LocationIcon.svelte';
   import LocationIconPicker from '../../lib/components/LocationIconPicker.svelte';
-  import { collectLocationSubtreeIds, formatLocationPath } from '../../lib/inventory';
+  import { ASSET_ID_PATTERN, collectLocationSubtreeIds, formatLocationPath } from '../../lib/inventory';
   import type { InventoryLocation } from '../../lib/inventory';
   import { DEFAULT_LOCATION_ICON } from '../../lib/location-icons';
   import { formatPageTitle } from '../../lib/title';
@@ -135,7 +135,7 @@
           {/each}
         </select>
       </label>
-      <label>Asset-ID <input type="text" bind:value={assetId} placeholder="z. B. 000-048" /></label>
+      <label>Asset-ID * <input type="text" bind:value={assetId} required pattern={ASSET_ID_PATTERN} title="Format: 000-048" placeholder="z. B. 000-048" /></label>
       <label>Beschreibung <input type="text" bind:value={description} placeholder="optional" /></label>
     </div>
 

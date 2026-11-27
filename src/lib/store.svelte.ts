@@ -18,7 +18,8 @@ import {
   exportInventoryCsv,
   filterInventoryAssets,
   nextAssetId,
-  resolveAssetTotalQuantity
+  resolveAssetTotalQuantity,
+  validateAssetId
 } from './inventory';
 import type {
   Asset,
@@ -197,12 +198,10 @@ class InventoryStore {
     return this.runMutation(async () => {
       const targetId = input.id.trim();
       const existing = input.previousId ? this.getAsset(input.previousId) : undefined;
-      if (!targetId) {
-        throw new Error('Bitte gib eine gültige Asset-ID ein.');
-      }
-      if (this.assets.some(a => a.id === targetId && a.id !== existing?.id)) {
-        throw new Error(`Die Asset-ID „${targetId}“ ist bereits vergeben.`);
-      }
+      validateAssetId(targetId, [
+        ...this.assets.filter(asset => asset !== existing).map(asset => asset.id),
+        ...this.locations.map(location => location.assetId)
+      ]);
 
       const now = new Date().toISOString();
       let primaryPhotoId = existing?.primaryPhotoId ?? null;
@@ -302,8 +301,14 @@ class InventoryStore {
   async saveLocationItem(input: Omit<InventoryLocation, 'id'> & { id?: string }): Promise<boolean> {
     if (!this.categories.locations) return false;
     const saved = await this.runMutation(async () => {
+      const assetId = input.assetId.trim();
+      validateAssetId(assetId, [
+        ...this.assets.map(asset => asset.id),
+        ...this.locations.filter(location => location.id !== input.id).map(location => location.assetId)
+      ]);
       const result = await saveLocation(this.moduleId, this.categories.locations!, {
         ...input,
+        assetId,
         id: input.id ?? createId()
       });
       this.locations = input.id
