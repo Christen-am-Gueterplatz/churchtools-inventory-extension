@@ -310,7 +310,7 @@
   .settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-md); }
   .settings label, .search { display: grid; gap: .25rem; }
   input { min-width: 0; }
-  .guides { display: flex; align-items: center; gap: .5rem; }
+  .guides { display: flex; align-items: center; gap: .5rem; margin-top: var(--space-md); }
   .preview-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm); }
   .preview-heading h3 { margin: 0; font-size: 1rem; }
   .sheet-preview { display: block; width: 100%; max-width: 38rem; background: white; border: 1px solid var(--inventory-divider); border-radius: var(--control-radius); fill: black; font-family: Helvetica, Arial, sans-serif; }
