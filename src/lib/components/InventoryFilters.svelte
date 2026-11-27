@@ -173,7 +173,7 @@
     <div class="label-header">
       <span class="label-heading"><Tag size={15} aria-hidden="true" /> Labels</span>
       {#if canManageLabels}
-        <a href={resolve('/labels')} class="btn"><Settings2 size={16} aria-hidden="true" /> Labels verwalten</a>
+        <a href={resolve('/labels')} class="btn icon-btn" title="Labels verwalten"><Settings2 size={15} aria-hidden="true" /> Verwalten</a>
       {/if}
     </div>
     <div class="label-row" role="group" aria-label="Nach Label filtern">
@@ -328,7 +328,13 @@
     border-top: 1px solid var(--inventory-divider);
   }
   .label-header {
-    justify-content: space-between;
+    justify-content: flex-start;
+    gap: var(--space-sm);
+  }
+  .icon-btn {
+    min-height: 1.85rem;
+    font-size: 0.85em;
+    padding: 0.15rem 0.5rem;
   }
   .label-heading {
     display: inline-flex;
