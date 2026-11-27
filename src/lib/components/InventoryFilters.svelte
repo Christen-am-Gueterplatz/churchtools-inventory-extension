@@ -95,11 +95,18 @@
       {/if}
     </label>
 
-    <button type="button" class="mobile-filter-toggle" aria-expanded={filtersExpanded}
-      onclick={() => (filtersExpanded = !filtersExpanded)}>
-      <Settings2 size={16} aria-hidden="true" /> Filter und Aktionen{#if activeFilterCount} ({activeFilterCount}){/if}
-      <ChevronDown size={14} aria-hidden="true" />
-    </button>
+    <div class="mobile-controls">
+      <button type="button" class="mobile-filter-toggle" aria-expanded={filtersExpanded}
+        onclick={() => (filtersExpanded = !filtersExpanded)}>
+        <Settings2 size={16} aria-hidden="true" /> Filter{#if activeFilterCount} ({activeFilterCount}){/if}
+        <ChevronDown size={14} aria-hidden="true" />
+      </button>
+      {#if canCreateProduct}
+        <a href={locationId ? resolve(`/asset/neu?standort=${encodeURIComponent(locationId)}`) : resolve('/asset/neu')} class="btn primary mobile-new-asset">
+          <Plus size={16} aria-hidden="true" /> Neues Asset
+        </a>
+      {/if}
+    </div>
 
     <select bind:value={selectedStatus} aria-label="Nach Status filtern" class="status-select">
       <option value="all">Alle Status</option>
@@ -175,7 +182,7 @@
     {/if}
 
     {#if canCreateProduct}
-      <a href={locationId ? resolve(`/asset/neu?standort=${encodeURIComponent(locationId)}`) : resolve('/asset/neu')} class="btn primary">
+      <a href={locationId ? resolve(`/asset/neu?standort=${encodeURIComponent(locationId)}`) : resolve('/asset/neu')} class="btn primary desktop-new-asset">
         <Plus size={16} aria-hidden="true" /> Neues Asset
       </a>
     {/if}
@@ -397,15 +404,23 @@
     border-radius: 999px;
     flex: none;
   }
-  .mobile-filter-toggle {
+  .mobile-controls {
     display: none;
   }
   @media (max-width: 860px) {
     .search-box {
       flex-basis: 100%;
     }
-    .mobile-filter-toggle {
-      display: inline-flex;
+    .mobile-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--space-sm);
+      width: 100%;
+    }
+    .desktop-new-asset {
+      display: none;
     }
     .toolbar:not(.filtersExpanded) .status-select,
     .toolbar:not(.filtersExpanded) .view-toggle,
