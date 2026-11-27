@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import Tag from '@lucide/svelte/icons/tag';
   import Tags from '@lucide/svelte/icons/tags';
   import { resolve } from '$app/paths';
@@ -12,6 +13,7 @@
   import { formatPageTitle } from '../../lib/title';
 
   let editing = $state<InventoryLabel | null>(null);
+  let nameInput: HTMLInputElement;
   let name = $state('');
   let color = $state('#425d8b');
   let description = $state('');
@@ -20,11 +22,13 @@
     [...inventoryStore.labels].sort((a, b) => a.name.localeCompare(b.name, 'de'))
   );
 
-  function startEdit(lbl: InventoryLabel) {
+  async function startEdit(lbl: InventoryLabel) {
     editing = lbl;
     name = lbl.name;
     color = lbl.color || '#425d8b';
     description = lbl.description;
+    await tick();
+    nameInput?.focus();
   }
 
   function resetForm() {
@@ -64,7 +68,7 @@
   </header>
   <form class="panel-body" onsubmit={submitForm}>
     <div class="row">
-      <label class="grow">Name * <input type="text" bind:value={name} required placeholder="z. B. Lichttechnik" /></label>
+      <label class="grow">Name * <input type="text" bind:this={nameInput} bind:value={name} required placeholder="z. B. Lichttechnik" /></label>
       <label>Farbe <input type="color" bind:value={color} /></label>
     </div>
     <label>Beschreibung <input type="text" bind:value={description} placeholder="optional" /></label>

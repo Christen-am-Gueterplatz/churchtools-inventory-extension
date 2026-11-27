@@ -14,6 +14,7 @@
   import Printer from '@lucide/svelte/icons/printer';
   import { avery3657, createLabelSheet, createSheetPreview, defaultLabelOptions, labelPosition, labelsPerSheet } from '../../lib/asset-labels';
   import { collectLocationSubtreeIds, formatLocationPath, resolveAssetTotalQuantity } from '../../lib/inventory';
+  import { triggerDownload } from '../../lib/media';
   import { inventoryStore } from '../../lib/store.svelte';
   import { formatPageTitle } from '../../lib/title';
 
@@ -94,35 +95,22 @@
     );
   }
 
-  async function exportSheet(preview: boolean) {
+  async function exportSheet() {
     if (!count || !valid || busy) return;
-    const tab = preview ? window.open('about:blank', '_blank') : null;
-    if (preview && !tab) {
-      error = 'Die PDF-Vorschau konnte nicht geöffnet werden. Bitte erlaube Pop-ups oder lade das PDF herunter.';
-      return;
-    }
-    if (tab) tab.opener = null;
     busy = true;
     error = '';
     try {
       const blob = await createLabelSheet(entries, { ...options });
       const url = URL.createObjectURL(blob);
-      if (tab) {
-        tab.location.replace(url);
-      } else {
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = 'Inventaretiketten-Avery-3657.pdf';
-        link.click();
-      }
+      triggerDownload(url, 'Inventaretiketten-Avery-3657.pdf');
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
     } catch {
-      tab?.close();
       error = 'Das Etiketten-PDF konnte nicht erstellt werden.';
     } finally {
       busy = false;
     }
   }
+
 </script>
 
 <svelte:head><title>{formatPageTitle('Etiketten drucken · Inventar')}</title></svelte:head>
@@ -151,8 +139,7 @@
       <label class="guides"><input type="checkbox" bind:checked={options.cutGuides} /> Schnittlinien für den Probedruck</label>
       <p aria-live="polite">{count} Etiketten auf {sheets} {sheets === 1 ? 'Bogen' : 'Bögen'}</p>
       <div class="action-row">
-        <button type="button" class="btn primary" disabled={!count || !valid || busy} onclick={() => exportSheet(true)}><Printer size={16} aria-hidden="true" /> PDF öffnen und drucken</button>
-        <button type="button" class="btn" disabled={!count || !valid || busy} onclick={() => exportSheet(false)}><Download size={16} aria-hidden="true" /> PDF herunterladen</button>
+        <button type="button" class="btn primary" disabled={!count || !valid || busy} onclick={exportSheet}><Download size={16} aria-hidden="true" /> PDF zum Drucken herunterladen</button>
       </div>
       <div class="preview-heading">
         <h3>Bogenvorschau</h3>
@@ -199,7 +186,7 @@
       {:else if valid}
         <p>Keine Etiketten ausgewählt.</p>
       {/if}
-      <p>Einseitig in tatsächlicher Größe (100 %) drucken. Den Sitz zuerst auf Normalpapier prüfen.</p>
+      <p>PDF öffnen und einseitig in tatsächlicher Größe (100 %) drucken. Den Sitz zuerst auf Normalpapier prüfen.</p>
       {#if !valid}<p class="notice error" role="alert">Bitte prüfe die Eingabebereiche und Stückzahlen.</p>{/if}
       {#if error}<p class="notice error" role="alert">{error}</p>{/if}
     </div>

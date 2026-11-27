@@ -1,12 +1,13 @@
 <script lang="ts">
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
+  import { SvelteMap } from 'svelte/reactivity';
   import ArrowLeft from '@lucide/svelte/icons/arrow-left';
   import Boxes from '@lucide/svelte/icons/boxes';
   import Download from '@lucide/svelte/icons/download';
   import Pencil from '@lucide/svelte/icons/pencil';
   import InventoryFilters from '../../../lib/components/InventoryFilters.svelte';
-  import type { InstanceStatus } from '../../../lib/inventory';
+  import type { Asset, InstanceStatus } from '../../../lib/inventory';
   import LocationContents from '../../../lib/components/LocationContents.svelte';
   import LocationIcon from '../../../lib/components/LocationIcon.svelte';
   import { downloadAssetLabel } from '../../../lib/asset-labels';
@@ -26,6 +27,19 @@
         inventoryStore.assets
       ).find(node => node.location.id === location?.id)
     : undefined);
+  let assetsByLocation = $derived.by(() => {
+    const index = new SvelteMap<string, Asset[]>();
+    for (const asset of inventoryStore.assets) {
+      const locations = new Set(asset.placements.map(placement => placement.locationId));
+      for (const id of locations) {
+        if (!id) continue;
+        const assets = index.get(id) ?? [];
+        assets.push(asset);
+        index.set(id, assets);
+      }
+    }
+    return index;
+  });
   let query = $state('');
   let selectedLabelId = $state<string | null>(null);
   let selectedStatus = $state<InstanceStatus | 'all'>('all');
@@ -114,7 +128,7 @@
       </header>
       <div class="panel-body">
         {#key tree.location.id}
-          <LocationContents node={tree} {filters} />
+          <LocationContents node={tree} {filters} {assetsByLocation} />
         {/key}
       </div>
     </section>

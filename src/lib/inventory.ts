@@ -371,6 +371,14 @@ export function parseDeepLink(hash: string, search = ''): { assetId?: string; lo
   return {};
 }
 
+export function isInventoryLink(url: string): boolean {
+  try {
+    return ['https:', 'http:'].includes(new URL(url).protocol);
+  } catch {
+    return false;
+  }
+}
+
 /** Serializes the inventory into a UTF-8 CSV table with one row per asset placement. */
 export function exportInventoryCsv(
   assets: Asset[],
@@ -379,7 +387,10 @@ export function exportInventoryCsv(
 ): string {
   const labelMap = new Map(labels.map(l => [l.id, l.name]));
   const escape = (value: string | number) => {
-    const str = String(value ?? '');
+    const raw = String(value ?? '');
+    const str = typeof value === 'string' && (/^\s*[=+@-]/u.test(raw) || /^[\t\r\n]/u.test(raw))
+      ? "'" + raw
+      : raw;
     return /[";,\n\r]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
   };
   const header = [

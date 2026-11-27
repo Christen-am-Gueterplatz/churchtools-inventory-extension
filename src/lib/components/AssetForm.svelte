@@ -416,10 +416,11 @@
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
     gap: var(--space-sm) var(--space-md);
+    align-items: start;
   }
   label {
     display: grid;
-    gap: 0.3rem;
+    gap: var(--space-xs);
     font-weight: 500;
   }
   .field-group {

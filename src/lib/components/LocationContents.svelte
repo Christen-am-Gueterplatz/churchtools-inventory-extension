@@ -5,11 +5,12 @@
   import LocationContents from './LocationContents.svelte';
   import LocationIcon from './LocationIcon.svelte';
   import { filterInventoryAssets } from '../inventory';
-  import type { InstanceStatus, LocationTreeNode } from '../inventory';
+  import type { Asset, InstanceStatus, LocationTreeNode } from '../inventory';
   import { inventoryStore } from '../store.svelte';
 
-  let { node, filters }: {
+  let { node, filters, assetsByLocation }: {
     node: LocationTreeNode;
+    assetsByLocation: ReadonlyMap<string, Asset[]>;
     filters: {
       query: string;
       selectedLabelId: string | null;
@@ -18,7 +19,7 @@
     };
   } = $props();
   let articles = $derived(filterInventoryAssets(
-    inventoryStore.assets,
+    assetsByLocation.get(node.location.id) ?? [],
     inventoryStore.locations,
     inventoryStore.labels,
     {
@@ -51,7 +52,7 @@
       <a class="btn location-link" href={resolve('/standort/[locationId]', { locationId: child.location.assetId || child.location.id })}>
         Standort öffnen <ArrowUpRight size={14} aria-hidden="true" />
       </a>
-      <LocationContents node={child} {filters} />
+      <LocationContents node={child} {filters} {assetsByLocation} />
     </div>
   </details>
 {/each}

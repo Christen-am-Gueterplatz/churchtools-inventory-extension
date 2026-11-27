@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import AssetIdField from '../../lib/components/AssetIdField.svelte';
   import MapPin from '@lucide/svelte/icons/map-pin';
   import FolderTree from '@lucide/svelte/icons/folder-tree';
@@ -19,6 +20,7 @@
   import { inventoryStore } from '../../lib/store.svelte';
 
   let editing = $state<InventoryLocation | null>(null);
+  let nameInput: HTMLInputElement;
   let name = $state('');
   let assetId = $state('');
   let parentId = $state('');
@@ -43,7 +45,7 @@
     editing ? collectLocationSubtreeIds(editing.id, inventoryStore.locations) : new Set<string>()
   );
 
-  function startEdit(loc: InventoryLocation) {
+  async function startEdit(loc: InventoryLocation) {
     localError = '';
     editing = loc;
     name = loc.name;
@@ -51,6 +53,8 @@
     parentId = loc.parentId ?? '';
     description = loc.description;
     icon = loc.icon || DEFAULT_LOCATION_ICON;
+    await tick();
+    nameInput?.focus();
   }
 
   onMount(() => {
@@ -127,7 +131,7 @@
   </header>
   <form class="panel-body" onsubmit={submitForm}>
     <div class="cols">
-      <label>Name * <input type="text" bind:value={name} required placeholder="z. B. Technikschrank" /></label>
+      <label>Name * <input type="text" bind:this={nameInput} bind:value={name} required placeholder="z. B. Technikschrank" /></label>
       <label>Übergeordneter Standort
         <select bind:value={parentId}>
           <option value="">Keiner (oberste Ebene)</option>
@@ -193,6 +197,7 @@
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
     gap: var(--space-sm) var(--space-md);
+    align-items: start;
   }
   label {
     display: grid;

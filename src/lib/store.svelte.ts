@@ -1,11 +1,13 @@
 import { SvelteMap } from 'svelte/reactivity';
 import {
+  ChurchToolsError,
   deleteAsset,
   deleteAssetPhoto,
   deleteLabel,
   deleteLocation,
   loadChunkedMediaCategory,
   loadInventory,
+  loadOccupiedAssetIds,
   saveAsset,
   saveFileMeta,
   saveLabel,
@@ -17,6 +19,7 @@ import {
   buildLocationTree,
   exportInventoryCsv,
   filterInventoryAssets,
+  isInventoryLink,
   nextAssetId,
   resolveAssetTotalQuantity,
   assetIdError
@@ -185,7 +188,10 @@ class InventoryStore {
   }
 
   getAssetPhotos(assetId: string): InventoryFileMeta[] {
-    return this.files.filter(f => f.assetId === assetId && f.kind === 'photo');
+    const asset = this.getAsset(assetId);
+    const linkedIds = new Set([...(asset?.fileIds ?? []), asset?.primaryPhotoId].filter(Boolean));
+    return this.files.filter(file => file.kind === 'photo' &&
+      (linkedIds.size ? linkedIds.has(file.id) : file.assetId === assetId));
   }
 
   getAssetIdError(id: string, current?: { assetId?: string; locationId?: string }): string | null {
@@ -193,6 +199,12 @@ class InventoryStore {
       ...this.assets.filter(asset => asset.id !== current?.assetId).map(asset => asset.id),
       ...this.locations.filter(location => location.id !== current?.locationId).map(location => location.assetId)
     ]);
+  }
+
+  private async assertFreshAssetId(id: string, current?: { assetId?: string; locationId?: string }) {
+    const occupied = await loadOccupiedAssetIds(this.moduleId, this.categories, this.permissions, current);
+    const error = assetIdError(id, occupied);
+    if (error) throw new Error(error);
   }
 
   async saveAssetItem(input: AssetSaveInput): Promise<Asset | undefined> {
@@ -208,50 +220,29 @@ class InventoryStore {
       const idError = this.getAssetIdError(targetId, { assetId: existing?.id });
       if (idError) throw new Error(idError);
 
+      if (input.links.some(link => !isInventoryLink(link.url))) {
+        throw new Error('Links müssen mit https:// oder http:// beginnen.');
+      }
+
       const now = new Date().toISOString();
-      let primaryPhotoId = existing?.primaryPhotoId ?? null;
-      let fileIds = [...(existing?.fileIds ?? [])];
+      const previousPhotos = existing ? this.getAssetPhotos(existing.id) : [];
+      const obsoletePhotos = input.newPhoto || input.removePhoto ? previousPhotos : [];
+      const obsoleteIds = new Set(obsoletePhotos.map(photo => photo.id));
+      const fileIds = [...new Set([...(existing?.fileIds ?? []), ...previousPhotos.map(photo => photo.id)])]
+        .filter(id => !obsoleteIds.has(id));
+      let primaryPhotoId = obsoletePhotos.length || input.removePhoto || input.newPhoto
+        ? null
+        : existing?.primaryPhotoId ?? null;
 
-      if (existing && existing.id !== targetId && this.categories.files) {
-        const updatedFiles: InventoryFileMeta[] = [];
-        for (const file of this.files) {
-          if (file.assetId === existing.id) {
-            const updated = await saveFileMeta(this.moduleId, this.categories.files, {
-              ...file,
-              assetId: targetId
-            });
-            updatedFiles.push(updated);
-          } else {
-            updatedFiles.push(file);
-          }
-        }
-        this.files = updatedFiles;
-      }
-
-      if (input.removePhoto || input.newPhoto) {
-        const existingPhotos = this.files.filter(f => f.assetId === targetId && f.kind === 'photo');
-        const removedIds = new Set(existingPhotos.map(f => f.id));
-        for (const photo of existingPhotos) {
-          await deleteAssetPhoto(this.moduleId, this.categories, photo);
-          this.photoUrls.delete(photo.id);
-        }
-        if (removedIds.size > 0) {
-          this.files = this.files.filter(f => !removedIds.has(f.id));
-          fileIds = fileIds.filter(id => !removedIds.has(id));
-        }
-        primaryPhotoId = null;
-      }
-
-      if (input.newPhoto) {
-        const photoMeta = await uploadAssetPhoto(this.moduleId, this.categories, {
-          id: createId(),
-          assetId: targetId,
-          ...input.newPhoto
-        });
-        this.files = [...this.files, photoMeta];
-        this.photoUrls.set(photoMeta.id, input.newPhoto.dataUrl);
-        fileIds.push(photoMeta.id);
-        primaryPhotoId = photoMeta.id;
+      await this.assertFreshAssetId(targetId, { assetId: existing?.id });
+      const uploaded = input.newPhoto ? await uploadAssetPhoto(this.moduleId, this.categories, {
+        id: createId(),
+        assetId: targetId,
+        ...input.newPhoto
+      }) : undefined;
+      if (uploaded) {
+        fileIds.push(uploaded.id);
+        primaryPhotoId = uploaded.id;
       }
 
       const saved = await saveAsset(this.moduleId, assetCatId, {
@@ -272,6 +263,11 @@ class InventoryStore {
         placements: input.placements,
         createdAt: existing?.createdAt ?? now,
         updatedAt: now
+      }).catch(async (error: unknown) => {
+        if (uploaded && error instanceof ChurchToolsError && error.status >= 400 && error.status < 500 && error.status !== 408) {
+          await deleteAssetPhoto(this.moduleId, this.categories, uploaded).catch(() => undefined);
+        }
+        throw error;
       });
 
       if (existing) {
@@ -281,6 +277,31 @@ class InventoryStore {
         this.assets = [...this.assets, saved];
         this.message = `Asset „${saved.name}“ (${saved.id}) angelegt.`;
       }
+      if (uploaded && input.newPhoto) {
+        this.files = [...this.files, uploaded];
+        this.photoUrls.set(uploaded.id, input.newPhoto.dataUrl);
+      }
+      let cleanupFailed = false;
+      for (const photo of obsoletePhotos) {
+        try {
+          await deleteAssetPhoto(this.moduleId, this.categories, photo);
+        } catch {
+          cleanupFailed = true;
+        }
+        this.photoUrls.delete(photo.id);
+      }
+      this.files = this.files.filter(file => !obsoleteIds.has(file.id));
+      if (existing && existing.id !== targetId && this.categories.files) {
+        for (const file of this.files.filter(file => file.assetId === existing.id)) {
+          try {
+            const updated = await saveFileMeta(this.moduleId, this.categories.files, { ...file, assetId: targetId });
+            this.files = this.files.map(item => item.id === updated.id ? updated : item);
+          } catch {
+            cleanupFailed = true;
+          }
+        }
+      }
+      if (cleanupFailed) this.error = 'Das Asset wurde gespeichert. Die bisherigen Dateidaten konnten nicht vollständig aktualisiert werden.';
       return saved;
     });
   }
@@ -288,14 +309,21 @@ class InventoryStore {
   async removeAssetItem(asset: Asset): Promise<boolean> {
     if (!this.categories.products) return false;
     const result = await this.runMutation(async () => {
-      const linkedFiles = this.files.filter(f => f.assetId === asset.id);
-      for (const file of linkedFiles) {
-        await deleteAssetPhoto(this.moduleId, this.categories, file);
-        this.photoUrls.delete(file.id);
-      }
+      const linkedIds = new Set([...asset.fileIds, asset.primaryPhotoId]);
+      const linkedFiles = this.files.filter(file => file.assetId === asset.id || linkedIds.has(file.id));
       if (asset.recordId) await deleteAsset(this.moduleId, this.categories.products!, asset.recordId);
 
-      this.files = this.files.filter(f => f.assetId !== asset.id);
+      let cleanupFailed = false;
+      for (const file of linkedFiles) {
+        try {
+          await deleteAssetPhoto(this.moduleId, this.categories, file);
+        } catch {
+          cleanupFailed = true;
+        }
+        this.photoUrls.delete(file.id);
+      }
+      this.files = this.files.filter(file => file.assetId !== asset.id && !linkedIds.has(file.id));
+      if (cleanupFailed) this.error = 'Das Asset wurde gelöscht. Seine Dateidaten konnten nicht vollständig entfernt werden.';
       this.assets = this.assets.filter(a => a.id !== asset.id);
       this.message = `Asset „${asset.name}“ gelöscht.`;
       return true;
@@ -309,6 +337,7 @@ class InventoryStore {
       const assetId = input.assetId.trim();
       const idError = this.getAssetIdError(assetId, { locationId: input.id });
       if (idError) throw new Error(idError);
+      await this.assertFreshAssetId(assetId, { locationId: input.id });
       const result = await saveLocation(this.moduleId, this.categories.locations!, {
         ...input,
         assetId,

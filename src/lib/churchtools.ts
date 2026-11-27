@@ -1,4 +1,4 @@
-import { CHUNK_CHAR_LIMIT, normalizePurchaseDate, splitIntoChunks } from './inventory.ts';
+import { CHUNK_CHAR_LIMIT, isInventoryLink, normalizePurchaseDate, splitIntoChunks } from './inventory.ts';
 import type {
   Asset,
   AssetPlacement,
@@ -212,7 +212,7 @@ export function parseAsset(record: StoredValue): Asset | undefined {
       ? raw.links
           .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
           .map(item => ({ label: asString(item.label), url: asString(item.url) }))
-          .filter(item => item.url)
+          .filter(item => isInventoryLink(item.url))
       : [];
     const placements: AssetPlacement[] = Array.isArray(raw.placements)
       ? raw.placements.map(parsePlacement).filter((p): p is AssetPlacement => p !== undefined)
@@ -319,6 +319,22 @@ async function loadCategoryRecords<T>(
   if (!categoryId || !getCategoryPermissions(permissions, categoryId).canView) return [];
   const raw = await list<StoredValue>(`/custommodules/${moduleId}/customdatacategories/${categoryId}/customdatavalues`);
   return raw.map(parser).filter((item): item is T => item !== undefined);
+}
+
+export async function loadOccupiedAssetIds(
+  moduleId: number,
+  categories: Partial<Record<CategoryShorty, number>>,
+  permissions: CustomModulePermissions,
+  current?: { assetId?: string; locationId?: string }
+): Promise<string[]> {
+  const [assets, locations] = await Promise.all([
+    loadCategoryRecords(moduleId, categories.products, permissions, parseAsset),
+    loadCategoryRecords(moduleId, categories.locations, permissions, parseLocation)
+  ]);
+  return [
+    ...assets.filter(asset => asset.id !== current?.assetId).map(asset => asset.id),
+    ...locations.filter(location => location.id !== current?.locationId).map(location => location.assetId)
+  ];
 }
 
 /** Loads core inventory data and permissions from ChurchTools. */

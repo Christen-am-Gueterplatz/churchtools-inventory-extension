@@ -10,6 +10,7 @@ import {
   formatPurchasePrice,
   nextAssetId,
   assetIdError,
+  isInventoryLink,
   normalizePurchaseDate,
   parseDeepLink,
   resolveAssetTotalQuantity,
@@ -182,6 +183,16 @@ test('splitIntoChunks, parseDeepLink, and exportInventoryCsv behave deterministi
   assert.match(csv, /000-004;Unifi U7 Pro;Ubiquiti;U7-Pro;"189,50";14\.03\.2025;4;2;Großer Saal/);
   assert.match(csv, /000-004;Unifi U7 Pro;.*Defekt;Netzteil defekt/);
   assert.match(csv, /000-004;Unifi U7 Pro;.*4;1;Ohne Standort/);
+});
+
+test('inventory links accept HTTP(S) and CSV exports formula-like text as text', () => {
+  assert.equal(isInventoryLink('https://example.com/manual.pdf'), true);
+  assert.equal(isInventoryLink('http://example.com/manual.pdf'), true);
+  assert.equal(isInventoryLink('file:///manual.pdf'), false);
+  assert.equal(isInventoryLink('/manual.pdf'), false);
+  const csv = exportInventoryCsv([{ ...assets[0], name: '=1+1', description: '  +42' }], locations, labels);
+  assert.match(csv, /;'=1\+1;/);
+  assert.match(csv, /;' {2}\+42(?:;|$)/m);
 });
 
 test('getLocationIconOption and searchLucideIcons resolve icons and German keywords', () => {

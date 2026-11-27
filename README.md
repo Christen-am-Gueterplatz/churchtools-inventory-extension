@@ -15,8 +15,16 @@ Eigene ChurchTools-Extension für die Verwaltung des Technikinventars bei Christ
 
 - **Artikelstamm & Standorte (2-Ebenen-Modell):** Produkte (mit Beschreibung, Fotos, Links, Handbüchern und farbigen Labels) lassen sich auf beliebig viele Standorte im hierarchischen Standort-Baum verteilen (inklusive Stückzahl, eigener Asset-ID `000-xxx`, Ausführungshinweis und Status).
 - **Suche, Filter & Export:** Volltextsuche über Namen, Asset-IDs, Standorte und Beschreibungen, Karten- oder Tabellenansicht sowie CSV- und JSON-Backup-Export.
-- **Direktlinks für künftige QR-Codes:** Stabile Unterseiten-URLs (`/ccm/cagt-inventar/asset/<assetId>/` und `/ccm/cagt-inventar/artikel/<id>/`) öffnen direkt den passenden Artikel bzw. Standort.
-- **Datenhaltung in ChurchTools:** Alle Daten, komprimierte Produktfotos und angehängte Dokumente werden im ChurchTools Key-Value-Store (`locations`, `labels`, `products`, `instances`, `files`, `photo-chunks`, `file-chunks`) gespeichert.
+- **QR-Direktlinks:** Artikel und Standorte öffnen sich unter `/ccm/cagt-inventar/asset/<assetId>/` und `/ccm/cagt-inventar/standort/<assetId>/`. Gedruckte Links über die Asset-ID müssen nach einer ID-Änderung ersetzt werden. Alte Standortlinks mit UUID funktionieren weiterhin.
+- **Datenhaltung in ChurchTools:** Standorte, Labels, Artikel und komprimierte Fotos liegen im Key-Value-Store (`locations`, `labels`, `products`, `files`, `photo-chunks`). Handbücher können als HTTP(S)-Links hinterlegt werden.
+- **Asset-IDs:** Geräte und Standorte teilen sich das Format `000-048` und denselben Nummernkreis. Die App prüft beim Eingeben lokal und beim Speichern anhand frisch geladener, zugänglicher Datensätze. ChurchTools erzwingt in diesem Speicher keine transaktionssichere Eindeutigkeit.
+
+## Etiketten drucken
+
+Unter **Etiketten drucken** lässt sich ein PDF für Avery Zweckform 3657 herunterladen (DIN A4, 40 Etiketten à 48,5 × 25,4 mm). Druckmengen, Startposition und Druckversatz sind einstellbar. Bei Einstieg über einen Standort sind nur die dortigen Stückzahlen inklusive Unterstandorten vorausgewählt. Standortetiketten starten bei null.
+
+Das PDF im PDF-Programm öffnen und auf A4 einseitig in **tatsächlicher Größe (100 %)** drucken. Für die Ausrichtung zunächst mit Schnittlinien auf Normalpapier testen, den Ausdruck mit dem Etikettenbogen abgleichen und bei Bedarf den Versatz einstellen.
+
 
 ## Technik
 
@@ -56,7 +64,7 @@ Der Workflow **ChurchTools Extension** prüft und paketiert auf Pull Requests un
 | Typ | Name | Wert |
 | --- | --- | --- |
 | Variable | `CT_BASE_URL` | `https://guepla4.church.tools` |
-| Secret | `CT_LOGIN_TOKEN` | ChurchTools-Login-Token mit Berechtigung zum Anlegen/Hochladen des Custom Modules |
+| Secret | `CT_LOGIN_TOKEN` | ChurchTools-Login-Token eines Kontos mit **Erweiterungen verwalten** und **System-Einstellungen verwalten** |
 
 ## Prüfung
 
