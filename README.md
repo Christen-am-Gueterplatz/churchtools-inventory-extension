@@ -33,6 +33,6 @@ Die Extension bietet eine Karten- und Tabellenansicht, Standortverteilung mit St
 - [Homebox](https://github.com/sysadminsmedia/homebox) war eine Inspiration für Inventaransicht und Etikettendruck.
 - Das [ChurchTools Extension Boilerplate](https://github.com/churchtools/extension-boilerplate) und die [Inventar-Demo von eqrm](https://github.com/eqrm/churchtools-inventory-extension-demo) dienten als technische Orientierung.
 
-<p align="center">
-  <img alt="Built with love" src="https://img.shields.io/badge/Built%20with-%E2%99%A5-e11d48?style=for-the-badge">
+<p>
+  <img alt="Built with love" src="https://img.shields.io/badge/Built%20with-%E2%99%A5-cf5022?style=for-the-badge&labelColor=e15b26">
 </p>
