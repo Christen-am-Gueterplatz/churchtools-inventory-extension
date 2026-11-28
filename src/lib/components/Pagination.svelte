@@ -21,7 +21,7 @@
     await tick();
     const start = document.getElementById(returnTo);
     start?.focus({ preventScroll: true });
-    start?.scrollIntoView({ block: 'start' });
+    start?.scrollIntoView({ block: 'start', behavior: 'instant' });
   }
 </script>
 

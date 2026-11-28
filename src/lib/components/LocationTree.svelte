@@ -35,7 +35,7 @@
     expanded = false;
     if (wasExpanded) {
       await tick();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: 'instant' });
     }
   }
 
