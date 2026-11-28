@@ -14,9 +14,22 @@ package_name=$(node -p "require('./package.json').name")
 version=$(node -p "require('./package.json').version")
 archive_path="releases/${package_name}-v${version}.zip"
 test -r "$archive_path"
-shorty=$(node -p "require('./package.json').churchtools.shorty")
+shorty=${CT_MODULE_SHORTY:-$(node -p "require('./package.json').churchtools.shorty")}
+if [[ ! "$shorty" =~ ^[a-z0-9][a-z0-9_-]*$ ]]; then
+  echo 'Invalid ChurchTools module shorty.' >&2
+  exit 1
+fi
 module_name=$(node -p "require('./package.json').churchtools.name")
-previous_shorty=${CT_MIGRATE_FROM_SHORTY:-}
+
+python3 - "$archive_path" "$shorty" <<'PY'
+import sys
+from zipfile import ZipFile
+
+archive_path, shorty = sys.argv[1:]
+with ZipFile(archive_path) as archive:
+    if f'src="/ccm/{shorty}/_app/inventory-bootstrap-'.encode() not in archive.read("index.html"):
+        raise SystemExit("The ZIP was built for a different ChurchTools module shorty.")
+PY
 
 cookie_jar=$(mktemp)
 trap 'rm -f "$cookie_jar"' EXIT
@@ -30,36 +43,11 @@ request --header "Authorization: Login $CT_LOGIN_TOKEN" "$base_url/api/whoami?wi
   | jq -e '.data.id | numbers' > /dev/null
 csrf_token=$(request "$base_url/api/csrftoken" | jq -er '.data | strings | select(length > 0)')
 
-modules=$(request "$base_url/api/custommodules")
-module_id=$(printf '%s\n' "$modules" \
+module_id=$(request "$base_url/api/custommodules" \
   | jq -r --arg shorty "$shorty" '
       [.data[] | select(.shorty == $shorty) | .id] |
       if length > 1 then error("Multiple modules have the same shorty") else .[0] // empty end
     ')
-
-original_module=''
-if [[ -n "$previous_shorty" && "$previous_shorty" != "$shorty" ]]; then
-  original_module=$(printf '%s\n' "$modules" \
-    | jq -c --arg shorty "$previous_shorty" '
-        [.data[] | select(.shorty == $shorty)] |
-        if length > 1 then error("Multiple legacy modules have the same shorty") else .[0] // empty end
-      ')
-  if [[ -n "$original_module" ]]; then
-    previous_id=$(jq -er '.id | select(type == "number")' <<<"$original_module")
-    if [[ -n "$module_id" && "$module_id" != "$previous_id" ]]; then
-      echo 'The new module shorty is already in use. No module was changed.' >&2
-      exit 1
-    fi
-    payload=$(jq -c --arg shorty "$shorty" 'del(.id) | .shorty = $shorty' <<<"$original_module")
-    echo "Renaming module $previous_id from $previous_shorty to $shorty."
-    request --request PUT --header "Csrf-Token: $csrf_token" --json "$payload" \
-      "$base_url/api/custommodules/$previous_id" > /dev/null
-    module_id=$previous_id
-  elif [[ -z "$module_id" ]]; then
-    echo 'The legacy module to migrate was not found.' >&2
-    exit 1
-  fi
-fi
 
 if [[ -z "$module_id" ]]; then
   echo "Creating ChurchTools module $shorty."
@@ -75,14 +63,6 @@ if [[ ! "$module_id" =~ ^[1-9][0-9]*$ ]]; then
 fi
 
 echo "Uploading the extension package to module $module_id ($shorty)."
-if ! request --header "Csrf-Token: $csrf_token" --form "files[]=@$archive_path;type=application/zip" \
-  "$base_url/api/files/custom_module/$module_id" > /dev/null; then
-  if [[ -n "$original_module" ]]; then
-    echo 'Upload failed. Restoring the previous module shorty.' >&2
-    payload=$(jq -c 'del(.id)' <<<"$original_module")
-    request --request PUT --header "Csrf-Token: $csrf_token" --json "$payload" \
-      "$base_url/api/custommodules/$module_id" > /dev/null
-  fi
-  exit 1
-fi
+request --header "Csrf-Token: $csrf_token" --form "files[]=@$archive_path;type=application/zip" \
+  "$base_url/api/files/custom_module/$module_id" > /dev/null
 echo "Uploaded to $base_url/ccm/$shorty/."

@@ -12,7 +12,10 @@ import type {
 import { canCreateInventoryCategories, getCategoryPermissions } from './permissions.ts';
 import type { CustomModulePermissions } from './permissions.ts';
 
-export const MODULE_SHORTY = metadata.churchtools.shorty;
+declare const __CT_MODULE_SHORTY__: string;
+export const MODULE_SHORTY = typeof __CT_MODULE_SHORTY__ === 'string'
+  ? __CT_MODULE_SHORTY__
+  : metadata.churchtools.shorty;
 
 export const CATEGORY_SPECS = [
   { shorty: 'locations', name: 'Standorte', description: 'Hierarchische Standorte des Inventars.' },

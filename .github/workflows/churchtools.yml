@@ -56,11 +56,14 @@ jobs:
         if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.CT_BASE_URL != '')
         env:
           CT_BASE_URL: ${{ vars.CT_BASE_URL }}
-          CT_MIGRATE_FROM_SHORTY: ${{ vars.CT_MIGRATE_FROM_SHORTY }}
+          CT_MODULE_SHORTY: ${{ vars.CT_MODULE_SHORTY }}
           CT_LOGIN_TOKEN: ${{ secrets.CT_LOGIN_TOKEN }}
         run: |
           if [[ -z "$CT_LOGIN_TOKEN" && "$GITHUB_EVENT_NAME" == push ]]; then
             echo '::notice::Set CT_LOGIN_TOKEN to enable automatic uploads to ChurchTools.'
           else
+            if [[ -n "$CT_MODULE_SHORTY" ]]; then
+              pnpm run package
+            fi
             bash scripts/deploy.sh
           fi

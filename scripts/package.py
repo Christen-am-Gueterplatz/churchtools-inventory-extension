@@ -1,5 +1,6 @@
 import hashlib
 import json
+import os
 import re
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
@@ -7,7 +8,9 @@ from zipfile import ZIP_DEFLATED, ZipFile
 meta = json.loads(Path("package.json").read_text(encoding="utf-8"))
 package_name = meta["name"]
 version = meta["version"]
-shorty = meta["churchtools"]["shorty"]
+shorty = os.getenv("CT_MODULE_SHORTY") or meta["churchtools"]["shorty"]
+if not re.fullmatch(r"[a-z0-9][a-z0-9_-]*", shorty):
+    raise SystemExit("Invalid ChurchTools module shorty.")
 
 build_dir = Path("dist")
 entry_path = build_dir / "index.html"

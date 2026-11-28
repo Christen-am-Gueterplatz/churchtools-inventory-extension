@@ -61,7 +61,9 @@ Neue Fotos können kleine Vorschaubilder in der Kategorie **Foto-Vorschaubilder*
 
 ## Updates
 
-Lade das neue ZIP in das bestehende Modul `inventar` hoch. Die gespeicherten Assets, Fotos und Rechte bleiben an der Modul-ID. Für Installationen mit dem früheren Kürzel `cagt-inventar` muss das bestehende Modul vor dem Upload umbenannt werden. Beim Deployment per Pipeline kann dazu vorübergehend `CT_MIGRATE_FROM_SHORTY=cagt-inventar` als Repository-Variable gesetzt werden. Dadurch ändern sich die Webadressen. Passe gespeicherte Direktlinks an und ersetze gegebenenfalls gedruckte QR-Codes.
+Für Module mit dem Kürzel `inventar` kannst du das Release-ZIP direkt in dasselbe Modul hochladen. Die Daten und Rechte gehören zur Modul-ID.
+
+Installationen mit einem anderen Kürzel, etwa `cagt-inventar`, brauchen ein dafür gebautes ZIP. Setze beim Build und beim automatischen Upload `CT_MODULE_SHORTY` auf das vorhandene Kürzel. Die Pipeline veröffentlicht das allgemeine ZIP weiterhin mit `inventar`.
 
 ## Lizenz
 
@@ -74,6 +76,7 @@ Der Workflow **ChurchTools Extension** prüft und paketiert auf Pull Requests un
 | Typ | Name | Wert |
 | --- | --- | --- |
 | Variable | `CT_BASE_URL` | HTTPS-Adresse der eigenen ChurchTools-Instanz |
+| Variable (optional) | `CT_MODULE_SHORTY` | Vorhandenes Kürzel bei Bestandsinstallationen |
 | Secret | `CT_LOGIN_TOKEN` | ChurchTools-Login-Token eines Kontos mit **Erweiterungen verwalten** und **System-Einstellungen verwalten** |
 
 ## Prüfung
