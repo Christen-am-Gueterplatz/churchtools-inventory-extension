@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.2
+
+- Die Etikettenauswahl zeigt Maß, Stückzahl und Raster direkt an und verzichtet auf unvollständige Artikelnummern-Listen; das Benutzerhandbuch erklärt Vorlagencodes und Bogengeometrie ausführlicher.
+
 ## 1.1.1
 
 - Die Vorlage Avery Zweckform 3657 führt zusätzlich die kompatiblen Artikelnummern `4780` und `6126`.

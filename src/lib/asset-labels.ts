@@ -5,7 +5,6 @@ import type { Asset } from './inventory';
 import {
   avery3657,
   DEFAULT_LABEL_FORMAT_ID,
-  findLabelFormatByProduct,
   getLabelFormat,
   LABEL_FORMATS,
   labelsPerSheet,
@@ -15,7 +14,6 @@ import {
 export {
   avery3657,
   DEFAULT_LABEL_FORMAT_ID,
-  findLabelFormatByProduct,
   getLabelFormat,
   LABEL_FORMATS,
   labelsPerSheet,

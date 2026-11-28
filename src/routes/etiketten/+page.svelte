@@ -406,8 +406,7 @@
       </select>
     </header>
     <div class="panel-body">
-      <p>A4 · {perSheet} Etiketten · {activeFormat.width.toLocaleString('de-DE')} × {activeFormat.height.toLocaleString('de-DE')} mm</p>
-      <p class="format-compat">Kompatible Artikelnummern: {activeFormat.compatibleProducts.join(', ')}</p>
+      <p>A4 · {perSheet} Etiketten ({activeFormat.columns} × {activeFormat.rows}) · {activeFormat.width.toLocaleString('de-DE')} × {activeFormat.height.toLocaleString('de-DE')} mm</p>
       <details class="print-settings">
         <summary>
           <Settings2 size={16} aria-hidden="true" />
@@ -602,7 +601,6 @@
     border-top: 1px solid var(--inventory-divider);
   }
   .print-switch, .quantity-field { display: inline-flex; align-items: center; gap: var(--space-xs); }
-  .format-compat { margin: 0; font-size: 0.875rem; opacity: 0.8; }
   .preview-jump { display: none; }
   @media (max-width: 420px) { .filter-fields { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 760px) {
