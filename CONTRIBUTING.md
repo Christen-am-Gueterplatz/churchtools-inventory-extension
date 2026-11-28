@@ -19,7 +19,13 @@ pnpm run dev
 
 Die Entwicklungsadresse ist `http://localhost:5173/ccm/inventar/`. Für echte Daten benötigt die App eine erreichbare ChurchTools-API und eine berechtigte Sitzung. Teste Änderungen mit einer Testinstanz oder fiktiven Daten.
 
-Erstelle einen Branch, halte den PR auf eine Änderung begrenzt und beschreibe das Ergebnis und deine Prüfungen. Code und Commits sind Englisch, Texte in der Oberfläche Deutsch. Verwende Conventional Commits wie `fix:` oder `docs:`. Weitere Projektkonventionen stehen in [AGENTS.md](AGENTS.md).
+Erstelle einen Branch, halte den PR auf eine Änderung begrenzt und beschreibe das Ergebnis und deine Prüfungen. Vor jedem Beitrag lohnt sich ein Blick in [AGENTS.md](AGENTS.md) — dort sind alle verbindlichen Projektkonventionen für Entwickelnde und KI-Agenten festgehalten:
+
+- **Sprache & Commits:** Code, Bezeichner, Kommentare und Commit-Nachrichten auf **Englisch** (Conventional Commits wie `feat:`, `fix:`, `refactor:`, `docs:`, `test:`, `ci:`, `chore:`), alle Texte in der Benutzeroberfläche auf **Deutsch**.
+- **Versionierung & Changelog:** Vor release-relevanten Änderungen auf `main` wird die Version in [package.json](package.json) per SemVer angehoben und ein kurzer deutscher Eintrag unter derselben Version in [CHANGELOG.md](CHANGELOG.md) ergänzt.
+- **Architektur & Plattformregeln:** Überblick über Store, Komponenten, ChurchTools-KV-Store und CSP-konformes Packaging in [AGENTS.md](AGENTS.md).
+
+Führe vor einem Pull Request lokal dieselben Prüfungen wie die CI-Pipeline aus:
 
 ```sh
 pnpm run lint

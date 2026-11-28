@@ -43,6 +43,13 @@ pnpm run package
 
 Für ein anderes Modulkürzel führt ihr den Paketbau mit `CT_MODULE_SHORTY=mein-kuerzel pnpm run package` aus. Das ZIP liegt anschließend unter `releases/`. Ladet es in ChurchTools in das Modul mit demselben Kürzel hoch.
 
+## Speicherlimits und Datenhaltung
+
+- **ChurchTools-Kontingent:** In ChurchTools-Lizenzen sind standardmäßig **5 GB** Gesamtspeicher enthalten (bei Bedarf über den ChurchTools-Support erweiterbar). Das systemweite Upload-Limit einzelner Dateien liegt je nach Instanz bei rund **130 MB**.
+- **Key-Value-Speicher für Custom Modules:** Die Extension speichert Standorte, Labels, Assets, Dateimetadaten und Vorschaubilder in den `customdatavalues`-Kategorien des Moduls. Dieser Speicher ist für kompakte JSON-Einträge gedacht, nicht für große Binärdateien.
+- **Automatische Bildkomprimierung & Chunking:** Fotos werden beim Hochladen im Browser verkleinert (Hauptbild maximal 640 px Kantenlänge, Vorschaubild maximal 128 px) und für die Kategorie **Foto-Daten** (`photo-chunks`) in Blöcke von höchstens **8.800 Zeichen** aufgeteilt, damit einzelne KV-Einträge zuverlässig innerhalb der API-Grenzen bleiben.
+- **Handbücher und größere Dokumente:** Hinterlegt PDFs, Anleitungen oder Videos am besten als HTTP(S)-Link am Asset (z. B. auf ein ChurchTools-Wiki, Nextcloud oder Herstellerseiten), statt große Dateien über den KV-Speicher abzubilden.
+
 ## Erster Rundgang
 
 Nach der Installation zeigt die Übersicht den Standortbaum, die Filter und die Inventarliste. In einer neuen Instanz beginnt die Liste leer. Der Screenshot zeigt eine Demo mit Beispieldaten.

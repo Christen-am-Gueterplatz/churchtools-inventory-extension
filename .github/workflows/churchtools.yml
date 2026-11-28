@@ -8,20 +8,21 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: churchtools-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
-  build:
+  verify:
+    name: Lint, Check, Test & Build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - name: Read release notes from changelog
+      - name: Check release notes from changelog
         run: python3 scripts/release-notes.py > "$RUNNER_TEMP/inventory-release-notes.md"
       - uses: pnpm/action-setup@v5
       - uses: actions/setup-node@v6
@@ -29,17 +30,38 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm run lint
-      - run: pnpm run check
-      - run: pnpm test
-      - run: pnpm run package
+      - name: Lint
+        run: pnpm run lint
+      - name: Type and Svelte check
+        run: pnpm run check
+      - name: Unit tests
+        run: pnpm test
+      - name: Package extension
+        run: pnpm run package
       - uses: actions/upload-artifact@v6
         with:
           name: churchtools-inventory-extension
           path: releases/churchtools-inventory-extension-v*.zip
           if-no-files-found: error
+
+  publish:
+    name: Release & Deploy
+    needs: verify
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Read release notes from changelog
+        run: python3 scripts/release-notes.py > "$RUNNER_TEMP/inventory-release-notes.md"
+      - uses: actions/download-artifact@v5
+        with:
+          name: churchtools-inventory-extension
+          path: releases
       - name: Publish GitHub Release
-        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
@@ -56,8 +78,16 @@ jobs:
               --target "$GITHUB_SHA" \
               --notes-file "$notes"
           fi
+      - name: Setup pnpm and Node for custom shorty rebuild
+        if: (github.event_name == 'workflow_dispatch' || vars.CT_BASE_URL != '') && vars.CT_MODULE_SHORTY != ''
+        uses: pnpm/action-setup@v5
+      - if: (github.event_name == 'workflow_dispatch' || vars.CT_BASE_URL != '') && vars.CT_MODULE_SHORTY != ''
+        uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
       - name: Publish to ChurchTools
-        if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.CT_BASE_URL != '')
+        if: github.event_name == 'workflow_dispatch' || vars.CT_BASE_URL != ''
         env:
           CT_BASE_URL: ${{ vars.CT_BASE_URL }}
           CT_MODULE_SHORTY: ${{ vars.CT_MODULE_SHORTY }}
@@ -67,6 +97,7 @@ jobs:
             echo '::notice::Set CT_LOGIN_TOKEN to enable automatic uploads to ChurchTools.'
           else
             if [[ -n "$CT_MODULE_SHORTY" ]]; then
+              pnpm install --frozen-lockfile
               pnpm run package
             fi
             bash scripts/deploy.sh
