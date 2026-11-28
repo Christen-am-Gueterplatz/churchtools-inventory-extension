@@ -14,6 +14,8 @@ test('LABEL_FORMATS includes manufacturer, templateCode, and compatible product 
 
 test('findLabelFormatByProduct resolves template codes and compatible article numbers', () => {
   assert.equal(findLabelFormatByProduct('3657-200')?.id, 'avery-3657');
+  assert.equal(findLabelFormatByProduct('4780')?.id, 'avery-3657');
+  assert.equal(findLabelFormatByProduct('6126')?.id, 'avery-3657');
   assert.equal(findLabelFormatByProduct('6605')?.id, 'avery-3474');
   assert.equal(findLabelFormatByProduct('6602')?.id, 'avery-3475');
   assert.equal(findLabelFormatByProduct('unknown'), undefined);

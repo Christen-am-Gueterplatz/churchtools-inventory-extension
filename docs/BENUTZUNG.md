@@ -67,7 +67,7 @@ Unterstützte DIN-A4-Etikettenbögen (Standard: **Avery Zweckform 3657**). Maßg
 | Vorlage (Softwarecode) | Etikettengröße | Aufteilung | Etiketten pro Bogen | Kompatible Artikelnummern |
 | --- | --- | --- | --- | --- |
 | Avery Zweckform 3666 | 38 × 21,2 mm | 5 × 13 | 65 | 3666, 3666-10, 3666-200 |
-| Avery Zweckform 3657 | 48,5 × 25,4 mm | 4 × 10 | 40 | 3657, 3657-200 |
+| Avery Zweckform 3657 | 48,5 × 25,4 mm | 4 × 10 | 40 | 3657, 3657-200, 4780, 6126 |
 | Avery Zweckform 3658 | 64,6 × 33,8 mm | 3 × 8 | 24 | 3658, 3658-10, 3658-200 |
 | Avery Zweckform 3474 | 70 × 37 mm | 3 × 8 | 24 | 3474, 3474-10, 3474-200, 6605 |
 | Avery Zweckform 3475 | 70 × 36 mm | 3 × 8 | 24 | 3475, 3475-200, 6602 |

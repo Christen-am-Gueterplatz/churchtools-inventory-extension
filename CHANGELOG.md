@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1
+
+- Die Vorlage Avery Zweckform 3657 führt zusätzlich die kompatiblen Artikelnummern `4780` und `6126`.
+
 ## 1.1.0
 
 - Etikettenformate führen jetzt Hersteller, Vorlagencode und kompatible Artikelnummern mit und zeigen Maß, Stückzahl und kompatible Nummern direkt in der Auswahl.
