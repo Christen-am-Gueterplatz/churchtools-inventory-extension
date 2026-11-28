@@ -90,7 +90,7 @@
         <h2 class="section-heading" id="label-title">{label.name}</h2>
       </div>
       <span class="total-badge">
-        {summaries.length} {summaries.length === 1 ? 'Artikel' : 'Artikel'} · {totalQuantity} Stück
+        {summaries.length} {summaries.length === 1 ? 'Asset' : 'Assets'} · {totalQuantity} Stück
       </span>
     </header>
     {#if label.description}
@@ -118,7 +118,7 @@
 
   <section class="panel" aria-labelledby="label-contents-title">
     <header class="panel-titlebar">
-      <h2 class="section-heading" id="label-contents-title"><Boxes size={17} aria-hidden="true" /> Artikel</h2>
+      <h2 class="section-heading" id="label-contents-title"><Boxes size={17} aria-hidden="true" /> Assets</h2>
       <span>{totalQuantity} Stück</span>
     </header>
     <div class="panel-body">

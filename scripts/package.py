@@ -26,7 +26,7 @@ if len(bootstraps) != 1 or "document.currentScript.parentElement" not in bootstr
 
 bootstrap = bootstraps[0]
 script = (
-    'if (document.currentScript?.parentElement?.id === "cagt-inventar-root") {\n'
+    'if (document.currentScript?.parentElement?.id === "inventar-root") {\n'
     + bootstrap[1]
     + "\n}\n"
 ).encode("utf-8")
@@ -38,6 +38,7 @@ html = html[:bootstrap.start()] + script_tag + html[bootstrap.end():]
 archive_path.parent.mkdir(exist_ok=True)
 with ZipFile(archive_path, "w", compression=ZIP_DEFLATED) as archive:
     archive.writestr("index.html", html)
+    archive.write("LICENSE")
     archive.writestr(script_path, script)
     for path in sorted(build_dir.rglob("*")):
         if path.is_file() and path != entry_path and path.suffix != ".map":

@@ -11,7 +11,7 @@ Guidelines and technical findings for working in `churchtools-inventory-extensio
 
 ## Commands
 
-- `pnpm run dev` — local dev server at `http://localhost:5173/ccm/cagt-inventar/`
+- `pnpm run dev` — local dev server at `http://localhost:5173/ccm/inventar/`
 - `pnpm run check` — `svelte-kit sync` + `svelte-check`
 - `pnpm run lint` — ESLint across TS and Svelte files
 - `pnpm test` — unit tests via Node 24 built-in test runner (`node --test --experimental-strip-types tests/*.test.ts`)
@@ -19,7 +19,7 @@ Guidelines and technical findings for working in `churchtools-inventory-extensio
 
 ## Architecture
 
-- `src/routes/+layout.ts`: `ssr = false`, `prerender = false`, `trailingSlash = 'always'` (SPA mode with `fallback: 'index.html'`, served by ChurchTools for all `/ccm/cagt-inventar/*` subpaths).
+- `src/routes/+layout.ts`: `ssr = false`, `prerender = false`, `trailingSlash = 'always'` (SPA mode with `fallback: 'index.html'`, served by ChurchTools for all `/ccm/inventar/*` subpaths).
 - `src/routes/+layout.svelte`: Shared layout shell, design tokens, global control styles, and initialization of `inventoryStore`.
 - `src/lib/store.svelte.ts`: Shared Svelte 5 reactive state and CRUD mutations (`inventoryStore`).
 - `src/routes/`: Sub-pages (`+page.svelte`, `asset/neu/`, `asset/[assetId]/`, `asset/[assetId]/bearbeiten/`, `standorte/`, `labels/`).
@@ -39,4 +39,4 @@ Guidelines and technical findings for working in `churchtools-inventory-extensio
 1. **Static Embedding & CSP (`scripts/package.py`):**
    ChurchTools serves extensions under `/ccm/<shorty>/` and enforces a Content Security Policy that blocks inline `<script>` boot blocks. `package.py` extracts SvelteKit's inline bootstrap script into an external file and zips `dist/` at the archive root.
 2. **Deployment (`scripts/deploy.sh`):**
-   `scripts/deploy.sh` creates the custom module `cagt-inventar` (`Inventar`) on first upload if it does not exist yet and uploads the packaged ZIP to `/api/files/custom_module/{moduleId}`.
+   `scripts/deploy.sh` creates the custom module `inventar` (`Inventar`) on first upload if it does not exist yet and uploads the packaged ZIP to `/api/files/custom_module/{moduleId}`.

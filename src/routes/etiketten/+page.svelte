@@ -246,8 +246,8 @@
           <label>
             <span class="field-label"><Layers size={15} aria-hidden="true" /> Etikettentyp</span>
             <select bind:value={entryType}>
-              <option value="all">Geräte und Standorte</option>
-              <option value="assets">Nur Geräte</option>
+              <option value="all">Assets und Standorte</option>
+              <option value="assets">Nur Assets</option>
               <option value="locations">Nur Standorte</option>
             </select>
           </label>
@@ -257,12 +257,12 @@
               label="Standort inkl. Unterstandorte" emptyLabel="Alle Standorte" unknownLabel="Unbekannter Standort" />
           </div>
           <div class="picker-field">
-            <span class="field-label"><Tag size={15} aria-hidden="true" /> Geräte-Label</span>
+            <span class="field-label"><Tag size={15} aria-hidden="true" /> Asset-Label</span>
             <FilterPicker options={inventoryStore.labels} bind:value={labelId} kind="label"
-              label="Geräte-Label" emptyLabel="Alle Labels" unknownLabel="Unbekanntes Label" disabled={entryType === 'locations'} />
+              label="Asset-Label" emptyLabel="Alle Labels" unknownLabel="Unbekanntes Label" disabled={entryType === 'locations'} />
           </div>
           <label>
-            <span class="field-label"><Activity size={15} aria-hidden="true" /> Geräte-Status</span>
+            <span class="field-label"><Activity size={15} aria-hidden="true" /> Asset-Status</span>
             <select bind:value={status} disabled={entryType === 'locations'}>
               <option value="all">Alle Status</option>
               {#each Object.entries(STATUS_LABELS) as [value, label] (value)}
@@ -299,7 +299,7 @@
         </div>
         <div class="action-row" role="group" aria-label="Druckmenge der sichtbaren Treffer">
           <button type="button" onclick={() => setVisibleCopies('stock')} disabled={!visibleEntries.length}
-            title="Je Gerät nach gefiltertem Bestand, je Standort ein Etikett">
+            title="Je Asset nach gefiltertem Bestand, je Standort ein Etikett">
             <Layers size={16} aria-hidden="true" /> Nach Bestand
           </button>
           <button type="button" onclick={() => setVisibleCopies('one')} disabled={!visibleCount}>
@@ -336,8 +336,8 @@
       <div class="selection-list">
         {#if visibleEntries.length}
           <section aria-labelledby="device-labels-heading">
-            <h4 class="section-heading" id="device-labels-heading"><Package size={16} aria-hidden="true" /> Geräte ({visibleEntries.length})</h4>
-            <Pagination total={visibleEntries.length} bind:page={assetPage} label="Geräte blättern" />
+            <h4 class="section-heading" id="device-labels-heading"><Package size={16} aria-hidden="true" /> Assets ({visibleEntries.length})</h4>
+            <Pagination total={visibleEntries.length} bind:page={assetPage} label="Assets blättern" />
             <div class="label-grid">
               {#each assetsOnPage as { asset, copies } (asset.id)}
                 {@const thumb = inventoryStore.getThumbnail(asset.primaryPhotoId)}

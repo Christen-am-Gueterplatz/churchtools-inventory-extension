@@ -219,11 +219,11 @@ test('labelContrastColor picks readable foreground text for dark and light label
 
 test('parseScannedInventoryTarget extracts asset, standort, and canonical IDs', () => {
   assert.deepEqual(
-    parseScannedInventoryTarget('https://guepla4.church.tools/ccm/cagt-inventar/asset/000-004/'),
+    parseScannedInventoryTarget('https://gemeinde.example/ccm/inventar/asset/000-004/'),
     { assetId: '000-004' }
   );
   assert.deepEqual(
-    parseScannedInventoryTarget('https://guepla4.church.tools/ccm/cagt-inventar/standort/000-037/'),
+    parseScannedInventoryTarget('https://gemeinde.example/ccm/cagt-inventar/standort/000-037/'),
     { locationId: '000-037' }
   );
   assert.deepEqual(parseScannedInventoryTarget('000-011'), { id: '000-011' });

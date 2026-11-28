@@ -48,7 +48,7 @@
   <AssetGrid summaries={articles} locations={inventoryStore.locations} labels={inventoryStore.labels}
     viewMode={filters.viewMode} sortOrder={filters.sortOrder} />
 {:else if !node.children.length}
-  <p>{node.directAssets ? 'Keine Artikel für die gewählten Filter gefunden.' : 'Diesem Standort sind noch keine Artikel zugeordnet.'}</p>
+  <p>{node.directAssets ? 'Keine Assets für die gewählten Filter gefunden.' : 'Diesem Standort sind noch keine Assets zugeordnet.'}</p>
 {/if}
 
 {#each node.children as child (child.location.id)}

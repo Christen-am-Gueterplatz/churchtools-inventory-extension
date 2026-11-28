@@ -54,10 +54,10 @@
       <h1 id="inventory-title">
         <a href={resolve('/')} class="brand-link">
           <Boxes size={23} aria-hidden="true" />
-          <span>Technikinventar</span>
+          <span>Inventar</span>
         </a>
       </h1>
-      <p>Verwaltung von Geräten, Standorten, Stückzahlen und Dokumentationen bei Christen am Güterplatz.</p>
+      <p>Verwaltung von Assets, Standorten, Stückzahlen und Dokumentation.</p>
     </div>
     {#if inventoryStore.loaded && inventoryStore.canView}
       <div class="header-right">

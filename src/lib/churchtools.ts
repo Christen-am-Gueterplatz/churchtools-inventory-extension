@@ -1,3 +1,4 @@
+import metadata from '../../package.json' with { type: 'json' };
 import { CHUNK_CHAR_LIMIT, isInventoryLink, normalizePurchaseDate, splitIntoChunks } from './inventory.ts';
 import type {
   Asset,
@@ -11,10 +12,10 @@ import type {
 import { canCreateInventoryCategories, getCategoryPermissions } from './permissions.ts';
 import type { CustomModulePermissions } from './permissions.ts';
 
-export const MODULE_SHORTY = 'cagt-inventar';
+export const MODULE_SHORTY = metadata.churchtools.shorty;
 
 export const CATEGORY_SPECS = [
-  { shorty: 'locations', name: 'Standorte', description: 'Hierarchische Standorte des Technikinventars.' },
+  { shorty: 'locations', name: 'Standorte', description: 'Hierarchische Standorte des Inventars.' },
   { shorty: 'labels', name: 'Labels', description: 'Farbige Kategorien und Labels für Assets.' },
   { shorty: 'products', name: 'Assets', description: 'Inventar-Assets inklusive Beschreibung, Links und Standortverteilung.' },
   { shorty: 'files', name: 'Dateimetadaten', description: 'Metadaten für Asset-Fotos.' },
@@ -127,7 +128,7 @@ export async function getInventoryPermissions(): Promise<CustomModulePermissions
   return data[MODULE_SHORTY] ?? {};
 }
 
-/** Resolves the custom module ID for cagt-inventar. */
+/** Resolves the custom module ID for the inventory extension. */
 export async function getInventoryModuleId(): Promise<number> {
   const modules = await list<{ id: number; shorty: string }>('/custommodules');
   const match = modules.find(item => item.shorty === MODULE_SHORTY);

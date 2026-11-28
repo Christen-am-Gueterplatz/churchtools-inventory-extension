@@ -430,7 +430,7 @@ class InventoryStore {
       return `„${loc.name}“ hat noch Unterstandorte. Bitte verschiebe oder lösche diese zuerst.`;
     }
     if (this.assets.some(asset => asset.placements.some(placement => placement.locationId === loc.id))) {
-      return `„${loc.name}“ enthält noch Geräte. Ordne sie zuerst einem anderen Standort zu.`;
+      return `„${loc.name}“ enthält noch Assets. Ordne sie zuerst einem anderen Standort zu.`;
     }
     return '';
   }
@@ -478,7 +478,7 @@ class InventoryStore {
   exportCsv(assets: Asset[] = this.assets): void {
     const csv = exportInventoryCsv(assets, this.locations, this.labels);
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-    triggerDownload(url, `technikinventar-${new Date().toISOString().slice(0, 10)}.csv`);
+    triggerDownload(url, `inventar-${new Date().toISOString().slice(0, 10)}.csv`);
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
@@ -509,7 +509,7 @@ class InventoryStore {
       2
     );
     const url = URL.createObjectURL(new Blob([payload], { type: 'application/json' }));
-    triggerDownload(url, `technikinventar-${new Date().toISOString().slice(0, 10)}.json`);
+    triggerDownload(url, `inventar-${new Date().toISOString().slice(0, 10)}.json`);
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 }

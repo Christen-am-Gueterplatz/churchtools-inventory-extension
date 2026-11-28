@@ -321,7 +321,7 @@
   </div>
 
   <label>Beschreibung
-    <textarea rows="4" bind:value={description} placeholder="Funktion und weitere Hinweise zum Gerät …"></textarea>
+    <textarea rows="4" bind:value={description} placeholder="Funktion und weitere Hinweise zum Asset …"></textarea>
   </label>
 
   {#if labels.length}
