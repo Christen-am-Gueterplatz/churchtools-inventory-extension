@@ -13,6 +13,8 @@
 
 Verwalte Technik, Möbel, Werkzeuge und anderes Material in deiner eigenen ChurchTools-Instanz.
 
+![Inventarübersicht mit Standortbaum, Suche, Label-Filtern und Asset-Karten](.github/assets/inventory-overview.png)
+
 - **Assets & Standorte:** Assets (mit Beschreibung, Fotos, Links, Handbüchern und farbigen Labels) lassen sich auf beliebig viele Standorte im hierarchischen Standort-Baum verteilen (inklusive Stückzahl, eigener Asset-ID `000-xxx`, Ausführungshinweis und Status).
 - **Suche, Filter & Export:** Volltextsuche über Namen, Asset-IDs, Standorte und Beschreibungen, Karten- oder Tabellenansicht sowie CSV- und JSON-Backup-Export.
 - **QR-Direktlinks:** Assets und Standorte öffnen sich unter `/ccm/inventar/asset/<assetId>/` und `/ccm/inventar/standort/<assetId>/`. Gedruckte Links über die Asset-ID müssen nach einer ID-Änderung ersetzt werden. Alte Standortlinks mit UUID funktionieren weiterhin.
