@@ -1,0 +1,77 @@
+# Benutzeranleitung
+
+[Zurück zur README](../README.md) · [Installation und Rechte](INSTALLATION.md)
+
+Alle Screenshots zeigen eine Demo-Extension mit fiktiven Assets und KI-generierten Produktbildern.
+
+- [Übersicht und Suche](#übersicht-und-suche)
+- [Assets anlegen und bearbeiten](#assets-anlegen-und-bearbeiten)
+- [Standorte und Stückzahlen verwalten](#standorte-und-stückzahlen-verwalten)
+- [Labels verwalten](#labels-verwalten)
+- [QR-Etiketten drucken und scannen](#qr-etiketten-drucken-und-scannen)
+- [Daten exportieren](#daten-exportieren)
+
+## Übersicht und Suche
+
+Öffne **Inventar** im ChurchTools-Menü. Der Standortbaum links schränkt die Liste auf den gewählten Standort und seine Unterstandorte ein. Mit dem Pfeil neben einem Standort öffnest du dessen eigene Seite.
+
+- Suche nach Name, Asset-ID oder Standort. Status und Labels lassen sich mit der Suche kombinieren.
+- Wähle die Karten- oder Tabellenansicht. Im Sortierfeld legst du das Kriterium fest, über den Pfeil daneben die Richtung.
+- **Filter zurücksetzen** hebt die aktiven Filter der Übersicht auf. Auf Standort- und Labelseiten bleibt der jeweilige Seitenumfang erhalten.
+- Bei längeren Listen findest du die Seitennavigation oberhalb und unterhalb der Ergebnisse.
+
+![Übersicht mit ChurchTools-Kopfzeile, Standortbaum und Kartenansicht](images/uebersicht.png)
+
+## Assets anlegen und bearbeiten
+
+1. Klicke auf **Neues Asset**. Wenn du von einer Standort- oder Labelseite startest, wird der jeweilige Standort oder das Label vorausgewählt.
+2. Gib einen Namen, eine eindeutige **Asset-ID** und die **Gesamtanzahl** ein. Ein Asset kann mehrere gleichartige Stücke mit derselben ID enthalten. Die Extension schlägt beim Anlegen eine ID vor.
+3. Ergänze bei Bedarf Hersteller, Modellnummer, Kaufpreis, Bestandsdatum, Beschreibung, Labels, Links und ein Foto.
+4. Verteile die Stücke auf Standorte und klicke auf **Speichern**.
+
+Klicke in der Übersicht auf ein Asset, um seine Detailseite zu öffnen. Dort siehst du Foto, Beschreibung, Dokumentationslinks und Standortverteilung. Über **Bearbeiten** kannst du die Angaben ändern. **Asset löschen** fragt vor dem endgültigen Löschen noch einmal nach.
+
+![Asset-Detailseite mit Foto, Informationen und Standortverteilung](images/asset-detail.png)
+
+![Asset-Formular mit Stammdaten und Labels](images/asset-bearbeiten.png)
+
+## Standorte und Stückzahlen verwalten
+
+Klicke im Standortbaum auf **Verwalten** und dann auf **Standort anlegen**. Ein Standort kann ein Raum, ein Regal oder eine Kiste sein. Mit **Übergeordneter Standort** ordnest du ihn in den Baum ein. Die Asset-ID ermöglicht einen Direktlink und ein eigenes QR-Etikett.
+
+![Standortverwaltung mit hierarchischen Pfaden und Aktionen](images/standorte.png)
+
+Unter **Standortverteilung** im Asset-Formular legst du fest, wie viele Stück an welchem Ort liegen. Jede Zuordnung kann einen eigenen Status und eigene Notizen haben. Die Summe der Zuordnungen darf die Gesamtanzahl nicht überschreiten. Noch nicht zugeordnete Stücke bleiben Teil des Gesamtbestands.
+
+Zum Umbuchen klicke bei einer Zuordnung auf **Verschieben**, wähle die Stückzahl und den Zielstandort und bestätige mit **Jetzt verschieben**. Auf dem Desktop kannst du die Zuordnung auch auf ein eingeblendetes Ziel ziehen. Mit **Speichern** übernimmst du die Änderung ins Inventar.
+
+![Standortverteilung mit Auswahl von Stückzahl und Zielstandort](images/standortverteilung.png)
+
+## Labels verwalten
+
+Labels können beispielsweise Gerätegruppen, Einsatzzwecke oder Zuständigkeiten beschreiben. Über **Labels → Verwalten** legst du ein Label mit Name und Farbe an. Icon und Beschreibung sind optional.
+
+Weise Labels im Asset-Formular zu. Klicke in der Übersicht auf ein Label, um danach zu filtern. Die Labelseite erreichst du über ein Label am Asset oder über die Labelverwaltung. Dort kannst du die zugehörigen Assets weiter nach Standort, einem zusätzlichen Label und weiteren Kriterien filtern.
+
+![Labelverwaltung mit Beispielen und Aktionen zum Bearbeiten und Anlegen](images/labels.png)
+
+## QR-Etiketten drucken und scannen
+
+1. Öffne **Etiketten drucken** für den gesamten Bestand oder **Etikettenbogen** auf einer Asset-, Standort- oder Labelseite für deren Umfang.
+2. Filtere die Liste und setze auf den Karten **Drucken** und **Anzahl**. Die Sammelaktionen gelten für alle Treffer des Filters, auch auf anderen Ergebnisseiten. Änderungen am Filter behalten die bisherigen Druckmengen bei. Falls dadurch ausgewählte Einträge ausgeblendet sind, kannst du sie mit **Ausgeblendete abwählen** aus der Druckauswahl entfernen.
+3. Wähle das passende Bogenformat. Unter **Druckeinstellungen** kannst du die erste freie Position und den Druckversatz festlegen.
+4. Prüfe die Vorschau und lade das PDF herunter. Drucke es einseitig auf A4 in **tatsächlicher Größe (100 %)**. Ein Probedruck mit Schnittlinien auf Normalpapier hilft beim Abgleich.
+
+Standortetiketten können direkt auf Räume, Regale oder Kisten verweisen. In der mobilen Ansicht findest du **Scannen** im Inventarkopf. Erlaube den Kamerazugriff, wenn der Browser danach fragt. QR-Links lassen sich auch mit der Handykamera öffnen. Für den Zugriff gelten die Berechtigungen der ChurchTools-Instanz. Wenn sich die Asset-ID oder der URL-Pfad ändert, ersetze das betroffene Etikett.
+
+![Etikettendruck mit Bogenvorschau, Druckmengen und Auswahlfiltern](images/etikettendruck.png)
+
+![Mobiler Inventarkopf mit der Schaltfläche Scannen](images/mobil-scannen.png)
+
+## Daten exportieren
+
+Öffne **Exportieren** und wähle **CSV-Tabelle** oder **JSON-Datei**. In der Übersicht exportierst du den gesamten Bestand, auf einer Standort- oder Labelseite die Assets im Umfang dieser Seite. Such- und Anzeigefilter ändern diesen Umfang nicht.
+
+CSV eignet sich für Tabellenprogramme. JSON enthält strukturierte Inventardaten und Dateimetadaten. Separat gespeicherte Fotoblöcke und Vorschaubilder sind vom JSON-Export ausgenommen.
+
+![Exportmenü mit CSV-Tabelle und JSON-Datei](images/export.png)
