@@ -32,7 +32,6 @@ Die Extension bietet eine Karten- und Tabellenansicht, Standortverteilung mit St
 
 - [Homebox](https://github.com/sysadminsmedia/homebox) war eine Inspiration für Inventaransicht und Etikettendruck.
 - Das [ChurchTools Extension Boilerplate](https://github.com/churchtools/extension-boilerplate) und die [Inventar-Demo von eqrm](https://github.com/eqrm/churchtools-inventory-extension-demo) dienten als technische Orientierung.
-- Die SvelteKit-Grundstruktur sowie die Build- und Deployment-Pipeline stammen aus unserem Template [churchtools-planning-extension](https://github.com/Christen-am-Gueterplatz/churchtools-planning-extension).
 
 <p>
   <img alt="Built with love" src="https://img.shields.io/badge/Built%20with-%E2%99%A5-cf5022?style=for-the-badge&labelColor=e15b26">
