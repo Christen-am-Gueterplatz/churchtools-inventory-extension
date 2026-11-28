@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0
+
+- Etikettenformate führen jetzt Hersteller, Vorlagencode und kompatible Artikelnummern mit und zeigen Maß, Stückzahl und kompatible Nummern direkt in der Auswahl.
+- Die Dokumentation ergänzt Hinweise zu kompatiblen Etikettenbögen, Speicherlimits und empfohlenen Bestandsgrößen.
+
 ## 1.0.3
 
 - Beim Seitenwechsel und beim Sprung nach oben scrollt die Ansicht sofort zur Zielposition.

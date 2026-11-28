@@ -401,12 +401,13 @@
         value={activeFormat.id}
         onchange={(event) => selectFormat(event.currentTarget.value)}>
         {#each LABEL_FORMATS as format (format.id)}
-          <option value={format.id}>{format.name} ({format.columns * format.rows}×)</option>
+          <option value={format.id}>{format.width.toLocaleString('de-DE')} × {format.height.toLocaleString('de-DE')} mm – {format.columns * format.rows} Etiketten ({format.name})</option>
         {/each}
       </select>
     </header>
     <div class="panel-body">
       <p>A4 · {perSheet} Etiketten · {activeFormat.width.toLocaleString('de-DE')} × {activeFormat.height.toLocaleString('de-DE')} mm</p>
+      <p class="format-compat">Kompatible Artikelnummern: {activeFormat.compatibleProducts.join(', ')}</p>
       <details class="print-settings">
         <summary>
           <Settings2 size={16} aria-hidden="true" />
@@ -601,6 +602,7 @@
     border-top: 1px solid var(--inventory-divider);
   }
   .print-switch, .quantity-field { display: inline-flex; align-items: center; gap: var(--space-xs); }
+  .format-compat { margin: 0; font-size: 0.875rem; opacity: 0.8; }
   .preview-jump { display: none; }
   @media (max-width: 420px) { .filter-fields { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 760px) {

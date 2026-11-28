@@ -62,18 +62,18 @@ Weise Labels im Asset-Formular zu. Klicke in der Übersicht auf ein Label, um da
 3. Wähle das passende Bogenformat. Unter **Druckeinstellungen** kannst du die erste freie Position und den Druckversatz festlegen.
 4. Prüfe die Vorschau und lade das PDF herunter. Drucke es einseitig auf A4 in **tatsächlicher Größe (100 %)**. Ein Probedruck mit Schnittlinien auf Normalpapier hilft beim Abgleich.
 
-Unterstützte DIN-A4-Etikettenbögen (Standard: **Avery Zweckform 3657**):
+Unterstützte DIN-A4-Etikettenbögen (Standard: **Avery Zweckform 3657**). Maßgeblich ist jeweils der **Softwarecode (Druckvorlage)** samt Seitenrändern und Etikettenabständen; viele Packungsgrößen oder Materialvarianten teilen sich dieselbe Vorlage:
 
-| Bogenformat | Etikettengröße | Aufteilung | Etiketten pro Bogen |
-| --- | --- | --- | --- |
-| Avery Zweckform 3666 | 38 × 21,2 mm | 5 × 13 | 65 |
-| Avery Zweckform 3657 | 48,5 × 25,4 mm | 4 × 10 | 40 |
-| Avery Zweckform 3658 | 64,6 × 33,8 mm | 3 × 8 | 24 |
-| Avery Zweckform 3474 | 70 × 37 mm | 3 × 8 | 24 |
-| Avery Zweckform 3475 | 70 × 36 mm | 3 × 8 | 24 |
-| Avery Zweckform 3659 | 97 × 42,3 mm | 2 × 6 | 12 |
+| Vorlage (Softwarecode) | Etikettengröße | Aufteilung | Etiketten pro Bogen | Kompatible Artikelnummern |
+| --- | --- | --- | --- | --- |
+| Avery Zweckform 3666 | 38 × 21,2 mm | 5 × 13 | 65 | 3666, 3666-10, 3666-200 |
+| Avery Zweckform 3657 | 48,5 × 25,4 mm | 4 × 10 | 40 | 3657, 3657-200 |
+| Avery Zweckform 3658 | 64,6 × 33,8 mm | 3 × 8 | 24 | 3658, 3658-10, 3658-200 |
+| Avery Zweckform 3474 | 70 × 37 mm | 3 × 8 | 24 | 3474, 3474-10, 3474-200, 6605 |
+| Avery Zweckform 3475 | 70 × 36 mm | 3 × 8 | 24 | 3475, 3475-200, 6602 |
+| Avery Zweckform 3659 | 97 × 42,3 mm | 2 × 6 | 12 | 3659, 3659-200 |
 
-Je nach gewählter Bogengröße passt die Extension QR-Code-Größe und Textlayout automatisch an, sodass sowohl kleine Etiketten (z. B. für Kabel oder Kleinteile) als auch größere Etiketten (z. B. für Kisten oder Racks) gut lesbar bleiben.
+Hinweis: Auch andere Artikelnummern oder Hersteller mit exakt gleicher Bogengeometrie (inklusive Seitenrändern und Abständen) lassen sich über die jeweilige Vorlage bedrucken — am besten kurz mit Schnittlinien auf Normalpapier gegenprüfen. Je nach gewählter Bogengröße passt die Extension QR-Code-Größe und Textlayout automatisch an, sodass sowohl kleine Etiketten (z. B. für Kabel oder Kleinteile) als auch größere Etiketten (z. B. für Kisten oder Racks) gut lesbar bleiben.
 
 ![Etikettendruck mit Bogenvorschau, Druckmengen und Auswahlfiltern](images/etikettendruck.png)
 
