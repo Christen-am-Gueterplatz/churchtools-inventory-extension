@@ -2,7 +2,7 @@
 
 [Zurück zur README](README.md)
 
-Melde Fehler und Vorschläge unter [GitHub Issues](https://github.com/Christen-am-Gueterplatz/churchtools-inventory-extension/issues). Da das Repository derzeit privat ist, benötigst du Zugriff, um dort ein Issue oder einen Pull Request zu öffnen.
+Melde Fehler und Vorschläge unter [GitHub Issues](https://github.com/Christen-am-Gueterplatz/churchtools-inventory-extension/issues).
 
 - Beschreibe bei einem Fehler die Schritte zum Nachstellen, das erwartete und beobachtete Verhalten sowie die verwendete Release-Version und den Browser.
 - Beschreibe bei einem Vorschlag den Anwendungsfall und wie sich der gewünschte Ablauf heute erledigen lässt.
