@@ -30,9 +30,9 @@ Die Extension bietet eine Karten- und Tabellenansicht, Standortverteilung mit St
 
 - [Homebox](https://github.com/sysadminsmedia/homebox) war eine Inspiration für Inventaransicht und Etikettendruck.
 - Das [ChurchTools Extension Boilerplate](https://github.com/churchtools/extension-boilerplate) und die [Inventar-Demo von eqrm](https://github.com/eqrm/churchtools-inventory-extension-demo) dienten als technische Orientierung.
-- Die Entwicklung des Projekts wurde durch **Google Antigravity** und **OpenAI Codex** unterstützt.
 
 <p>
-  <a href="AGENTS.md"><img alt="Built with Google Antigravity" src="https://img.shields.io/badge/Built%20with-Google%20Antigravity-4285F4?style=for-the-badge&logo=google&logoColor=white"></a>
-  <a href="AGENTS.md"><img alt="Built with OpenAI Codex" src="https://img.shields.io/badge/Built%20with-OpenAI%20Codex-10A37F?style=for-the-badge&logo=openai&logoColor=white"></a>
+  <img alt="Built with love" src="https://img.shields.io/badge/Built%20with-%E2%9D%A4%EF%B8%8F-e11d48?style=for-the-badge">
+  <a href="AGENTS.md"><img alt="Built with Google Antigravity" src="https://img.shields.io/badge/Google-Antigravity-4285F4?style=for-the-badge&logo=googlegemini&logoColor=white"></a>
+  <a href="AGENTS.md"><img alt="Built with OpenAI Codex" src="https://img.shields.io/badge/OpenAI-Codex-10A37F?style=for-the-badge&logo=gnubash&logoColor=white"></a>
 </p>
