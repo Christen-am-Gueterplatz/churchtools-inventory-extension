@@ -4,5 +4,6 @@
 
 - Beim Seitenwechsel und beim Sprung nach oben scrollt die Ansicht sofort zur Zielposition.
 - Die Benutzeranleitung zeigt die Inventarverwaltung anhand fiktiver Assets und enthält Screenshots für die wichtigsten Abläufe.
+- Die Anleitung zum QR-Scannen zeigt den geöffneten Scanner mit einer simulierten Kameravorschau.
 - Die Installation und das Mitentwickeln sind in eigenen Anleitungen beschrieben.
 - GitHub-Releases übernehmen ihre Versionshinweise automatisch aus diesem Changelog.

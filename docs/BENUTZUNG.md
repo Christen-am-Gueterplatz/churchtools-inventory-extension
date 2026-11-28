@@ -62,11 +62,18 @@ Weise Labels im Asset-Formular zu. Klicke in der Übersicht auf ein Label, um da
 3. Wähle das passende Bogenformat. Unter **Druckeinstellungen** kannst du die erste freie Position und den Druckversatz festlegen.
 4. Prüfe die Vorschau und lade das PDF herunter. Drucke es einseitig auf A4 in **tatsächlicher Größe (100 %)**. Ein Probedruck mit Schnittlinien auf Normalpapier hilft beim Abgleich.
 
-Standortetiketten können direkt auf Räume, Regale oder Kisten verweisen. In der mobilen Ansicht findest du **Scannen** im Inventarkopf. Erlaube den Kamerazugriff, wenn der Browser danach fragt. QR-Links lassen sich auch mit der Handykamera öffnen. Für den Zugriff gelten die Berechtigungen der ChurchTools-Instanz. Wenn sich die Asset-ID oder der URL-Pfad ändert, ersetze das betroffene Etikett.
-
 ![Etikettendruck mit Bogenvorschau, Druckmengen und Auswahlfiltern](images/etikettendruck.png)
 
-![Mobiler Inventarkopf mit der Schaltfläche Scannen](images/mobil-scannen.png)
+### QR-Etiketten mit dem Handy scannen
+
+Tippe im mobilen Inventarkopf auf **Scannen** und erlaube bei Bedarf den Kamerazugriff. Halte das Etikett so vor die Kamera, dass der gesamte QR-Code zu sehen ist. Über **Frontkamera** oder **Rückkamera** wechselst du die Kamera. Sobald der Scanner ein Inventaretikett erkennt, öffnet er das zugehörige Asset oder den Standort.
+
+<img src="images/mobil-scannen.png" alt="Mobiler Inventarkopf mit der Schaltfläche Scannen" width="360">
+<img src="images/mobil-scanner-kameravorschau.png" alt="Geöffneter QR-Scanner mit simulierter Frontkamera und QR-Etikett auf einem Transportkoffer" width="360">
+
+*Die Kameravorschau ist eine Illustration mit einem fiktiven Etikett.*
+
+Du kannst den QR-Link auch mit der Kamera-App deines Handys öffnen. Für den Zugriff gelten die Berechtigungen deiner ChurchTools-Instanz. Wenn sich die Asset-ID oder der URL-Pfad ändert, ersetze das betroffene Etikett.
 
 ## Daten exportieren
 
