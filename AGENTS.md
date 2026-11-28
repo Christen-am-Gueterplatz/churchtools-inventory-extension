@@ -7,6 +7,7 @@ Guidelines and technical findings for working in `churchtools-inventory-extensio
 - **Code & commits:** Write all code, identifiers, comments, docstrings, and commit messages in **English**.
 - **UI copy:** Keep all user-facing strings in **German**.
 - **Conventional Commits:** Use `feat:`, `fix:`, `refactor:`, `docs:`, `test:`, `ci:`, or `chore:` prefixes on all commits.
+- **Changelog:** Update [CHANGELOG.md](CHANGELOG.md) for each release-relevant change. Write concise German notes under `## <version>` using the version from `package.json`. When bumping the version, add a new section above the older releases. When updating an existing release without a bump, add to its current section. CI uses that exact section as the GitHub Release body.
 - **Versioning & Releases:** `package.json` (`"version"`) drives GitHub Release tags (`v<version>`). Before pushing user-facing or runtime changes (`feat:`, `fix:`, `refactor:`) to `main`, bump `package.json` using SemVer (`pnpm version patch|minor|major --no-git-tag-version`: `fix:`/`refactor:` → `patch`, `feat:` → `minor`, breaking change → `major`). On `main`, the CI workflow creates `v<version>` with `releases/churchtools-inventory-extension-v<version>.zip` attached (or updates its ZIP if the version tag already exists, e.g. for `docs:`/`ci:` pushes).
 
 ## Commands
