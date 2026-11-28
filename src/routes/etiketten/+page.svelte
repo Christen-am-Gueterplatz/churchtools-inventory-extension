@@ -337,7 +337,7 @@
         {#if visibleEntries.length}
           <section aria-labelledby="device-labels-heading">
             <h4 class="section-heading" id="device-labels-heading"><Package size={16} aria-hidden="true" /> Assets ({visibleEntries.length})</h4>
-            <Pagination total={visibleEntries.length} bind:page={assetPage} label="Assets blättern" />
+            <Pagination total={visibleEntries.length} bind:page={assetPage} label="Assets blättern (oben)" id="asset-print-pages" />
             <div class="label-grid">
               {#each assetsOnPage as { asset, copies } (asset.id)}
                 {@const thumb = inventoryStore.getThumbnail(asset.primaryPhotoId)}
@@ -356,6 +356,7 @@
                 </article>
               {/each}
             </div>
+            <Pagination total={visibleEntries.length} bind:page={assetPage} label="Assets blättern (unten)" returnTo="asset-print-pages" />
           </section>
         {/if}
         {#if visibleLocations.length}
@@ -370,7 +371,7 @@
                 {/if}
               </button>
             </div>
-            <Pagination total={visibleLocations.length} bind:page={locationPage} label="Standorte blättern" />
+            <Pagination total={visibleLocations.length} bind:page={locationPage} label="Standorte blättern (oben)" id="location-print-pages" />
             <div class="label-grid">
               {#each locationsOnPage as { asset, locationId, icon, path, copies } (locationId)}
                 <article class="label-card">
@@ -385,6 +386,7 @@
                 </article>
               {/each}
             </div>
+            <Pagination total={visibleLocations.length} bind:page={locationPage} label="Standorte blättern (unten)" returnTo="location-print-pages" />
           </section>
         {/if}
         {#if !visibleCount}<p class="selection-hint"><Search size={16} aria-hidden="true" /> Keine passenden Einträge. Prüfe die Filter.</p>{/if}

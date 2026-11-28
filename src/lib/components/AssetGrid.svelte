@@ -28,6 +28,7 @@
 
   let sortedSummaries = $derived(sortAssetSummaries(summaries, sortOrder));
   let page = $state(1);
+  const paginationId = $props.id();
   let summariesOnPage = $derived(sortedSummaries.slice((page - 1) * INVENTORY_PAGE_SIZE, page * INVENTORY_PAGE_SIZE));
   $effect(() => {
     void sortedSummaries;
@@ -36,7 +37,7 @@
   let labelMap = $derived(new Map(labels.map(l => [l.id, l])));
 </script>
 
-<Pagination total={sortedSummaries.length} bind:page label="Inventar blättern" />
+<Pagination total={sortedSummaries.length} bind:page label="Inventar blättern (oben)" id={paginationId} />
 
 {#if !summaries.length}
   <div class="empty-state">
@@ -199,6 +200,8 @@
     </table>
   </div>
 {/if}
+
+<Pagination total={sortedSummaries.length} bind:page label="Inventar blättern (unten)" returnTo={paginationId} />
 
 <style>
   .empty-state {
