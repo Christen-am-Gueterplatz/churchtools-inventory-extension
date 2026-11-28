@@ -32,4 +32,7 @@ Die Extension bietet eine Karten- und Tabellenansicht, Standortverteilung mit St
 - Das [ChurchTools Extension Boilerplate](https://github.com/churchtools/extension-boilerplate) und die [Inventar-Demo von eqrm](https://github.com/eqrm/churchtools-inventory-extension-demo) dienten als technische Orientierung.
 - Die Entwicklung des Projekts wurde durch **Google Antigravity** und **OpenAI Codex** unterstützt.
 
-Der Quellcode steht unter der [MIT-Lizenz](LICENSE). Technische Hinweise und Konventionen für KI-Agenten stehen in [AGENTS.md](AGENTS.md).
+<p>
+  <a href="AGENTS.md"><img alt="Built with Google Antigravity" src="https://img.shields.io/badge/Built%20with-Google%20Antigravity-4285F4?logo=google&logoColor=white"></a>
+  <a href="AGENTS.md"><img alt="Built with OpenAI Codex" src="https://img.shields.io/badge/Built%20with-OpenAI%20Codex-10A37F?logo=openai&logoColor=white"></a>
+</p>
