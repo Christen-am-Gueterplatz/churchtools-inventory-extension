@@ -9,6 +9,8 @@
     <a href="https://svelte.dev/docs/kit"><img alt="SvelteKit 3" src="https://img.shields.io/badge/SvelteKit-3-FF3E00?logo=svelte&logoColor=white"></a>
     <a href="https://www.typescriptlang.org"><img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white"></a>
     <a href="https://nodejs.org"><img alt="Node.js 24" src="https://img.shields.io/badge/Node.js-24-5FA04E?logo=nodedotjs&logoColor=white"></a>
+    <a href="AGENTS.md"><img alt="Built with Google Antigravity" src="https://img.shields.io/badge/Google-Antigravity-4285F4?logo=googlegemini&logoColor=white"></a>
+    <a href="AGENTS.md"><img alt="Built with OpenAI Codex" src="https://img.shields.io/badge/OpenAI-Codex-10A37F?logo=gnubash&logoColor=white"></a>
   </p>
 </div>
 
@@ -31,8 +33,6 @@ Die Extension bietet eine Karten- und Tabellenansicht, Standortverteilung mit St
 - [Homebox](https://github.com/sysadminsmedia/homebox) war eine Inspiration für Inventaransicht und Etikettendruck.
 - Das [ChurchTools Extension Boilerplate](https://github.com/churchtools/extension-boilerplate) und die [Inventar-Demo von eqrm](https://github.com/eqrm/churchtools-inventory-extension-demo) dienten als technische Orientierung.
 
-<p>
-  <img alt="Built with love" src="https://img.shields.io/badge/Built%20with-%E2%99%A5-e11d48">
-  <a href="AGENTS.md"><img alt="Built with Google Antigravity" src="https://img.shields.io/badge/Google-Antigravity-4285F4?logo=googlegemini&logoColor=white"></a>
-  <a href="AGENTS.md"><img alt="Built with OpenAI Codex" src="https://img.shields.io/badge/OpenAI-Codex-10A37F?logo=gnubash&logoColor=white"></a>
+<p align="center">
+  <img alt="Built with love" src="https://img.shields.io/badge/Built%20with-%E2%99%A5-e11d48?style=for-the-badge">
 </p>

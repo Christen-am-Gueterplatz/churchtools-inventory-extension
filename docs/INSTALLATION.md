@@ -4,6 +4,9 @@
 
 ## Installation per ZIP
 
+> [!NOTE]
+> Eigene Erweiterungen (*Custom Modules*) befinden sich in ChurchTools aktuell noch in der Entwicklung und sind über eine Feature-Flag (`feature_custommodule`) geschaltet. Für die spätere allgemeine Veröffentlichung sind seitens ChurchTools Umstellungen angekündigt (mit einer Übergangsfrist für bestehende Erweiterungen), die auch diese Extension betreffen und entsprechende Anpassungen erforderlich machen können.
+
 1. **Eigene Erweiterungen freischalten lassen.** Eine weisungsbefugte Person schickt die Anfrage von der in ChurchTools hinterlegten E-Mail-Adresse an [extensions@churchtools.de](mailto:extensions@churchtools.de). Gib die URL eurer Instanz an und bestätige, dass ChurchTools eigene Erweiterungen dafür freischalten darf.
 2. **ZIP besorgen.** Das Installationspaket heißt `churchtools-inventory-extension-v<version>.zip` und liegt in den [GitHub Releases](https://github.com/Christen-am-Gueterplatz/churchtools-inventory-extension/releases).
 3. **Modul einrichten.** Ein Konto mit **Erweiterungen verwalten** legt das Modul **Inventar** mit dem Kürzel **`inventar`** an, aktiviert **Im Menü anzeigen** und lädt das ZIP unverändert hoch. Das Release-Paket verwendet den Pfad `/ccm/inventar/`.
