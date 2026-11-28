@@ -48,14 +48,21 @@
     gap: var(--space-lg);
     align-items: start;
   }
-  @media (max-width: 860px) {
-    .workspace-grid {
-      grid-template-columns: 1fr;
-    }
-  }
   .main-col {
     display: grid;
     gap: var(--space-md);
     min-width: 0;
+  }
+  @media (max-width: 860px) {
+    .workspace-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-md);
+    }
+    .main-col {
+      display: contents;
+    }
+    .main-col > :global(.toolbar-actions) {
+      grid-area: 1 / 1;
+    }
   }
 </style>
