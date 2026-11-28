@@ -62,6 +62,19 @@ Weise Labels im Asset-Formular zu. Klicke in der Übersicht auf ein Label, um da
 3. Wähle das passende Bogenformat. Unter **Druckeinstellungen** kannst du die erste freie Position und den Druckversatz festlegen.
 4. Prüfe die Vorschau und lade das PDF herunter. Drucke es einseitig auf A4 in **tatsächlicher Größe (100 %)**. Ein Probedruck mit Schnittlinien auf Normalpapier hilft beim Abgleich.
 
+Unterstützte DIN-A4-Etikettenbögen (Standard: **Avery Zweckform 3657**):
+
+| Bogenformat | Etikettengröße | Aufteilung | Etiketten pro Bogen |
+| --- | --- | --- | --- |
+| Avery Zweckform 3666 | 38 × 21,2 mm | 5 × 13 | 65 |
+| Avery Zweckform 3657 | 48,5 × 25,4 mm | 4 × 10 | 40 |
+| Avery Zweckform 3658 | 64,6 × 33,8 mm | 3 × 8 | 24 |
+| Avery Zweckform 3474 | 70 × 37 mm | 3 × 8 | 24 |
+| Avery Zweckform 3475 | 70 × 36 mm | 3 × 8 | 24 |
+| Avery Zweckform 3659 | 97 × 42,3 mm | 2 × 6 | 12 |
+
+Je nach gewählter Bogengröße passt die Extension QR-Code-Größe und Textlayout automatisch an, sodass sowohl kleine Etiketten (z. B. für Kabel oder Kleinteile) als auch größere Etiketten (z. B. für Kisten oder Racks) gut lesbar bleiben.
+
 ![Etikettendruck mit Bogenvorschau, Druckmengen und Auswahlfiltern](images/etikettendruck.png)
 
 ### QR-Etiketten mit dem Handy scannen
