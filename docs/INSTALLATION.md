@@ -2,6 +2,8 @@
 
 [Zurück zur README](../README.md)
 
+## Installation per ZIP
+
 1. **Eigene Erweiterungen freischalten lassen.** Eine weisungsbefugte Person schickt die Anfrage von der in ChurchTools hinterlegten E-Mail-Adresse an [extensions@churchtools.de](mailto:extensions@churchtools.de). Gib die URL eurer Instanz an und bestätige, dass ChurchTools eigene Erweiterungen dafür freischalten darf.
 2. **ZIP besorgen.** Das Installationspaket heißt `churchtools-inventory-extension-v<version>.zip` und liegt in den [GitHub Releases](https://github.com/Christen-am-Gueterplatz/churchtools-inventory-extension/releases). Der Download erfordert Zugriff auf das private Repository. Für Pilotinstallationen kann das ZIP direkt weitergegeben werden.
 3. **Modul einrichten.** Ein Konto mit **Erweiterungen verwalten** legt das Modul **Inventar** mit dem Kürzel **`inventar`** an, aktiviert **Im Menü anzeigen** und lädt das ZIP unverändert hoch. Das Release-Paket verwendet den Pfad `/ccm/inventar/`.
@@ -10,7 +12,36 @@
 
 ## Updates
 
-Lade das neue ZIP in das **bestehende Modul** hoch. Inventardaten und Rechte bleiben an dessen Modul-ID. Bei einem abweichenden Modulkürzel brauchst du ein dafür gebautes Paket. Die entsprechende Build- und Deployment-Variable ist in [Mitentwickeln](../CONTRIBUTING.md#paket-und-deployment) beschrieben.
+Lade das neue ZIP in das **bestehende Modul** hoch. Inventardaten und Rechte bleiben an dessen Modul-ID. Bei einem abweichenden Modulkürzel brauchst du ein dafür gebautes Paket.
+
+## Automatisches Deployment aus dem eigenen Fork
+
+Wenn ihr Inventar automatisch in eure ChurchTools-Instanz hochladen wollt, erstellt mit **Fork** eine Kopie dieses Repositories in eurem GitHub-Konto oder eurer Organisation. Bei einem privaten Quellrepository braucht ihr Zugriff und die Freigabe zum Forken. Aktiviert im Fork unter **Actions** die Workflows, falls GitHub danach fragt. Für die Installation per ZIP genügt der Download des Release-Pakets.
+
+1. Lasst eigene Erweiterungen in eurer ChurchTools-Instanz wie oben beschrieben freischalten. Verwendet für den Upload ein ChurchTools-Konto mit **Erweiterungen verwalten** und dessen Login-Token.
+2. Legt im Fork unter **Settings → Secrets and variables → Actions** die folgenden Werte an.
+
+   | Name | GitHub-Einstellung | Wert |
+   | --- | --- | --- |
+   | `CT_BASE_URL` | Repository variable | HTTPS-Adresse eurer ChurchTools-Instanz, z. B. `https://gemeinde.example`, ohne Pfad |
+   | `CT_LOGIN_TOKEN` | Repository secret | Login-Token des ChurchTools-Kontos |
+   | `CT_MODULE_SHORTY` | Repository variable, optional | Kürzel des Zielmoduls, falls es von `inventar` abweicht |
+
+3. Öffnet im Fork **Actions → ChurchTools Extension → Run workflow**, wählt `main` und startet den Lauf. Auch ein Push auf `main` startet den Workflow automatisch.
+4. Prüft im Lauf den Schritt **Publish to ChurchTools**. Das Skript aktualisiert das Modul mit dem passenden Kürzel oder legt es beim ersten Upload an. Öffnet die Erweiterung anschließend in ChurchTools und richtet die Datenkategorien und Rollen wie oben beschrieben ein.
+
+Die [Pipeline](../.github/workflows/churchtools.yml) prüft und baut die Extension. Auf `main` legt sie im Fork ein GitHub-Release für die Version aus `package.json` an oder aktualisiert es. Das Release enthält das Standard-ZIP für `inventar` und die Hinweise aus dem [Changelog](../CHANGELOG.md). Bei einem abweichenden Modulkürzel baut die Pipeline für den ChurchTools-Upload ein passendes ZIP.
+
+## Paket ohne GitHub Actions bauen
+
+Wenn die Actions-Minuten aufgebraucht sind, kann ein vorhandenes Release-ZIP weiterhin manuell in ChurchTools hochgeladen werden. Für einen neueren Quellstand baut ihr das Paket mit Node.js 24, pnpm und Python 3 aus einem lokalen Checkout.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm run package
+```
+
+Für ein anderes Modulkürzel führt ihr den Paketbau mit `CT_MODULE_SHORTY=mein-kuerzel pnpm run package` aus. Das ZIP liegt anschließend unter `releases/`. Ladet es in ChurchTools in das Modul mit demselben Kürzel hoch.
 
 ## Erster Rundgang
 

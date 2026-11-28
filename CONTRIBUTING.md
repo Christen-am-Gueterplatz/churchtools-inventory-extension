@@ -32,7 +32,7 @@ pnpm run package
 
 `pnpm run package` erzeugt das Installations-ZIP unter `releases/`. Die Pipeline prüft, baut und veröffentlicht auf `main` das ZIP als Release. Vor einem Push mit produktiver Änderung auf `main` wird die Version nach den [Projektkonventionen](AGENTS.md) angehoben.
 
-Für den automatischen Upload setzt du `CT_BASE_URL` auf die HTTPS-Adresse der Zielinstanz und hinterlegst `CT_LOGIN_TOKEN` als Actions-Secret für ein Konto mit passenden Erweiterungsrechten. Für Bestandsinstallationen mit abweichendem Kürzel setze `CT_MODULE_SHORTY` für den Build und Upload. Das allgemeine Release-ZIP verwendet `inventar`. Der Ablauf steht im [Workflow](.github/workflows/churchtools.yml).
+Die [Installationsanleitung](docs/INSTALLATION.md#automatisches-deployment-aus-dem-eigenen-fork) erklärt die Pipeline-Konfiguration im eigenen Fork. Dort steht auch, wie du das Paket [ohne GitHub Actions baust](docs/INSTALLATION.md#paket-ohne-github-actions-bauen).
 
 ## Screenshots für die Dokumentation
 

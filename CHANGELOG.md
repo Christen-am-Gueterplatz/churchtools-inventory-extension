@@ -7,3 +7,4 @@
 - Die Anleitung zum QR-Scannen zeigt den geöffneten Scanner mit einer simulierten Kameravorschau.
 - Die Installation und das Mitentwickeln sind in eigenen Anleitungen beschrieben.
 - GitHub-Releases übernehmen ihre Versionshinweise automatisch aus diesem Changelog.
+- Die Installationsanleitung erklärt das automatische Deployment aus einem eigenen Fork und den lokalen Paketbau ohne GitHub Actions.
