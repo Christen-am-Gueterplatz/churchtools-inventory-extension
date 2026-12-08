@@ -10,6 +10,7 @@ Alle Screenshots zeigen eine Demo-Extension mit fiktiven Assets und KI-generiert
 - [Labels verwalten](#labels-verwalten)
 - [QR-Etiketten drucken und scannen](#qr-etiketten-drucken-und-scannen)
 - [Daten exportieren](#daten-exportieren)
+- [KI-Skills für Verwaltung und Medien](#ki-skills-für-verwaltung-und-medien)
 
 ## Übersicht und Suche
 
