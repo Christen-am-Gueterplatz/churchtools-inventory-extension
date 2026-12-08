@@ -36,7 +36,14 @@ Install them in a temporary or scratch working directory outside the committed a
    - Resize to fit inside `620x620` (`withoutEnlargement: true`) and add `10px` transparent padding on all sides (resulting in max `640px` edge length, matching the app's compression target).
    - Encode as transparent WebP: `.webp({ quality: 85, alphaQuality: 90 })`.
    - Generate a `128x128` preview WebP (`fit: 'inside'`, `quality: 75`) for `photo-previews`.
-3. **Upload & swap records safely:**
+3. **Visual inspection & quality check (mandatory before upload):**
+   - View **both** the original source photo and the generated transparent WebP (`read_file`) and compare them carefully.
+   - Verify that:
+     - the background is **completely** removed (no leftover background patches, table edges, or strong halos), and
+     - **nothing belonging to the device was cut away** (watch closely for thin cables, dark stands, silver/white edges, knobs, or translucent parts).
+   - If the cutout is incomplete or cut too aggressively, run custom improvement steps before giving up (e.g. pre-crop tightly around the device, switch `@imgly/background-removal-node` to `model: 'large'`, adjust `sharp` `trim({ threshold })`, or refine the alpha mask).
+   - If an image **cannot** be cleanly isolated even after retries, **do not upload a broken cutout** — skip uploading for that asset and report it clearly to the user (including asset ID/name and what went wrong).
+4. **Upload & swap records safely:**
    - Split the main `data:image/webp;base64,...` URL into chunks of at most **8,800 characters** and `POST` them to `photo-chunks`.
    - `POST` the `128px` thumbnail to `photo-previews` (`{ fileId, dataUrl }`).
    - `POST` the new `files` metadata record (`id`, `assetId`, `kind: 'photo'`, `name`, `mimeType: 'image/webp'`, `size`, `chunkRecordIds`, `thumbnailRecordId`, `createdAt`).
