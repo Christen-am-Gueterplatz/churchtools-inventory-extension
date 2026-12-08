@@ -98,7 +98,7 @@ CSV eignet sich für Tabellenprogramme. JSON enthält strukturierte Inventardate
 
 ## KI-Skills für Verwaltung und Medien
 
-Im Verzeichnis [.agents/skills](../.agents/skills/) liegen drei Skills, die sowohl mit **Gemini** (Antigravity / Gemini CLI) als auch mit **Codex** funktionieren:
+Im Verzeichnis [.agents/skills](../.agents/skills/) liegen drei Skills im offenen Agent-Skills-Standard, die sich mit einem KI-Agenten deiner Wahl (z. B. **Gemini / Antigravity**, **OpenAI Codex** oder **Claude Code**) nutzen lassen:
 
 - **Inventar-API (`inventory-api`):** Beschreibt Authentifizierung, Modulkürzel, Datenkategorien (`locations`, `labels`, `products`, `files`, `photo-chunks`, `photo-previews`), Paginierung und das Chunking (max. 8.800 Zeichen pro Block).
 - **Geräte-Dokumentation & Nextcloud (`device-docs-nextcloud`):** Beschreibt die Suche passender Hersteller-Handbücher (PDF), den Upload per WebDAV, das Erstellen eines schreibgeschützten Freigabelinks und das Verknüpfen am Asset. *Hinweis:* Der Nextcloud-Teil ist nur relevant, wenn eure Gemeinde Nextcloud einsetzt – ansonsten muss der Upload-Schritt auf den eigenen Cloudanbieter angepasst werden.
