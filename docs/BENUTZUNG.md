@@ -95,3 +95,30 @@ Du kannst den QR-Link auch mit der Kamera-App deines Handys öffnen. Für den Zu
 CSV eignet sich für Tabellenprogramme. JSON enthält strukturierte Inventardaten und Dateimetadaten. Separat gespeicherte Fotoblöcke und Vorschaubilder sind vom JSON-Export ausgenommen.
 
 ![Exportmenü mit CSV-Tabelle und JSON-Datei](images/export.png)
+
+## KI-Skills für Verwaltung und Medien
+
+Im Verzeichnis [.agents/skills](../.agents/skills/) liegen drei Skills, die sowohl mit **Gemini** (Antigravity / Gemini CLI) als auch mit **Codex** funktionieren:
+
+- **Inventar-API (`inventory-api`):** Beschreibt Authentifizierung, Modulkürzel, Datenkategorien (`locations`, `labels`, `products`, `files`, `photo-chunks`, `photo-previews`), Paginierung und das Chunking (max. 8.800 Zeichen pro Block).
+- **Geräte-Dokumentation & Nextcloud (`device-docs-nextcloud`):** Beschreibt die Suche passender Hersteller-Handbücher (PDF), den Upload per WebDAV, das Erstellen eines schreibgeschützten Freigabelinks und das Verknüpfen am Asset. *Hinweis:* Der Nextcloud-Teil ist nur relevant, wenn eure Gemeinde Nextcloud einsetzt – ansonsten muss der Upload-Schritt auf den eigenen Cloudanbieter angepasst werden.
+- **Bildhintergrund entfernen (`image-background-removal`):** Beschreibt das Freistellen von Produktfotos als transparentes WebP (max. 640 px Kantenlänge plus 128-px-Vorschaubild) und den sicheren Austausch der Foto-Blöcke über die Inventar-API.
+
+### Zugangsdaten für die Skills
+
+Lege Zugangsdaten **niemals** im Repository oder in den Skill-Dateien selbst ab, sondern ausschließlich lokal in einer von Git ignorierten Datei `.env` bzw. `.env.local` im Projektstamm (`.gitignore` schließt `.env` und `.env.*` bereits aus) oder als Umgebungsvariablen:
+
+```sh
+CT_BASE_URL=https://deine-gemeinde.church.tools
+CT_LOGIN_TOKEN=dein-churchtools-login-token
+# Optional bei abweichendem Modulkürzel:
+CT_MODULE_SHORTY=inventar
+
+# Nur für Nextcloud (device-docs-nextcloud):
+NEXTCLOUD_URL=https://cloud.deine-gemeinde.de
+NEXTCLOUD_USER=inventar-bot
+NEXTCLOUD_APP_PASSWORD=dein-nextcloud-app-passwort
+NEXTCLOUD_TARGET_DIR=Technik/Handbuecher
+```
+
+Verwende für Nextcloud möglichst ein eigenes **App-Passwort** statt des Hauptpassworts.
