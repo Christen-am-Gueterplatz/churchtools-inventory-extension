@@ -53,3 +53,13 @@ CT_MODULE_SHORTY=inventar
 - **Chunking photos:** Split `data:image/webp;base64,...` strings into chunks of at most **8,800 characters** (`CHUNK_CHAR_LIMIT = 8800` in [inventory.ts](src/lib/inventory.ts)), write each chunk to `photo-chunks`, collect their numeric `recordId`s in `chunkRecordIds`, and write metadata to `files`.
 - **Links:** Only store valid `http://` or `https://` URLs in `asset.links` (`{ label, url }`).
 - **Safe updates:** Always re-read the target `products` record before updating so unrelated fields (`placements`, `notes`, `purchasePrice`, etc.) are preserved.
+
+## Reusable Script
+
+Use [scripts/inventory_api.py](scripts/inventory_api.py) (Python 3 stdlib, auto-loads `.env` / `.env.local`):
+
+```sh
+python3 .agents/skills/inventory-api/scripts/inventory_api.py list products
+python3 .agents/skills/inventory-api/scripts/inventory_api.py add-link 000-012 "Handbuch" "https://..."
+python3 .agents/skills/inventory-api/scripts/inventory_api.py upload-photo 000-012 /tmp/out.webp --preview /tmp/prev.webp
+```

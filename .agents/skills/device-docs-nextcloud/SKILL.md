@@ -28,20 +28,24 @@ NEXTCLOUD_TARGET_DIR=Technik/Handbuecher
 
 Use a dedicated Nextcloud **App Password** (created under Nextcloud Security settings) rather than a main user password.
 
-## Workflow
+## Workflow & Quality Verification
 
-1. **Identify target assets:** Load `products` via the `inventory-api` skill and list assets missing a manual link (using `manufacturer`, `modelNumber`, and `name`).
-2. **Find & verify the PDF:**
-   - Search for the official manufacturer manual or datasheet matching the exact `manufacturer` and `modelNumber`.
-   - Download the PDF to a temporary directory and verify that it starts with `%PDF-` and actually describes the exact model (not a generic catalog or wrong variant).
+1. **Identify target assets:** Load `products` via `inventory-api` and list assets missing a manual link (using `manufacturer`, `modelNumber`, and `name`).
+2. **Search only trusted sources:**
+   - Prefer **official manufacturer** support/download pages and official distributor datasheets.
+   - **Reject** spam/ad-heavy PDF scraper sites, paywalls, or generic lookalike pages.
+3. **Verify exact relevance & content before uploading:**
+   - Confirm the PDF matches the **exact** `manufacturer` and `modelNumber` (not a predecessor, MkII, different power/channel variant, or unrelated product).
+   - Download the PDF to a temporary path and run the verification script **before** uploading:
+     ```sh
+     python3 .agents/skills/device-docs-nextcloud/scripts/attach_manual.py /tmp/manual.pdf \
+       --keyword "<manufacturer>" --keyword "<modelNumber>" --verify-only
+     ```
+   - Visually/textually spot-check the first pages (e.g. via `pdftotext` or `read_file`) to ensure it is a genuine, readable user manual or technical datasheet (not a 404 HTML page, empty scan, or pure marketing flyer).
    - Name the file cleanly, e.g. `<assetId>_<manufacturer>-<modelNumber>.pdf` (sanitized ASCII/slug).
-3. **Upload to Nextcloud (WebDAV):**
-   - Ensure the target directory exists (`MKCOL {NEXTCLOUD_URL}/remote.php/dav/files/{NEXTCLOUD_USER}/{NEXTCLOUD_TARGET_DIR}`).
-   - Upload with `PUT {NEXTCLOUD_URL}/remote.php/dav/files/{NEXTCLOUD_USER}/{NEXTCLOUD_TARGET_DIR}/{filename}` using HTTP Basic Auth (`NEXTCLOUD_USER:NEXTCLOUD_APP_PASSWORD`).
-4. **Create public read-only share link (OCS API):**
-   - `POST {NEXTCLOUD_URL}/ocs/v2.php/apps/files_sharing/api/v1/shares`
-   - Headers: `OCS-APIRequest: true`, `Accept: application/json`, Basic Auth.
-   - Form/JSON body: `path=/{NEXTCLOUD_TARGET_DIR}/{filename}`, `shareType=3` (public link), `permissions=1` (read-only).
-   - Read `ocs.data.url` from the response.
-5. **Attach link to the asset:**
-   - Update the asset's `links` array via `PUT` on `products` (preserving all existing links and fields), adding `{ "label": "Handbuch", "url": "<share-url>" }`.
+4. **Upload, share, and attach via script:**
+   ```sh
+   python3 .agents/skills/device-docs-nextcloud/scripts/attach_manual.py /tmp/manual.pdf \
+     --asset-id 000-012 --keyword "<manufacturer>" --keyword "<modelNumber>"
+   ```
+   This validates the PDF, uploads via WebDAV (`MKCOL` + `PUT`), creates a read-only public share link (`shareType=3`, `permissions=1` via OCS API), and attaches `{ "label": "Handbuch", "url": "<share-url>" }` to `asset.links`.

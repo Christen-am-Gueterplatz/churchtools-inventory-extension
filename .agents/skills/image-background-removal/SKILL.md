@@ -42,3 +42,12 @@ Install them in a temporary or scratch working directory outside the committed a
    - `POST` the new `files` metadata record (`id`, `assetId`, `kind: 'photo'`, `name`, `mimeType: 'image/webp'`, `size`, `chunkRecordIds`, `thumbnailRecordId`, `createdAt`).
    - `PUT` the asset in `products` so `primaryPhotoId` and `fileIds` point to the new `fileId`.
    - Only after the new asset reference is saved, `DELETE` the old `files`, `photo-chunks`, and `photo-previews` records.
+
+## Reusable Script
+
+Use [scripts/remove_bg.mjs](scripts/remove_bg.mjs) (requires `@imgly/background-removal-node` and `sharp` in the Node resolution path):
+
+```sh
+node .agents/skills/image-background-removal/scripts/remove_bg.mjs /tmp/source.jpg /tmp/out.webp /tmp/prev.webp
+python3 .agents/skills/inventory-api/scripts/inventory_api.py upload-photo 000-012 /tmp/out.webp --preview /tmp/prev.webp
+```
