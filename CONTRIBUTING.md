@@ -40,6 +40,12 @@ pnpm run package
 
 Die [Installationsanleitung](docs/INSTALLATION.md#automatisches-deployment-aus-dem-eigenen-fork) erklärt die Pipeline-Konfiguration im eigenen Fork. Dort steht auch, wie du das Paket [ohne GitHub Actions baust](docs/INSTALLATION.md#paket-ohne-github-actions-bauen).
 
+## Öffentliche Demo
+
+Die öffentliche Inventar-Demo wird bei Pushes auf `main` über den [Pages-Workflow](.github/workflows/pages.yml) aktualisiert. `pnpm run build:demo` erzeugt lokal dieselbe statische App in `dist-demo/`. Die [fiktiven Beispieldaten](src/lib/demo/data.ts) und Fotos liegen im Repository. Für den Build und die Benutzung der Demo sind keine ChurchTools-Zugangsdaten erforderlich.
+
+Für das erstmalige Veröffentlichen muss in den Repository-Einstellungen unter **Pages → Build and deployment → Source** die Quelle **GitHub Actions** gewählt sein.
+
 ## Screenshots für die Dokumentation
 
 Die Aufnahmen in [docs/images](docs/images/) stammen aus einer ausgeblendeten Demo-Extension mit fiktiven Assets. Für neue Aufnahmen verwende eine Demo mit Beispieldaten. Die Fotos für diese Demo wurden mit dem integrierten ImageGen erstellt.

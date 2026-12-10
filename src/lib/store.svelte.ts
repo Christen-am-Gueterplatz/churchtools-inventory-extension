@@ -155,7 +155,9 @@ class InventoryStore {
     this.busy = true;
     this.error = '';
     try {
-      const data = await loadInventory();
+      const data = import.meta.env.INVENTORY_DEMO === true
+        ? (await import('./demo/inventory')).loadDemoInventory()
+        : await loadInventory();
       this.moduleId = data.moduleId;
       this.categories = data.categories;
       this.permissions = data.permissions;

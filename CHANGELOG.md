@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.0
+
+- Die interaktive Inventar-Demo auf GitHub Pages zeigt zwölf fiktive Assets, sechs Standorte und sechs KI-generierte Produktbilder. Suche, Filter, Export und Etikettendruck sind ohne Anmeldung verfügbar.
+- Die Demo zeigt einen Hinweis zum schreibgeschützten Modus und wird bei Änderungen auf `main` automatisch aktualisiert.
+
 ## 1.1.2
 
 - Die Etikettenauswahl zeigt Maß, Stückzahl und Raster direkt an und verzichtet auf unvollständige Artikelnummern-Listen; das Benutzerhandbuch erklärt Vorlagencodes und Bogengeometrie ausführlicher.

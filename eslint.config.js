@@ -24,6 +24,6 @@ export default ts.config(
     }
   },
   {
-    ignores: ['.svelte-kit/', 'dist/', 'releases/', 'node_modules/']
+    ignores: ['.svelte-kit/', 'dist/', 'dist-demo/', 'releases/', 'node_modules/']
   }
 );

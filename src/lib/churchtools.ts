@@ -87,6 +87,7 @@ export class ChurchToolsError extends Error {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<Envelope<T>> {
+  if (import.meta.env.INVENTORY_DEMO === true) throw new Error('Die Demo ist schreibgeschützt und verwendet keine ChurchTools-Verbindung.');
   const response = await fetch('/api' + path, { cache: 'no-store', ...init, credentials: 'same-origin' });
   if (!response.ok) throw new ChurchToolsError(response.status);
   if (response.status === 204) return { data: undefined as T };

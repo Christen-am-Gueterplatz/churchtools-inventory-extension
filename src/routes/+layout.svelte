@@ -2,7 +2,7 @@
   import { onMount } from 'svelte';
   import type { Snippet } from 'svelte';
   import { goto } from '$app/navigation';
-  import { resolve } from '$app/paths';
+  import { asset, resolve } from '$app/paths';
   import Boxes from '@lucide/svelte/icons/boxes';
   import QrScannerModal from '../lib/components/QrScannerModal.svelte';
   import Check from '@lucide/svelte/icons/check';
@@ -12,6 +12,7 @@
   import { formatPageTitle } from '../lib/title';
 
   let { children }: { children: Snippet } = $props();
+  const demo = import.meta.env.INVENTORY_DEMO === true;
 
   function redirectLegacyDeepLink() {
     const target = parseDeepLink(window.location.hash, window.location.search);
@@ -36,6 +37,10 @@
   }
 
   onMount(() => {
+    if (demo) {
+      void inventoryStore.init();
+      return;
+    }
     ensureFavicon();
     void inventoryStore.init().then(() => {
       redirectLegacyDeepLink();
@@ -46,9 +51,17 @@
   });
 </script>
 
-<svelte:head><title>{formatPageTitle('Inventar')}</title></svelte:head>
+<svelte:head>
+  <title>{formatPageTitle(demo ? 'Inventar-Demo' : 'Inventar')}</title>
+  {#if demo}<link rel="icon" href={asset('favicon.svg')} />{/if}
+</svelte:head>
 
 <section class="inventory-ui" aria-labelledby="inventory-title">
+  {#if demo}
+    <p class="notice demo-notice">
+      <span><strong>Demo-Modus</strong> · Alle Daten sind fiktiv. Hier werden keine Änderungen gespeichert.</span>
+    </p>
+  {/if}
   <header class="page-heading">
     <div>
       <h1 id="inventory-title">
@@ -87,7 +100,7 @@
   {/if}
 
   {#if inventoryStore.busy}
-    <p class="notice" role="status">Inventar wird aus ChurchTools geladen …</p>
+    <p class="notice" role="status">{demo ? 'Beispieldaten werden geladen …' : 'Inventar wird aus ChurchTools geladen …'}</p>
   {:else if !inventoryStore.canView}
     <p class="notice error" role="alert">
       <TriangleAlert size={18} aria-hidden="true" />
@@ -99,6 +112,10 @@
 </section>
 
 <style>
+  .inventory-ui .demo-notice {
+    margin-bottom: var(--space-md);
+    border-color: var(--inventory-accent);
+  }
   .inventory-ui {
     --inventory-accent: #0069a8;
     --inventory-accent-hover: #005588;

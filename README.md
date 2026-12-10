@@ -16,6 +16,8 @@
 
 Entstanden für das Technikinventar unserer Gemeinde **Christen am Güterplatz**. Heute lässt sich damit auch anderes Inventar wie Werkzeuge, Möbel oder Veranstaltungsmaterial verwalten.
 
+**[Interaktive Demo öffnen](https://christen-am-gueterplatz.github.io/churchtools-inventory-extension/)** · Fiktive Beispieldaten, keine Anmeldung, keine Speicherung.
+
 ![Inventarübersicht mit Standortbaum, Filtern und fiktiven Assets](docs/images/uebersicht.png)
 
 *Ansicht der Extension mit fiktiven Beispieldaten und KI-generierten Produktbildern.*
