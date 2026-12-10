@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.2
+
+- In der Demo lassen sich die Formulare für Assets, Standorte und Labels ausprobieren. Beim Speichern erscheint ein Hinweis, und die Beispieldaten bleiben unverändert.
+
 ## 1.2.1
 
 - Die öffentliche Demo verwendet Lato und eine eigene Navigationsleiste. Alle zwölf fiktiven Assets haben jetzt freigestellte Produktbilder.

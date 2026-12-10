@@ -72,7 +72,7 @@
 <section class="inventory-ui" aria-labelledby="inventory-title">
   {#if demo}
     <p class="notice demo-notice">
-      <span><strong>Demo-Modus</strong> · Alle Daten sind fiktiv. Hier werden keine Änderungen gespeichert.</span>
+      <span><strong>Demo-Modus</strong> · Mit fiktiven Daten kannst du die Bearbeitung ausprobieren. Änderungen werden nicht gespeichert.</span>
     </p>
   {/if}
   <header class="page-heading">
@@ -106,8 +106,8 @@
     </p>
   {/if}
   {#if inventoryStore.message}
-    <p class="notice" role="status">
-      <Check size={18} aria-hidden="true" />
+    <p class="notice" class:demo-feedback={demo} role="status">
+      {#if demo}<TriangleAlert size={18} aria-hidden="true" />{:else}<Check size={18} aria-hidden="true" />{/if}
       <span>{inventoryStore.message}</span>
     </p>
   {/if}

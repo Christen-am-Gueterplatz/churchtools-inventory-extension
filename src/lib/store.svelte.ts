@@ -63,6 +63,7 @@ function createId(): string {
 }
 
 class InventoryStore {
+  readonly isDemo = import.meta.env.INVENTORY_DEMO === true;
   loaded = $state(false);
   busy = $state(true);
   mutating = $state(false);
@@ -110,7 +111,7 @@ class InventoryStore {
   }
 
   get canEditCore() {
-    return this.assetPerms.canCreate && this.assetPerms.canEdit;
+    return this.isDemo || (this.assetPerms.canCreate && this.assetPerms.canEdit);
   }
 
   get canDeleteCore() {
@@ -118,7 +119,7 @@ class InventoryStore {
   }
 
   get canManageLocations() {
-    return this.locationPerms.canCreate && this.locationPerms.canEdit;
+    return this.isDemo || (this.locationPerms.canCreate && this.locationPerms.canEdit);
   }
 
   get canDeleteLocations() {
@@ -126,7 +127,7 @@ class InventoryStore {
   }
 
   get canManageLabels() {
-    return this.labelPerms.canCreate && this.labelPerms.canEdit;
+    return this.isDemo || (this.labelPerms.canCreate && this.labelPerms.canEdit);
   }
 
   get locationTree() {
@@ -208,6 +209,13 @@ class InventoryStore {
     }
   }
 
+  private blockDemoMutation(): boolean {
+    if (!this.isDemo) return false;
+    this.error = '';
+    this.setMessage('Im Demo-Modus werden Änderungen nicht gespeichert.');
+    return true;
+  }
+
   getAsset(assetId: string): Asset | undefined {
     return this.assets.find(a => a.id === assetId);
   }
@@ -281,6 +289,7 @@ class InventoryStore {
   }
 
   async saveAssetItem(input: AssetSaveInput): Promise<Asset | undefined> {
+    if (this.blockDemoMutation()) return undefined;
     const assetCatId = this.categories.products;
     if (!assetCatId) {
       this.error = 'Die Speicherkategorie für Assets fehlt oder ist nicht freigegeben.';
@@ -381,6 +390,7 @@ class InventoryStore {
   }
 
   async removeAssetItem(asset: Asset): Promise<boolean> {
+    if (this.blockDemoMutation()) return false;
     if (!this.categories.products) return false;
     const result = await this.runMutation(async () => {
       const linkedIds = new Set([...asset.fileIds, asset.primaryPhotoId]);
@@ -407,6 +417,7 @@ class InventoryStore {
   }
 
   async saveLocationItem(input: Omit<InventoryLocation, 'id'> & { id?: string }): Promise<boolean> {
+    if (this.blockDemoMutation()) return false;
     if (!this.categories.locations) return false;
     const saved = await this.runMutation(async () => {
       const assetId = input.assetId.trim();
@@ -438,6 +449,7 @@ class InventoryStore {
   }
 
   async removeLocationItem(loc: InventoryLocation): Promise<boolean> {
+    if (this.blockDemoMutation()) return false;
     if (this.mutating || !this.canDeleteLocations || !this.categories.locations || !loc.recordId) return false;
     const result = await this.runMutation(async () => {
       const deleteError = this.getLocationDeleteError(loc);
@@ -452,6 +464,7 @@ class InventoryStore {
   }
 
   async saveLabelItem(input: Omit<InventoryLabel, 'id'> & { id?: string }): Promise<boolean> {
+    if (this.blockDemoMutation()) return false;
     if (!this.categories.labels) return false;
     const saved = await this.runMutation(async () => {
       const result = await saveLabel(this.moduleId, this.categories.labels!, {
@@ -466,6 +479,7 @@ class InventoryStore {
   }
 
   async removeLabelItem(lbl: InventoryLabel): Promise<boolean> {
+    if (this.blockDemoMutation()) return false;
     if (!this.categories.labels || !lbl.recordId) return false;
     const result = await this.runMutation(async () => {
       await deleteLabel(this.moduleId, this.categories.labels!, lbl.recordId!);

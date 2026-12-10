@@ -44,11 +44,13 @@
             <a class="btn" href={resolve('/labels/[id]/bearbeiten', { id: lbl.id })}>
               <Pencil size={14} aria-hidden="true" /> Bearbeiten
             </a>
-            <button type="button" disabled={inventoryStore.mutating} class="list-action-danger" aria-label={`Label ${lbl.name} löschen`} onclick={() => {
-              if (window.confirm(`Label „${lbl.name}“ endgültig löschen?`)) void inventoryStore.removeLabelItem(lbl);
-            }}>
-              <Trash2 size={14} aria-hidden="true" /> Löschen
-            </button>
+            {#if !inventoryStore.isDemo}
+              <button type="button" disabled={inventoryStore.mutating} class="list-action-danger" aria-label={`Label ${lbl.name} löschen`} onclick={() => {
+                if (window.confirm(`Label „${lbl.name}“ endgültig löschen?`)) void inventoryStore.removeLabelItem(lbl);
+              }}>
+                <Trash2 size={14} aria-hidden="true" /> Löschen
+              </button>
+            {/if}
           </span>
         </li>
       {/each}

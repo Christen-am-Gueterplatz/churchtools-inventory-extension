@@ -25,13 +25,12 @@ export default defineConfig(() => {
         adapter: adapter({ pages: output, assets: output, fallback: demo ? '404.html' : 'index.html' }),
         paths: { base, relative: false },
         prerender: demo ? {
-          // The read-only demo deliberately leaves editing routes out of the static sitemap.
-          handleUnseenRoutes: 'ignore',
           entries: [
             '/', '/etiketten', '/standorte', '/labels',
-            ...entries.map(asset => `/asset/${asset.id}` as const),
-            ...locations.map(location => `/standort/${location.assetId}` as const),
-            ...labels.map(label => `/labels/${label.id}` as const)
+            '/asset/neu', '/standorte/neu', '/labels/neu',
+            ...entries.flatMap(({ id }) => [`/asset/${id}`, `/asset/${id}/bearbeiten`] as const),
+            ...locations.flatMap(({ id, assetId }) => [`/standort/${assetId}`, `/standorte/${id}/bearbeiten`] as const),
+            ...labels.flatMap(({ id }) => [`/labels/${id}`, `/labels/${id}/bearbeiten`] as const)
           ] satisfies `/${string}`[]
         } : undefined
       })

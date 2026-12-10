@@ -61,3 +61,15 @@ body:has(.demo-navigation) {
   outline-offset: 3px;
   border-radius: 0.2rem;
 }
+
+.inventory-ui .notice.demo-feedback {
+  position: fixed;
+  inset-inline-end: 1rem;
+  inset-block-end: 1rem;
+  z-index: 20;
+  max-inline-size: calc(100% - 2rem);
+  box-sizing: border-box;
+  background: #eaf3fa;
+  border-color: #749ab8;
+  box-shadow: 0 0.25rem 1rem rgb(15 23 42 / 15%);
+}
