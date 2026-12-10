@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.1
+
+- Die öffentliche Demo verwendet Lato und eine eigene Navigationsleiste. Alle zwölf fiktiven Assets haben jetzt freigestellte Produktbilder.
+- Das GitHub-Projekt und die Anleitungen verlinken die interaktive Demo.
+
 ## 1.2.0
 
 - Die interaktive Inventar-Demo auf GitHub Pages zeigt zwölf fiktive Assets, sechs Standorte und sechs KI-generierte Produktbilder. Suche, Filter, Export und Etikettendruck sind ohne Anmeldung verfügbar.

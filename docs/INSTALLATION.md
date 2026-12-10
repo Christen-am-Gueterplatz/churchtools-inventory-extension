@@ -2,6 +2,8 @@
 
 [Zurück zur README](../README.md)
 
+Die [interaktive Inventar-Demo](https://christen-am-gueterplatz.github.io/churchtools-inventory-extension/) lässt sich direkt im Browser ausprobieren.
+
 ## Installation per ZIP
 
 > [!NOTE]

@@ -44,6 +44,8 @@ Die [Installationsanleitung](docs/INSTALLATION.md#automatisches-deployment-aus-d
 
 Die öffentliche Inventar-Demo wird bei Pushes auf `main` über den [Pages-Workflow](.github/workflows/pages.yml) aktualisiert. `pnpm run build:demo` erzeugt lokal dieselbe statische App in `dist-demo/`. Die [fiktiven Beispieldaten](src/lib/demo/data.ts) und Fotos liegen im Repository. Für den Build und die Benutzung der Demo sind keine ChurchTools-Zugangsdaten erforderlich.
 
+Die Demo nutzt die Schrift Lato unter der [SIL Open Font License](src/lib/demo/fonts/OFL-Lato.txt).
+
 Für das erstmalige Veröffentlichen muss in den Repository-Einstellungen unter **Pages → Build and deployment → Source** die Quelle **GitHub Actions** gewählt sein.
 
 ## Screenshots für die Dokumentation

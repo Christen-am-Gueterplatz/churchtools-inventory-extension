@@ -1,6 +1,6 @@
 {
   "name": "churchtools-inventory-extension",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "license": "MIT",
   "type": "module",
@@ -17,7 +17,7 @@
     "lint": "eslint .",
     "test": "node --test --experimental-strip-types tests/*.test.ts",
     "build": "vite build",
-    "build:demo": "INVENTORY_DEMO=1 vite build",
+    "build:demo": "INVENTORY_DEMO=1 vite build && cp src/lib/demo/fonts/OFL-Lato.txt dist-demo/OFL-Lato.txt",
     "preview": "vite preview",
     "package": "pnpm run build && python3 scripts/package.py"
   },

@@ -2,6 +2,8 @@
 
 [Zurück zur README](../README.md) · [Installation und Rechte](INSTALLATION.md)
 
+In der [interaktiven Inventar-Demo](https://christen-am-gueterplatz.github.io/churchtools-inventory-extension/) kannst du Suche, Filter, Standortansicht, Export und Etikettendruck mit fiktiven Assets ausprobieren. Die Demo benötigt keine Anmeldung und speichert keine Änderungen.
+
 Alle Screenshots zeigen eine Demo-Extension mit fiktiven Assets und KI-generierten Produktbildern.
 
 - [Übersicht und Suche](#übersicht-und-suche)

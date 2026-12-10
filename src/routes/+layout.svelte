@@ -38,6 +38,7 @@
 
   onMount(() => {
     if (demo) {
+      void import('../lib/demo/theme.css');
       void inventoryStore.init();
       return;
     }
@@ -55,6 +56,18 @@
   <title>{formatPageTitle(demo ? 'Inventar-Demo' : 'Inventar')}</title>
   {#if demo}<link rel="icon" href={asset('favicon.svg')} />{/if}
 </svelte:head>
+
+{#if demo}
+  <nav class="demo-navigation" aria-label="Demo-Navigation">
+    <div class="demo-navigation__inner">
+      <a href={resolve('/')}>
+        <img src={asset('favicon.svg')} alt="" width="24" height="24" />
+        Inventar-Demo
+      </a>
+      <a href="https://github.com/Christen-am-Gueterplatz/churchtools-inventory-extension/blob/main/docs/BENUTZUNG.md">Benutzeranleitung</a>
+    </div>
+  </nav>
+{/if}
 
 <section class="inventory-ui" aria-labelledby="inventory-title">
   {#if demo}
