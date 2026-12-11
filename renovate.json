@@ -9,5 +9,17 @@
   "prHourlyLimit": 0,
   "lockFileMaintenance": {
     "enabled": true
-  }
+  },
+  "packageRules": [
+    {
+      "description": "Stay on TypeScript 6 until typescript-eslint, svelte-check, and SvelteKit support TS >=7.1",
+      "matchManagers": [
+        "npm"
+      ],
+      "matchPackageNames": [
+        "typescript"
+      ],
+      "allowedVersions": "<7"
+    }
+  ]
 }
