@@ -10,7 +10,7 @@ importers:
     dependencies:
       '@lucide/svelte':
         specifier: ^1.81.0
-        version: 1.82.0(svelte@5.59.2(@typescript-eslint/types@8.74.0))
+        version: 1.90.0(svelte@5.59.2(@typescript-eslint/types@8.74.0))
       jspdf:
         specifier: ^4.2.1
         version: 4.2.1
@@ -166,8 +166,8 @@ packages:
   '@keyv/serialize@1.1.1':
     resolution: {integrity: sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA==}
 
-  '@lucide/svelte@1.82.0':
-    resolution: {integrity: sha512-IpYZspXMi5EsdxQyad9hSg90FZOCQyQhfIyHUWFZJei8OY0uS82rnBDpIo76765lEaMa3rtjAtv/+If8tlpXaQ==}
+  '@lucide/svelte@1.90.0':
+    resolution: {integrity: sha512-4qiHgjcqWSkh5EM3B9X1HvR5VJ/ni1f7T0GzMDoHY7hYA6nTwi+rMmT9QfZQCsqgbpriXPpcOYdT/4yWe+AXbA==}
     peerDependencies:
       svelte: ^5
 
@@ -1288,7 +1288,7 @@ snapshots:
 
   '@keyv/serialize@1.1.1': {}
 
-  '@lucide/svelte@1.82.0(svelte@5.59.2(@typescript-eslint/types@8.74.0))':
+  '@lucide/svelte@1.90.0(svelte@5.59.2(@typescript-eslint/types@8.74.0))':
     dependencies:
       svelte: 5.59.2(@typescript-eslint/types@8.74.0)
 
