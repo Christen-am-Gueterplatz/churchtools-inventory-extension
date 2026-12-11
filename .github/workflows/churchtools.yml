@@ -38,6 +38,8 @@ jobs:
         run: pnpm test
       - name: Package extension
         run: pnpm run package
+      - name: Verify the ChurchTools release archive
+        run: python3 -m unittest discover -s tests -p test_package.py
       - uses: actions/upload-artifact@v6
         with:
           name: churchtools-inventory-extension
