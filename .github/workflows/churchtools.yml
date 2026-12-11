@@ -40,7 +40,7 @@ jobs:
         run: pnpm run package
       - name: Verify the ChurchTools release archive
         run: python3 -m unittest discover -s tests -p test_package.py
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: churchtools-inventory-extension
           path: releases/churchtools-inventory-extension-v*.zip
@@ -59,7 +59,7 @@ jobs:
           persist-credentials: false
       - name: Read release notes from changelog
         run: python3 scripts/release-notes.py > "$RUNNER_TEMP/inventory-release-notes.md"
-      - uses: actions/download-artifact@v5
+      - uses: actions/download-artifact@v8
         with:
           name: churchtools-inventory-extension
           path: releases
