@@ -9,7 +9,7 @@
   import Save from '@lucide/svelte/icons/save';
   import Trash2 from '@lucide/svelte/icons/trash-2';
   import Upload from '@lucide/svelte/icons/upload';
-  import { formatLocationPath, normalizePurchaseDate, STATUS_LABELS } from '../inventory';
+  import { formatLocationPath, normalizeInStockSince, STATUS_LABELS } from '../inventory';
   import type {
     Asset,
     AssetPlacement,
@@ -49,7 +49,7 @@
   let manufacturer = $state('');
   let modelNumber = $state('');
   let purchasePriceInput = $state('');
-  let purchaseDateInput = $state('');
+  let inStockSinceInput = $state('');
   let description = $state('');
   let labelIds = $state<string[]>([]);
   let links = $state<ProductLink[]>([]);
@@ -74,7 +74,7 @@
       typeof asset?.purchasePrice === 'number' && Number.isFinite(asset.purchasePrice)
         ? String(asset.purchasePrice).replace('.', ',')
         : '';
-    purchaseDateInput = asset?.purchaseDate ?? '';
+    inStockSinceInput = asset?.inStockSince ?? '';
     description = [asset?.description, asset?.notes].filter(Boolean).join('\n\n');
     labelIds = asset ? [...asset.labelIds] : defaultLabelId ? [defaultLabelId] : [];
     links = asset?.links.map(l => ({ ...l })) ?? [];
@@ -265,9 +265,9 @@
       localError = 'Bitte gib einen gültigen Kaufpreis in Euro ein (z. B. 249,90).';
       return;
     }
-    const trimmedDate = purchaseDateInput.trim();
-    const purchaseDate = trimmedDate ? normalizePurchaseDate(trimmedDate) : null;
-    if (trimmedDate && !purchaseDate) {
+    const trimmedDate = inStockSinceInput.trim();
+    const inStockSince = trimmedDate ? normalizeInStockSince(trimmedDate) : null;
+    if (trimmedDate && !inStockSince) {
       localError = 'Bitte gib ein gültiges Datum für „Im Bestand seit“ ein.';
       return;
     }
@@ -280,7 +280,7 @@
       modelNumber: modelNumber.trim(),
       totalQuantity: parsedTotal,
       purchasePrice: price.value,
-      purchaseDate,
+      inStockSince,
       description: description.trim(),
       notes: '',
       labelIds,
@@ -317,7 +317,7 @@
     <label>Hersteller <input type="text" bind:value={manufacturer} placeholder="z. B. Ubiquiti" /></label>
     <label>Modellnummer <input type="text" bind:value={modelNumber} placeholder="optional" /></label>
     <label>Kaufpreis (€) <input type="text" inputmode="decimal" bind:value={purchasePriceInput} placeholder="z. B. 249,00" /></label>
-    <label>Im Bestand seit <input type="date" bind:value={purchaseDateInput} /></label>
+    <label>Im Bestand seit <input type="date" bind:value={inStockSinceInput} /></label>
   </div>
 
   <label>Beschreibung

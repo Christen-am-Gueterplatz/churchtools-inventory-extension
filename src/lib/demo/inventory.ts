@@ -39,7 +39,7 @@ export function loadDemoInventory(): LoadedInventory {
   const assets: Asset[] = entries.map(entry => {
     const photoId = filesByAsset.get(entry.id);
     return {
-      manufacturer: '', modelNumber: '', purchasePrice: null, purchaseDate: null,
+      manufacturer: '', modelNumber: '', purchasePrice: null, inStockSince: null,
       notes: '', links: [], createdAt: date, updatedAt: date, ...entry,
       totalQuantity: entry.placements.reduce((sum, item) => sum + item.quantity, 0),
       primaryPhotoId: photoId ?? null, fileIds: photoId ? [photoId] : []

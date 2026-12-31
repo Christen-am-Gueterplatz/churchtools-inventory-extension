@@ -6,13 +6,13 @@ import {
   exportInventoryCsv,
   filterInventoryAssets,
   formatLocationPath,
-  formatPurchaseDate,
+  formatInStockSince,
   formatPurchasePrice,
   labelContrastColor,
   nextAssetId,
   assetIdError,
   isInventoryLink,
-  normalizePurchaseDate,
+  normalizeInStockSince,
   parseDeepLink,
   parseScannedInventoryTarget,
   resolveAssetTotalQuantity,
@@ -46,7 +46,7 @@ const assets: Asset[] = [
     modelNumber: 'U7-Pro',
     totalQuantity: 4,
     purchasePrice: 189.5,
-    purchaseDate: '2025-03-14',
+    inStockSince: '2025-03-14',
     description: 'WLAN Access Point',
     notes: '',
     labelIds: ['net'],
@@ -81,7 +81,7 @@ const assets: Asset[] = [
     modelNumber: '',
     totalQuantity: 1,
     purchasePrice: null,
-    purchaseDate: null,
+    inStockSince: null,
     description: 'Digitalmischpult',
     notes: '',
     labelIds: ['ton'],
@@ -155,10 +155,10 @@ test('filterInventoryAssets filters by subtree, label, status, and search query'
     totalQuantity: 4
   });
   assert.match(formatPurchasePrice(189.5), /189,50/);
-  assert.equal(normalizePurchaseDate('2025-03-14'), '2025-03-14');
-  assert.equal(normalizePurchaseDate('2025-02-30'), null);
-  assert.equal(formatPurchaseDate('2025-03-14'), '14.03.2025');
-  assert.equal(formatPurchaseDate(null), '');
+  assert.equal(normalizeInStockSince('2025-03-14'), '2025-03-14');
+  assert.equal(normalizeInStockSince('2025-02-30'), null);
+  assert.equal(formatInStockSince('2025-03-14'), '14.03.2025');
+  assert.equal(formatInStockSince(null), '');
 });
 
 test('nextAssetId finds max numeric suffix across assets and locations', () => {

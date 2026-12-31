@@ -21,7 +21,7 @@ function placement(locationId: string, quantity: number, status: AssetPlacement[
 }
 
 type DemoAsset = Pick<Asset, 'id' | 'name' | 'description' | 'labelIds' | 'placements'> &
-  Partial<Pick<Asset, 'manufacturer' | 'modelNumber' | 'purchasePrice' | 'purchaseDate'>>;
+  Partial<Pick<Asset, 'manufacturer' | 'modelNumber' | 'purchasePrice' | 'inStockSince'>>;
 
 export const entries: DemoAsset[] = [
   { id: '000-001', name: 'Auralis Funkmikrofon', manufacturer: 'Auralis', modelNumber: 'FM-20', description: 'Kabelloses Handmikrofon für Moderation und Sprachbeiträge.', labelIds: ['audio', 'event'], placements: [placement('stage', 2, 'active', 'Im Bühnenkoffer'), placement('rack', 1, 'stored', 'Reserve')] },
@@ -35,5 +35,5 @@ export const entries: DemoAsset[] = [
   { id: '000-009', name: 'Kompakte Kabelbrücke', description: 'Deckt Leitungen in Laufwegen ab.', labelIds: ['event'], placements: [placement('stage', 3, 'active'), placement('store', 2, 'stored')] },
   { id: '000-010', name: 'Mobiler Stromverteiler', description: 'Verteiler mit beschädigter Anschlussbuchse. Liegt zur Wartung bereit.', labelIds: ['event', 'tools'], placements: [placement('workshop', 1, 'defect')] },
   { id: '000-011', name: 'Digitales Multimeter', description: 'Messgerät mit Prüfleitungen im Schutzetui.', labelIds: ['tools'], placements: [placement('workshop', 2, 'active')] },
-  { id: '000-012', name: 'Lichtsteuerpult', description: 'Steuert die Bühnenbeleuchtung aus der Regie.', labelIds: ['light'], purchasePrice: 189, purchaseDate: '2025-09-10', placements: [placement('desk', 1, 'active')] }
+  { id: '000-012', name: 'Lichtsteuerpult', description: 'Steuert die Bühnenbeleuchtung aus der Regie.', labelIds: ['light'], purchasePrice: 189, inStockSince: '2025-09-10', placements: [placement('desk', 1, 'active')] }
 ];

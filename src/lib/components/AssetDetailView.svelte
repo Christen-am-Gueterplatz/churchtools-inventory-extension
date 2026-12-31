@@ -14,7 +14,7 @@
   import LocationIcon from './LocationIcon.svelte';
   import {
     formatLocationPath,
-    formatPurchaseDate,
+    formatInStockSince,
     formatPurchasePrice,
     labelContrastColor,
     resolveAssetTotalQuantity,
@@ -46,7 +46,7 @@
   );
   let stockTotals = $derived(resolveAssetTotalQuantity(asset));
   let formattedPrice = $derived(formatPurchasePrice(asset.purchasePrice));
-  let formattedPurchaseDate = $derived(formatPurchaseDate(asset.purchaseDate));
+  let formattedInStockSince = $derived(formatInStockSince(asset.inStockSince));
   let locationMap = $derived(new Map(inventoryStore.locations.map(l => [l.id, l])));
 
   async function exportLabel() {
@@ -144,10 +144,10 @@
           </section>
         {/if}
 
-        {#if formattedPurchaseDate}
+        {#if formattedInStockSince}
           <section class="info-block">
             <h3>Im Bestand seit</h3>
-            <p>{formattedPurchaseDate}</p>
+            <p>{formattedInStockSince}</p>
           </section>
         {/if}
 

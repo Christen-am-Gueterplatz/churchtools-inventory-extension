@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.3
+
+- Das interne Feld `purchaseDate` wurde passend zur Beschriftung „Im Bestand seit“ in `inStockSince` umbenannt. Bestehende Datensätze mit `purchaseDate` werden beim Laden weiterhin unterstützt und beim Speichern automatisch übernommen.
+
 ## 1.2.2
 
 - In der Demo lassen sich die Formulare für Assets, Standorte und Labels ausprobieren. Beim Speichern erscheint ein Hinweis, und die Beispieldaten bleiben unverändert.

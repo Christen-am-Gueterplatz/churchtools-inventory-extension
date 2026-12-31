@@ -41,7 +41,7 @@ export interface Asset {
   modelNumber: string;
   totalQuantity: number;
   purchasePrice: number | null;
-  purchaseDate: string | null;
+  inStockSince: string | null;
   description: string;
   notes: string;
   labelIds: string[];
@@ -210,7 +210,7 @@ export function formatPurchasePrice(price: number | null | undefined): string {
 }
 
 /** Validates and normalizes an optional ISO calendar date string (YYYY-MM-DD). */
-export function normalizePurchaseDate(value: unknown): string | null {
+export function normalizeInStockSince(value: unknown): string | null {
   if (typeof value !== 'string') return null;
   const trimmed = value.trim();
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
@@ -229,9 +229,9 @@ export function normalizePurchaseDate(value: unknown): string | null {
   return trimmed;
 }
 
-/** Formats an optional ISO purchase date (YYYY-MM-DD) in German locale (DD.MM.YYYY). */
-export function formatPurchaseDate(dateStr: string | null | undefined): string {
-  const normalized = normalizePurchaseDate(dateStr);
+/** Formats an optional ISO in-stock-since date (YYYY-MM-DD) in German locale (DD.MM.YYYY). */
+export function formatInStockSince(dateStr: string | null | undefined): string {
+  const normalized = normalizeInStockSince(dateStr);
   if (!normalized) return '';
   const [year, month, day] = normalized.split('-');
   return `${day}.${month}.${year}`;
@@ -373,8 +373,8 @@ export function sortAssetSummaries(summaries: AssetSummary[], order: AssetSortOr
         comparison = a.totalQuantity - b.totalQuantity;
         break;
       case 'date': {
-        const dateA = a.asset.purchaseDate;
-        const dateB = b.asset.purchaseDate;
+        const dateA = a.asset.inStockSince;
+        const dateB = b.asset.inStockSince;
         if (Boolean(dateA) !== Boolean(dateB)) return dateA ? -1 : 1;
         comparison = (dateA ?? '').localeCompare(dateB ?? '');
         break;
@@ -479,7 +479,7 @@ export function exportInventoryCsv(
   for (const asset of sorted) {
     const totals = resolveAssetTotalQuantity(asset);
     const price = typeof asset.purchasePrice === 'number' ? asset.purchasePrice.toFixed(2).replace('.', ',') : '';
-    const purchaseDate = formatPurchaseDate(asset.purchaseDate);
+    const inStockSince = formatInStockSince(asset.inStockSince);
     const assetLabels = asset.labelIds.map(id => labelMap.get(id) ?? '').filter(Boolean).join(', ');
     const assetLinks = asset.links.map(l => l.url).join(', ');
 
@@ -494,7 +494,7 @@ export function exportInventoryCsv(
         asset.manufacturer,
         asset.modelNumber,
         price,
-        purchaseDate,
+        inStockSince,
         totals.totalQuantity,
         placement.quantity,
         formatLocationPath(placement.locationId, locations),
@@ -515,7 +515,7 @@ export function exportInventoryCsv(
         asset.manufacturer,
         asset.modelNumber,
         price,
-        purchaseDate,
+        inStockSince,
         totals.totalQuantity,
         totals.unassignedQuantity,
         'Ohne Standort',
