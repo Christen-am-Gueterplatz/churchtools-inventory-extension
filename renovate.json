@@ -5,6 +5,7 @@
     "github>thewirzard/homelab:renovate-ci"
   ],
   "timezone": "Europe/Berlin",
+  "rebaseWhen": "auto",
   "prConcurrentLimit": 5,
   "prHourlyLimit": 0,
   "lockFileMaintenance": {
